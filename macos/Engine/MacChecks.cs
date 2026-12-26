@@ -124,10 +124,16 @@ internal static unsafe class MacChecks
                         var q=Query(p,stage,2,1);
                         Frame(q);
                         q.Flags &= ~Tick.Reset;
+                        audio=0;
                         for (int i=0;i<170;i++)
                         {
                             q.Action=i==4 ? action : 0;
                             if (i%9==0) Frame(q); else sim.Advance(q);
+                        }
+                        if (p.Kind==Partner.Cat && Simulation.Moves[action-1]=="meow")
+                        {
+                            int expected=p.Id==Cat.RedPanda ? 2 : 1;
+                            Check((audio & 3)==expected, $"wrong call cue for {p.Id}, stage={stage}");
                         }
                     }
                 }

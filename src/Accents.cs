@@ -101,7 +101,25 @@ internal sealed partial class Cat
         }
     }
 
-    void DrawMeow(Graphics g,double alpha)
+    static void ChirpLetters(Graphics g,Pen edge)
+    {
+        // Hand-lettered like the cat bubble. No system font dependency.
+        edge.Width=2.35f;
+        g.DrawArc(edge,-29,-5.7f,8.7f,10.7f,43,277);
+        g.DrawLine(edge,-17,-5,-17,5);
+        g.DrawLine(edge,-10,-5.5f,-10,5);
+        g.DrawLine(edge,-17,0,-10,-.5f);
+        g.DrawLine(edge,-5,-5,-5,5);
+        g.DrawLine(edge,0,-5,0,5);
+        g.DrawBezier(edge,0,-5,9,-7.5f,9,1.5f,0,0);
+        g.DrawLine(edge,2,0,7,5);
+        g.DrawLine(edge,11,-5,11,5);
+        g.DrawBezier(edge,11,-5,21,-7,20,2,11,1);
+        g.DrawLine(edge,24.8f,-5.7f,24,1);
+        g.DrawLine(edge,23.3f,5,23.8f,5);
+    }
+
+    void DrawCall(Graphics g,double alpha)
     {
         if(alpha<=.02)return;
         double pop=.74+.26*Ease.Smooth(alpha)+.095*Ease.Pulse(p.phase,.204,.079);
@@ -138,15 +156,19 @@ internal sealed partial class Cat
             }
             edge.StartCap=edge.EndCap=LineCap.Round;
             edge.LineJoin=LineJoin.Round;
-            edge.Width=2.55f;
-            g.DrawLines(edge,new[]{new Point(-28,5),new Point(-26,-5),new Point(-22,2),
-                new Point(-18,-5),new Point(-17,5)});
-            g.DrawLines(edge,new[]{new Point(-7,-6),new Point(-13,-6),new Point(-14,4),new Point(-7,4)});
-            g.DrawLine(edge,-13,-1,-9,-1);
-            g.DrawEllipse(edge,-4.2f,-6.4f,9.2f,11.3f);
-            g.DrawLines(edge,new[]{new Point(8,-5),new Point(10,5),new Point(15,-2),new Point(17,5),new Point(22,-5)});
-            g.DrawLine(edge,27.5f,-5.5f,26,1);
-            g.DrawLine(edge,25.2f,5,25.7f,5);
+            if(coat==RedPanda)ChirpLetters(g,edge);
+            else
+            {
+                edge.Width=2.55f;
+                g.DrawLines(edge,new[]{new Point(-28,5),new Point(-26,-5),new Point(-22,2),
+                    new Point(-18,-5),new Point(-17,5)});
+                g.DrawLines(edge,new[]{new Point(-7,-6),new Point(-13,-6),new Point(-14,4),new Point(-7,4)});
+                g.DrawLine(edge,-13,-1,-9,-1);
+                g.DrawEllipse(edge,-4.2f,-6.4f,9.2f,11.3f);
+                g.DrawLines(edge,new[]{new Point(8,-5),new Point(10,5),new Point(15,-2),new Point(17,5),new Point(22,-5)});
+                g.DrawLine(edge,27.5f,-5.5f,26,1);
+                g.DrawLine(edge,25.2f,5,25.7f,5);
+            }
         }
         g.Restore(state);
     }
@@ -326,6 +348,6 @@ internal sealed partial class Cat
         if(p.snooze>.02)DrawSnooze(g,p.snooze);
         if(p.hearts>.02)DrawHearts(g,p.hearts);
         if(p.stars>.02)DrawStars(g,p.stars);
-        if(p.call>.02)DrawMeow(g,p.call);
+        if(p.call>.02)DrawCall(g,p.call);
     }
 }
