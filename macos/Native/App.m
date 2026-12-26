@@ -56,18 +56,28 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
         [self timer];
     }
     if (_testing || _model.firstLaunch) [self open];
-    if (_testing) {
-        // Let the ordinary run-loop timer present the studio before switching
-        // to deterministic steps for actions and screenshots.
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,600*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
-            @autoreleasepool {
-                self->_manualTest=YES;
-                [self->_timer invalidate]; self->_timer=nil;
-                @try { [self smoke]; }
-                @catch (NSException *e) { NSLog(@"Smoke test failed: %@",e); [self finishTest:4]; }
+    if (_testing) [self waitForStudio:CACurrentMediaTime()];
+}
+- (void)waitForStudio:(CFTimeInterval)start {
+    // Wait for actual frames, not an assumed launch time. A cold WindowServer
+    // and the first decode of the sprite atlas can outlast a fixed delay.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,150*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        @autoreleasepool {
+            double elapsed=CACurrentMediaTime()-start;
+            if ((self.frames<6 || !self.studio.stage.picture.valid) && elapsed<15) {
+                [self waitForStudio:start];
+                return;
             }
-        });
-    }
+            fprintf(stdout,"AppKit launch in %.2fs: %ld frames, timer=%d, visible=%d, screen=%d, image=%d.\n",
+                elapsed,(long)self.frames,self->_timer.valid,self.onStage,
+                self.studio.window.screen!=nil,self.studio.stage.picture.valid);
+            fflush(stdout);
+            self->_manualTest=YES;
+            [self->_timer invalidate]; self->_timer=nil;
+            @try { [self smoke]; }
+            @catch (NSException *e) { NSLog(@"Smoke test failed: %@",e); [self finishTest:4]; }
+        }
+    });
 }
 - (void)observers {
     NSNotificationCenter *workspace=NSWorkspace.sharedWorkspace.notificationCenter;

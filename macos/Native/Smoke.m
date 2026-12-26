@@ -57,7 +57,7 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     PCModel *model=self.model;
     NSView *root=window.contentView;
     check(window.visible && !self.pet.visible,@"studio launch");
-    check(self.frames>=2 && ui.stage.picture.valid,@"main run-loop animation timer");
+    check(self.frames>=6 && ui.stage.picture.valid,@"main run-loop animation timer");
     NSPoint target=[ui.stage convertPoint:NSMakePoint(144,166) toView:root.superview];
     check([root hitTest:target]==ui.stage,@"live preview mouse target");
     check(!ui.stage.mouseDownCanMoveWindow,@"dragging the kitten must not drag Studio");
