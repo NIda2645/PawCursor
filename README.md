@@ -4,11 +4,11 @@
 
 **看台区、摇滚区，还有工位区的WMLS，你们好吗？💙**
 
-把猫咪、小熊猫、卜卜和五球请到你的 Windows 或 Mac 桌面。鼠标一动，今天的加场就开始了。
+把猫咪、小熊猫、卜卜和五球请到你的 Windows、Mac 或 Linux 桌面。鼠标一动，今天的加场就开始了。
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
 
-**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md)**
+**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md) · [Linux 下载与说明](linux/README.md)**
 
 [下载与版本](https://github.com/miniongk/PawCursor/releases) · [看控制台](docs/studio-duo.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
 
@@ -27,6 +27,13 @@
 打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
 
 Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[安装说明和控制台预览](macos/README.md)。
+
+**Linux** · x64 和 ARM64 · 离线运行
+
+- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.x86_64.rpm)
+- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.aarch64.rpm)
+
+打开 PawCursor，选好伙伴后点「换到桌面」。再次启动程序即可打开控制台。X11 支持全桌面跟随和点击穿透。Wayland 可用互动小窗，兼容的桌面还能显示透明浮层，跨应用跟随需要桌面支持。[安装与扩展说明](linux/README.md) · [Linux 控制台预览](docs/linux-studio.png)
 
 **Windows 10/11 x64** · 单文件 · 离线运行
 

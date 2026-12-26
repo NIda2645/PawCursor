@@ -4,11 +4,11 @@
 
 **看台區、搖滾區，還有辦公區的五迷老師，你們好嗎？💙**
 
-把貓咪、小貓熊、卜卜和五球請到你的 Windows 或 Mac 桌面。滑鼠一動，今天的加場就開始了。
+把貓咪、小貓熊、卜卜和五球請到你的 Windows、Mac 或 Linux 桌面。滑鼠一動，今天的加場就開始了。
 
 [简体中文](README.md) · **繁體中文** · [English](README.en.md)
 
-**[Windows 下載](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md)**
+**[Windows 下載](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 下載與說明](linux/README.md)**
 
 [下載與版本](https://github.com/miniongk/PawCursor/releases) · [看看控制台](docs/studio-duo-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
 
@@ -27,6 +27,13 @@
 打開 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg)，將 PawCursor 拖進「應用程式」。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或點選選單列的爪印開啟控制台，按住 <kbd>⌥</kbd> 點按可以代替中鍵。
 
 Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[安裝說明和控制台預覽](macos/README.md)。
+
+**Linux** · x64 和 ARM64 · 離線使用
+
+- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.x86_64.rpm)
+- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.aarch64.rpm)
+
+開啟 PawCursor，選好夥伴後按「換到桌面」。再次啟動程式即可開啟控制台。X11 支援全桌面跟隨與點擊穿透。Wayland 可用互動小視窗，相容的桌面也支援透明浮層，跨應用程式跟隨需要桌面支援。[安裝與擴充功能說明](linux/README.md) · [Linux 控制台預覽](docs/linux-studio.png)
 
 **Windows 10/11 x64** · 單一執行檔 · 離線使用
 
