@@ -18,7 +18,7 @@ pactl load-module module-null-sink sink_name=paw_test
 pactl set-default-sink paw_test
 pactl list short sinks
 export PAW_REQUIRE_SOUND=1
-xvfb-run -a -s "-screen 0 1366x900x24" bash "$PAW_BASE/Tests/x11.sh"
+xvfb-run -a -s "-noreset -screen 0 1366x900x24" bash "$PAW_BASE/Tests/x11.sh"
 unset DISPLAY
 for desktop in weston sway; do
     echo "Checking native Wayland ($desktop)"
