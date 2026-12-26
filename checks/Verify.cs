@@ -40,6 +40,7 @@ namespace Pocket
                 if(args.Length==0 || args[0]=="comfort")
                     using(var studio=new StudioWindow())studio.Comfort();
                 if(args.Length==0 || args[0]=="steady")SteadyChecks.Run();
+                if(args.Length==0 || args[0]=="interactions")SteadyChecks.Interactions();
                 if(args.Length==0 || args[0]=="space")SpaceChecks.Run();
                 if(args.Length>0 && args[0]=="bench")SpaceChecks.Benchmark();
                 if(args.Length==0 || args[0]=="pair") DuetTrials.Run();

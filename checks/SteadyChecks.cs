@@ -6,7 +6,7 @@ namespace Pocket
 {
     // Exercise production steering with synthetic input. Never move the
     // system cursor, inject clicks or read a user's screen in these checks.
-    internal static class SteadyChecks
+    internal static partial class SteadyChecks
     {
         static int samples;
         static readonly Partner[] Roles={
@@ -78,6 +78,8 @@ namespace Pocket
             Vec p=t.At(861,430);
             t.Wait(p,3.5);
             Vec seat=t.Here,friend=t.Friend;
+            int rightPaw=0,rolls=0;
+            bool rolling=false;
             for(int i=0;i<hz*4;i++)
             {
                 double time=i/(double)hz;
@@ -89,10 +91,15 @@ namespace Pocket
                     dragging=time>=2 && time<3, precision=time>=2 && time<3,
                     noPointer=time>=3
                 });
+                if(t.Cat.hit==2)rightPaw++;
+                if(!rolling && t.Cat.state=="roll")rolls++;
+                rolling=t.Cat.state=="roll";
                 t.Assert((t.Here-seat).Length<2.5*scale && (t.Friend-friend).Length<2.5*scale,
                     "jitter, scroll, drag or typing moved a resting pet");
             }
-            t.Assert(t.Cues==0,"office gesture caused a cue");
+            if(role.Kind==Partner.Cat)
+                t.Assert(rightPaw==1 && rolls==1,"expected a right swat and one wheel response");
+            else t.Assert(t.Cues==2,"expected a heart and one wheel response");
             Vec away=t.At(120,170);
             t.Wait(away,5);
             t.Assert((t.Here-seat).Length>260*scale,"did not resume following");

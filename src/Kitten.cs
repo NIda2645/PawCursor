@@ -12,7 +12,7 @@ internal struct FrameInput
     // Desktop-only hints. The Studio continues to exercise the full gestures.
     public bool dragging, precision, noPointer, reduced, menu;
     public System.Drawing.RectangleF caret;
-    public bool guided, anchored, allowPet;
+    public bool guided, anchored, allowPet, leftHeld, smartGestures;
     public double gazeX, gazeY, pointerSpeed;
 }
 
@@ -149,6 +149,13 @@ internal sealed partial class Kitten
         age=0;
     }
 
+    bool MustUnfold(string next)
+    {
+        return action=="roll"||action=="wake"||action=="pounce"||action=="purr360"||
+            action=="spinFall"||action=="startle"||action=="pet"||action=="knead"||body.groom!=0||
+            ((action=="sleep"||action=="lieDown")&&next!="wake");
+    }
+
     // The panel and the desktop use the same animation-only command stream.
     // A new request wins over a queued preview. Let folded poses open before
     // applying an overlay (a swat or a meow) that needs an upright body.
@@ -163,9 +170,7 @@ internal sealed partial class Kitten
                 paw=pending=hit=lastPaw=afterNext=0;
                 calling=-1;queued=0;
             }
-            if(action=="roll"||action=="wake"||action=="pounce"||action=="purr360"||
-               action=="spinFall"||action=="startle"||action=="pet"||action=="knead"||body.groom!=0||
-               ((action=="sleep"||action=="lieDown")&&f.demo!="wake"))
+            if(MustUnfold(f.demo))
             {
                 nextDemo=f.demo;f.demo="";
                 manual="";path.pivoting=false;pause=rest=0;standing=false;
@@ -517,12 +522,16 @@ internal sealed partial class Kitten
             Change("idle",.18);
             startling=false;
         }
-        if(playing||pouncing||petting||stroking||startling||f.scroll!=0||f.grab||manual!="")shakes.Clear(pixels,f.time,.16);
-        int shake=f.guided?0:shakes.Push(pixels,f.time);
+        // Detect gestures on the hand, never on a freshly chosen blank area.
+        V gesture=f.guided?new V(f.gazeX,0,f.gazeY):pixels;
+        bool watchShake=!f.guided || f.smartGestures;
+        if(!watchShake || playing || pouncing || petting || stroking || startling || f.scroll!=0 ||
+            f.grab || manual!="" || (f.guided && (f.reset || paw!=0)))shakes.Clear(gesture,f.time,.16);
+        int shake=watchShake?shakes.Push(gesture,f.time):0;
         if(shake>0&&!playing&&!pouncing&&!petting&&!startling)
         {
             Change(shake==2?"spinFall":"purr360",.14);
-            centerOfPlay=Plane(shakes.Middle,f.unit);
+            centerOfPlay=f.guided?point:Plane(shakes.Middle,f.unit);
             path.pivoting=false;
             playing=true;
         }
@@ -623,7 +632,8 @@ internal sealed partial class Kitten
                 pouncing=false;
             }
         }
-        if(f.scroll!=0 && !playing && !pouncing && !petting && !startling)
+        if(f.scroll!=0 && !playing && !pouncing && !petting && !startling &&
+            (!f.guided || (paw==0 && f.press==0 && nextDemo=="")))
         {
             bool wasRolling=action=="roll";
             if(!wasRolling)Change("roll",.144);
@@ -633,7 +643,7 @@ internal sealed partial class Kitten
             if(!wasRolling||nextSign!=wheelSign)
             {
                 wheelSign=nextSign;
-                if(path.screenSpeed<35)path.Pivot(-wheelSign*1.135,260/Pursuit.Radius);
+                if(!f.guided && path.screenSpeed<35)path.Pivot(-wheelSign*1.135,260/Pursuit.Radius);
             }
         }
         if(action=="roll")
@@ -757,7 +767,7 @@ internal sealed partial class Kitten
         if(willHold)pursuer+=new V(0,0,7.5/Axes.Below);
         bool brake=shakes.Count>=2||action=="purr360";
         if(action=="purr360")pursuer=centerOfPlay;
-        else if(brake)pursuer=Plane(shakes.Middle,f.unit);
+        else if(brake && !f.guided)pursuer=Plane(shakes.Middle,f.unit);
         releaseTime=Math.Max(0,releaseTime-dt);
         bool holdStill=f.anchored||action=="spinFall"||pouncing||petting||startling||rising||waking||
             (!path.pivoting&&watching&&!eventNow&&paw==0&&calling<0);
@@ -1058,6 +1068,13 @@ internal sealed partial class Kitten
         step+=dt;
         activeToy=(!f.fastRest&&f.toyReaction)?f.toy:CursorToys.Default;
         path.Observe(point,f.time);
+        // Unfold an interrupted roll, nap or grooming pose before the hit.
+        // Use the same transition as the Studio, not its preview timings.
+        if(f.guided && f.press!=0 && MustUnfold(""))
+        {
+            f.demo=f.press==1?"pawLeft":f.press==2?"pawRight":"pawBoth";
+            f.press=0;
+        }
         PrepareDemo(ref f);
         Direct(ref f,pixels,point,dt);
         double before=age;
@@ -1130,7 +1147,21 @@ internal sealed partial class Kitten
         Aim(ref p,dt,aimWeight,f);
 
         if(paw!=0)
-            Strike(ref p,point,Ease.Ramp(path.speed,25,160));
+        {
+            V aim=point;
+            if(f.guided)
+            {
+                // A smart goal marks the paws, not the click. Swatting at
+                // that point pulls the whole torso backwards. Strike the
+                // ground in front, with a small bias toward the real cursor.
+                V ray=Plane(new V(f.gazeX,0,f.gazeY),unit)-path.center;
+                V forward=Pursuit.Forward(path.yaw),side=Pursuit.Right(path.yaw);
+                double reach=Ease.Bound(ray.Dot(forward),39,46);
+                double bias=Ease.Bound(ray.Dot(side)*.15,-4,4);
+                aim=path.center+forward*reach+side*(bias+(paw==3?0:paw==1?5:-5));
+            }
+            Strike(ref p,aim,Ease.Ramp(path.speed,25,160));
+        }
         if(calling>=0)
             Moves.Call(ref p,calling,volume);
         if(hold>0)

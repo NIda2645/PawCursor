@@ -24,8 +24,8 @@ internal sealed class Words
     public string Smart {get{return T("智能陪伴|智慧陪伴|Smart|おまかせ|스마트");}}
     public string Play {get{return T("贴身互动|貼身互動|Playful|いっしょに遊ぶ|가까이 놀기");}}
     public string Park {get{return T("靠边休息|靠邊休息|Rest in place|指定位置で休む|자리 고정");}}
-    public string SmartTip {get{return T("跟在身边，拖选时等你。距离和找空白可在设置中调整|跟在身邊，拖選時等你。距離和找空白可在設定中調整|Adjust distance and clear areas in Settings|距離や余白の検索は設定で調整できます|설정에서 거리와 빈 곳 찾기를 조절해요");}}
-    public string PlayTip {get{return T("跟紧鼠标，点击和滚轮会触发动作|跟緊滑鼠，點擊和滾輪會觸發動作|Stay close and react to clicks and scrolls|ポインタを追い、クリックやスクロールに反応|포인터를 따라 클릭과 스크롤에 반응해요");}}
+    public string SmartTip {get{return T("点按有回应，滚动翻一圈，拖选时等你|點按有回應，捲動翻一圈，拖選時等你|React to clicks, roll once per scroll and wait during drags|クリックに反応し、スクロールで一回転。ドラッグ中は待ちます|클릭에 반응하고 스크롤하면 한 번 굴러요. 드래그할 땐 기다려요");}}
+    public string PlayTip {get{return T("紧跟鼠标，点按、连续滚动都能互动|緊跟滑鼠，點按、連續捲動都能互動|Follow closely and react to clicks and continuous scrolling|ポインタの近くでクリックや連続スクロールに反応|포인터를 가까이 따라가며 클릭과 연속 스크롤에 반응해요");}}
     public string ParkTip {get{return T("留在选定位置，偶尔眨眼、打盹|留在選定位置，偶爾眨眼、打盹|Stay in place, blink and nap|指定した場所でまばたきやお昼寝|고른 자리에서 눈을 깜빡이고 낮잠을 자요");}}
     public string PinLater {get{return T("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정");}}
     public string TrySize {get{return T("试放 5 秒|試放 5 秒|Try for 5s|5 秒試す|5초 체험");}}

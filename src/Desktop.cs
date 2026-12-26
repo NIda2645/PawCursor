@@ -17,7 +17,7 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
 #if PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview.2")]
 #else
 [assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
 #endif
@@ -144,8 +144,8 @@ partial class DesktopCat : Form
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
 #if PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.1  ·  Nearby";
-    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby.", ProductLabel="PawCursor Nearby";
+    internal const string Edition="PawCursor   2.1  ·  Nearby 2";
+    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby2.", ProductLabel="PawCursor Nearby 2";
 #else
     internal const string Edition="PawCursor   2.1";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
@@ -175,7 +175,7 @@ partial class DesktopCat : Form
     {
         public Point pointer;
         public int press, raw, scroll, volume, toy;
-        public bool grab, busy, reset, toyReaction, dragging, precision, menu, noPointer;
+        public bool grab, busy, reset, toyReaction, dragging, precision, menu, noPointer, leftHeld;
         public string demo;
         public double time, dt;
     }
@@ -640,6 +640,7 @@ partial class DesktopCat : Form
         if (!overStudio)
         {
             input.raw=edge;
+            input.leftHeld=(buttons&1)!=0;
             input.press = edge >= 3 ? 3 : edge;
             input.grab = dragging && yarn;
             input.scroll = wheel;
@@ -695,7 +696,7 @@ partial class DesktopCat : Form
             if(!visible && !test)
             {
                 input.press=input.raw=input.scroll=input.volume=0;
-                input.dragging=input.grab=input.busy=input.precision=false;
+                input.leftHeld=input.dragging=input.grab=input.busy=input.precision=false;
             }
             if (PanelOpen) return;
             if (role.Kind!=Partner.Cat)

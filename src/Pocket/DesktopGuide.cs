@@ -11,7 +11,9 @@ namespace Pocket
         RectangleF caret;
         bool started, above, smart, quiet, unavailable, protective, touching;
         double dt, scale, speed, settled, slow, pause, pressure, sinceMove, menuTime;
-        double approach, contact;
+        double approach, contact, wheelPause;
+        bool waitingForUp;
+        Vec downPoint;
         public int Distance { get; set; }
         SpaceMap pendingSpace;
         Vec sampledAt;
@@ -37,6 +39,7 @@ namespace Pocket
             {
                 started=f.reset=true;
                 previous=anchor=pointer;
+                waitingForUp=false;wheelPause=0;
                 above=true;
                 pause=pressure=slow=settled=sinceMove=menuTime=approach=contact=0;
             }
@@ -46,14 +49,18 @@ namespace Pocket
             settled=speed<5 ? settled+dt : 0;
             smart=!role.Fixed && (role.Spot==Partner.Smart || f.reduced);
             quiet=smart || role.Fixed;
-            // During work, finish the current step but do not chase the end
-            // of a selection, animate a wheel burst or move with a menu.
+            // Holding the follow target still is independent of performing a
+            // gesture. In particular a right click opens a menu, and a roll
+            // starts a scroll pause. Neither should cancel the action or sound.
+            bool selecting=f.dragging || f.grab || f.precision;
+            bool disabled=role.Fixed || f.reduced || unavailable;
             pause=Math.Max(0,pause-dt);
             menuTime=Math.Max(0,menuTime-dt);
+            wheelPause=Math.Max(0,wheelPause-dt);
             if(f.menu || (f.press&2)!=0)menuTime=f.menu?.35:1.8;
-            if(f.dragging || f.grab || f.precision)pause=.42;
+            if(selecting)pause=.42;
             if(f.scroll!=0)pause=Math.Max(pause,.32);
-            protective=unavailable || (quiet && (pause>0 || menuTime>0));
+            protective=unavailable || (quiet && (pause>0 || menuTime>0 || f.leftHeld));
             bool canTouch=!protective && !f.reduced && !f.reset && f.press==0 && f.scroll==0;
             slow=canTouch && speed<460 ? slow+dt : 0;
             touching=slow>.095 && settled<.15;
@@ -63,13 +70,44 @@ namespace Pocket
                 approach=Math.Max(0,approach-dt);
                 contact=Math.Max(0,contact-dt);
             }
-            if(quiet || unavailable)
+
+            if(disabled || (smart && selecting))
             {
+                waitingForUp=false;
                 f.press=f.scroll=f.volume=0;
                 f.grab=false;
             }
+            else if(smart)
+            {
+                // A down/up pair shorter than one frame is still a click.
+                // A held left button is undecided until it moves or lifts.
+                if(waitingForUp && (pointer-downPoint).Length>8*scale)waitingForUp=false;
+                if(f.menu)
+                {
+                    waitingForUp=false;
+                    f.press&=2;
+                    f.scroll=0;
+                }
+                if((f.press&1)!=0 && f.leftHeld)
+                {
+                    waitingForUp=true;downPoint=pointer;f.press&=~1;
+                }
+                if(waitingForUp && (!f.leftHeld || (f.press&6)!=0))
+                {
+                    waitingForUp=false;f.press|=1;
+                }
+                // A continuous wheel stream earns one roll, then the
+                // companion watches until scrolling stops. Clicks take priority.
+                if(f.scroll!=0)
+                {
+                    waitingForUp=false;
+                    if(wheelPause>0 || f.press!=0 || f.leftHeld)f.scroll=0;
+                    wheelPause=.40;
+                }
+                f.smartGestures=!protective && f.press==0;
+            }
             if(role.Kind==Partner.Cat && f.press>2)f.press=3;
-            Audible=!protective && !f.reduced;
+            Audible=!unavailable && !f.reduced && !(quiet && selecting);
         }
 
         // Reserve a short approach to a resting companion. Someone trying to

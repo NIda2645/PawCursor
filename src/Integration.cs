@@ -15,7 +15,7 @@ partial class DesktopCat
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
     readonly string[] predecessors={
 #if PAWCURSOR_PREVIEW
-        @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit",
+        @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit", @"Local\PawCursor.Nearby.Exit",
 #endif
         @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
     EventWaitHandle openRequested, desktopRequested;
@@ -271,6 +271,7 @@ partial class DesktopCat
             x=input.pointer.X,y=input.pointer.Y,time=input.time,dt=input.dt,reset=reset,
             press=studio.Visible?0:input.raw,scroll=studio.Visible?0:input.scroll,
             dragging=input.dragging,precision=input.precision,menu=input.menu,
+            leftHeld=!studio.Visible && input.leftHeld,
             noPointer=!visible,reduced=reducedMotion,caret=caret
         };
         ObserveBackground(input,role,reset);
