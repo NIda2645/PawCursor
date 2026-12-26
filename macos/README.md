@@ -1,32 +1,34 @@
-# PawCursor 2.0 for macOS
+# PawCursor 2.1 for macOS
 
-在菜单栏养一只小猫，或者把卜卜和五球请到桌面。Mac 版复用 [PawCursor 2.0](../README.md) 的动作、造型和音效，用 AppKit 显示控制台和可以点击穿透的悬浮窗口。
+在桌面养一只猫咪或小熊猫，也可以请来卜卜和五球。Mac 版复用 [PawCursor 2.1](../README.md) 的动作、造型和音效，用 AppKit 显示控制台和可以点击穿透的悬浮窗口。
 
-**测试版** · macOS 14 及以上 · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，运行时无需网络或另装 .NET。[查看 Mac 版本和校验文件](https://github.com/miniongk/PawCursor/releases/tag/v2.0.0-macos)。
+**测试版** · macOS 14 及以上 · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，运行时无需网络或另装 .NET。[查看 Mac 版本和校验文件](https://github.com/miniongk/PawCursor/releases/tag/v2.1.0)。
 
 ## 安装和上手
 
-1. 下载 [DMG 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) 或 [ZIP 压缩包](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.zip)，任选其一。
+1. 下载 [DMG 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) 或 [ZIP 压缩包](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.zip)，任选其一。
 2. 打开 DMG，将 PawCursor 拖到 Applications，再推出映像。也可以解开 Universal ZIP，将 `PawCursor.app` 移到“应用程序”。两者只选一种。
 3. 在“应用程序”启动 PawCursor。首次打开会进入控制台。选一位伙伴，点 **换到桌面** 或按回车键。之后按 **⌥ P** 或点菜单栏爪印可重新打开。
 4. **Esc**、**⌘ W** 和左上角关闭按钮会收起面板，放弃尚未确认的试选。在菜单栏爪印里可以暂停、切回、静音或退出。
 
-安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.0.0-macOS-Universal.dmg`（ZIP 请相应替换后缀），与 [SHA256SUMS.txt](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/SHA256SUMS.txt) 中对应的值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
+安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.1.0-macOS-Universal.dmg`（ZIP 请相应替换后缀），与 [SHA256SUMS.txt](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/SHA256SUMS.txt) 中对应的值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
 
-![PawCursor 的 macOS 控制台，左边是互动预览，右边选择猫咪花色。](../docs/studio-mac.png)
+在「伙伴 → 猫咪与小熊猫」的最后一排，可以找到新版加入的**小熊猫**和**凯米尔色缅因**。先试试「啾一声」和「洗脸」，喜欢再点「换到桌面」。[看两只新伙伴的动作](../docs/new-friends.gif)
+
+![PawCursor 2.1 的 macOS 控制台，左边是凯米尔色缅因的互动预览，右边可选 13 只猫咪和 1 只小熊猫。](../docs/studio-mac.png)
 
 ## 互动
 
 | 伙伴 | 点按 | 右键 | 中键或 ⌥ 点按 |
 | --- | --- | --- | --- |
-| 12 种小猫 | 拍左爪 | 拍右爪 | 双爪拍击 |
+| 13 只猫咪和 1 只小熊猫 | 拍左爪 | 拍右爪 | 双爪拍击 |
 | 23 款卜卜 | 弹跳 | 比心 | 应援 |
 | 16 组五球造型 | 弹跳 | 比心 | 五球同台时向指针方向接力跳 |
 | 暹罗猫 × 经典橙卜 | 弹跳互动 | 卜卜比心，小猫歪头 | 应援 |
 
 - 用滚轮或触控板双指滚动试试翻滚。在“双宠”预览区左右移动指针，看卜卜从暹罗猫头顶跃过。
 - 在“动作”里可以试洗脸、踩奶、三连拍、飞扑、追逐、并排休息等动作。打开控制台时，桌面伙伴会暂时收起。
-- 单猫支持激光红点、小鱼干、毛线球、羽毛、小老鼠或自定义 PNG。玩具跟在系统指针旁，不修改系统指针或点击位置。
+- 猫咪和小熊猫都支持激光红点、小鱼干、毛线球、羽毛、小老鼠或自定义 PNG。玩具跟在系统指针旁，不修改系统指针或点击位置。
 - 卜卜、五球可固定在四角，或点“3 秒后取点”后移动鼠标。也可以把鼠标移到目标后按 F2（部分键盘需按 Fn），再按回车确认。固定位置时会避开菜单栏和程序坞。
 - 伙伴、体型和位置需要确认。音量、静音、玩具和语言即时生效。四组音量独立保存，可切换简体中文、繁體中文、English、日本語和 한국어。
 - 快捷键冲突时可从菜单栏打开，或在设置中关闭快捷键。程序读取鼠标位置、按键和滚动事件，快捷键使用系统注册接口。自定义图片在本机保存一份缩略图。程序没有联网服务、屏幕采集或键盘记录功能。

@@ -1,14 +1,14 @@
 <div align="center">
 
-# PawCursor 2.0
+# PawCursor 2.1
 
 **看台区、摇滚区，还有工位区的WMLS，你们好吗？💙**
 
-把小猫、卜卜和五球请到你的 Windows 或 Mac 桌面。鼠标一动，今天的加场就开始了。
+把猫咪、小熊猫、卜卜和五球请到你的 Windows 或 Mac 桌面。鼠标一动，今天的加场就开始了。
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
 
-**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.0.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md)**
+**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md)**
 
 [下载与版本](https://github.com/miniongk/PawCursor/releases) · [看控制台](docs/studio-duo.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
 
@@ -18,17 +18,19 @@
 
 </div>
 
+**工位区来了两位新朋友。** 在「伙伴 → 猫咪与小熊猫」最后一排，选**小熊猫**听它啾一声，或让**凯米尔色缅因**抬爪洗脸。耳尖那两撮毛也会跟着动。[看 8 秒动图](docs/new-friends.gif) · [看 14 位伙伴图鉴](docs/coats.png)
+
 ## 第一次入场
 
 **macOS 14 及以上** · Apple 芯片与 Intel 通用 · 离线运行
 
-打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
+打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
 
 Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[安装说明和控制台预览](macos/README.md)。
 
 **Windows 10/11 x64** · 单文件 · 离线运行
 
-1. 在 [Releases](https://github.com/miniongk/PawCursor/releases) 里选择标有 **2.0** 的 Windows x64 压缩包。**1.x** 是小猫独立版。
+1. 在 [Releases](https://github.com/miniongk/PawCursor/releases) 里选择标有 **2.1** 的 Windows x64 压缩包。**1.x** 是小猫独立版。
 2. 解压后双击 `PawCursor.exe`，无需安装。按 <kbd>Alt</kbd> + <kbd>P</kbd> 可以随时打开或收起控制台。
 3. 点「伙伴」里的卡片，在左侧试一试。喜欢就按 <kbd>Enter</kbd> 或点「换到桌面」，想保留原来的伙伴就按 <kbd>Esc</kbd>。
 
@@ -56,7 +58,7 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 
 | 伙伴 | 可以试试 |
 | --- | --- |
-| **[小猫](docs/studio-cat.png)**<br>[12 种花色](docs/coats.png) | 左键拍左爪，右键拍右爪，中键双爪一起拍。把鼠标移到头顶轻轻摸一摸，听它打呼噜。 |
+| **[猫咪与小熊猫](docs/studio-cat.png)**<br>[13 只猫和 1 只小熊猫](docs/coats.png) | 左键拍左爪，右键拍右爪，中键双爪一起拍。把鼠标移到头顶轻轻摸一摸，听它打呼噜。 |
 | **[卜卜](docs/studio-bubu.png)**<br>23 款造型 | 选经典橙卜，点左键看它落地时露出小牙。按中键应援，看看「哇卜卜」的星星眼。 |
 | **[五球](docs/studio-five.png)**<br>15 + 1 | 从 15 款单体里挑一颗，或让五颗一起守在屏幕角落。按下中键，单颗会应援，整队会接力跳。 |
 | **[双宠](docs/studio-duo.png)**<br>固定搭档 | 这一对是暹罗猫和经典橙卜。点「追逐」，卜卜先跳，小猫追。右键点一下，卜卜比心，小猫歪头。 |
@@ -68,7 +70,7 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 
 - **固定位置**　卜卜和五球可以跟随鼠标，也能停在四角。想自己选位置，打开控制台，把鼠标移到目标点，先别点击。按 <kbd>F2</kbd> 取点，再按 <kbd>Enter</kbd> 确认。
 - **切回上一位**　右击系统托盘图标，选「切回」。打开控制台时，桌面伙伴会暂时收起，互动只发生在左侧预览里。
-- **逗猫**　单猫模式下，去「指针」换上小鱼干、毛线球或激光红点。想看洗脸、踩奶、飞扑和三连拍，去「动作」点一下就能预览。
+- **逗猫**　选中一只猫咪或小熊猫后，去「指针」换上小鱼干、毛线球或激光红点。想看洗脸、踩奶、飞扑和三连拍，去「动作」点一下就能预览。
 - **暂停或退出**　右击托盘图标，选「暂停」或「退出 PawCursor」。点控制台右上角的 × 只会收起面板，放弃还没确认的试选。
 
 </details>
@@ -76,10 +78,10 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 <details>
 <summary><b>Windows · 声音、截图、语言和旧版设置</b></summary>
 
-- **听不到声音？** 点预览区右上角的[音量数字](docs/studio-volume.png)。小猫、卜卜、五球和双宠各记一份音量。先看看当前组的音量，再检查「全部静音」、暂停状态和 Windows 音量合成器。公仔打盹时本来就很安静。
+- **听不到声音？** 点预览区右上角的[音量数字](docs/studio-volume.png)。猫咪和小熊猫共用一份音量，卜卜、五球和双宠各记一份。先看看当前组的音量，再检查「全部静音」、暂停状态和 Windows 音量合成器。公仔打盹时本来就很安静。
 - **开会时**　可以开启「截图 / 录屏时隐藏伙伴」。它只作用于桌面伙伴和轨迹，效果取决于 Windows 版本和录屏工具。分享屏幕前建议先试录。
 - **偏好设置**　伙伴、体型和位置要确认才更换。音量、指针和语言即时生效。界面支持简体中文、繁體中文、English、日本語和 한국어。
-- **从旧版过来**　如果旧版仍在运行，可在控制台顶部点「退出旧版后接管」。首次启动会读取已有偏好，之后单独保存在 `%LOCALAPPDATA%\PawCursorFusion`。动画和音效都在本机运行。
+- **从旧版过来**　从 2.0 升级时，先从系统托盘退出正在运行的 PawCursor，再打开新版。首次启动会读取已有偏好，之后单独保存在 `%LOCALAPPDATA%\PawCursorFusion`。动画和音效都在本机运行。
 
 </details>
 
