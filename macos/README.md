@@ -1,0 +1,62 @@
+# PawCursor 2.0 for macOS
+
+在菜单栏养一只小猫，或者把卜卜和五球请到桌面。Mac 版复用 [PawCursor 2.0](../README.md) 的动作、造型和音效，用 AppKit 显示控制台和可以点击穿透的悬浮窗口。
+
+**测试版** · macOS 14 及以上 · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，运行时无需网络或另装 .NET。[查看 Mac 版本和校验文件](https://github.com/miniongk/PawCursor/releases/tag/v2.0.0-macos)。
+
+## 安装和上手
+
+1. 下载 [DMG 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) 或 [ZIP 压缩包](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.zip)，任选其一。
+2. 打开 DMG，将 PawCursor 拖到 Applications，再推出映像。也可以解开 Universal ZIP，将 `PawCursor.app` 移到“应用程序”。两者只选一种。
+3. 在“应用程序”启动 PawCursor。首次打开会进入控制台。选一位伙伴，点 **换到桌面** 或按回车键。之后按 **⌥ P** 或点菜单栏爪印可重新打开。
+4. **Esc**、**⌘ W** 和左上角关闭按钮会收起面板，放弃尚未确认的试选。在菜单栏爪印里可以暂停、切回、静音或退出。
+
+安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.0.0-macOS-Universal.dmg`（ZIP 请相应替换后缀），与 [SHA256SUMS.txt](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/SHA256SUMS.txt) 中对应的值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
+
+![PawCursor 的 macOS 控制台，左边是互动预览，右边选择猫咪花色。](../docs/studio-mac.png)
+
+## 互动
+
+| 伙伴 | 点按 | 右键 | 中键或 ⌥ 点按 |
+| --- | --- | --- | --- |
+| 12 种小猫 | 拍左爪 | 拍右爪 | 双爪拍击 |
+| 23 款卜卜 | 弹跳 | 比心 | 应援 |
+| 16 组五球造型 | 弹跳 | 比心 | 五球同台时向指针方向接力跳 |
+| 暹罗猫 × 经典橙卜 | 弹跳互动 | 卜卜比心，小猫歪头 | 应援 |
+
+- 用滚轮或触控板双指滚动试试翻滚。在“双宠”预览区左右移动指针，看卜卜从暹罗猫头顶跃过。
+- 在“动作”里可以试洗脸、踩奶、三连拍、飞扑、追逐、并排休息等动作。打开控制台时，桌面伙伴会暂时收起。
+- 单猫支持激光红点、小鱼干、毛线球、羽毛、小老鼠或自定义 PNG。玩具跟在系统指针旁，不修改系统指针或点击位置。
+- 卜卜、五球可固定在四角，或点“3 秒后取点”后移动鼠标。也可以把鼠标移到目标后按 F2（部分键盘需按 Fn），再按回车确认。固定位置时会避开菜单栏和程序坞。
+- 伙伴、体型和位置需要确认。音量、静音、玩具和语言即时生效。四组音量独立保存，可切换简体中文、繁體中文、English、日本語和 한국어。
+- 快捷键冲突时可从菜单栏打开，或在设置中关闭快捷键。程序读取鼠标位置、按键和滚动事件，快捷键使用系统注册接口。自定义图片在本机保存一份缩略图。程序没有联网服务、屏幕采集或键盘记录功能。
+
+## 从源代码构建
+
+需要安装 .NET 10 SDK、Xcode 命令行工具和 Python 3。首次还原 NuGet 依赖需要网络。以下命令从仓库根目录执行。
+
+```sh
+# 本机架构，输出到 bin/mac-<架构>/
+bash macos/Scripts/build.sh
+
+# 动画、透明缓冲区和动作触发的无窗口测试，可在 Windows 上运行
+dotnet run -c Release --project macos/PawCursor.csproj -- --stress-test
+```
+
+分别在 Apple 芯片和 Intel Mac 上构建后，把同一提交生成的 `PawCursor-osx-arm64.zip` 和 `PawCursor-osx-x64.zip` 放入同一个目录。在 Mac 上执行以下命令即可生成通用安装包。
+
+```sh
+bash macos/Scripts/universal.sh /path/to/slices
+```
+
+[工作流](../.github/workflows/macos.yml) 会在两种架构上分别编译并启动 AppKit 窗口，检查动画、音效资源、双宠图层、控制台和偏好恢复。合并时对三个 Mach-O 文件逐一核对架构、重新签名、打开 ZIP 并只读挂载 DMG。截图使用应用自身的视图缓存，测试不会移动系统指针或覆盖个人偏好。运行测试的 Mac 不一定有外接扬声器。
+
+如果只调整打包过程，工作流会先核对最近的构建。仅当推送者是仓库所有者、应用源文件和编译步骤完全相同、两台 Mac 都已验证通过且构建产物仍有效时，才会复用两份程序。Actions 记录会标出来源运行编号，仍会重新签名、安装和验证通用包。手动触发时始终重新编译。
+
+## 代码和素材
+
+- [Engine](Engine) 通过 NativeAOT 调用共享动作代码，以 SkiaSharp 生成透明帧和本地资源。
+- [Native](Native) 处理 AppKit 入口、菜单栏、跨屏定位、独立透明窗口、触控板、音效及控制台。
+- [Scripts](Scripts) 生成应用图标、组合二进制、签名、测试和打包。
+
+代码遵循 [MIT 许可证](../LICENSE)。卜卜、五球形象及其衍生素材的权利说明见 [NOTICE.txt](../NOTICE.txt)。这是非官方歌迷作品。感谢 Bitan Paul 的 [Cat Cursor](https://www.catcursor.space/) 带来的灵感，也欢迎大家购买原作支持作者。

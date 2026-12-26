@@ -4,9 +4,11 @@
 
 **看台区、摇滚区，还有工位区的WMLS，你们好吗？💙**
 
-把小猫、卜卜和五球请到你的 Windows 桌面。鼠标一动，今天的加场就开始了。
+把小猫、卜卜和五球请到你的 Windows 或 Mac 桌面。鼠标一动，今天的加场就开始了。
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
+
+**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.0.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md)**
 
 [下载与版本](https://github.com/miniongk/PawCursor/releases) · [看控制台](docs/studio-duo.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
 
@@ -17,6 +19,12 @@
 </div>
 
 ## 第一次入场
+
+**macOS 14 及以上** · Apple 芯片与 Intel 通用 · 离线运行
+
+打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
+
+Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[安装说明和控制台预览](macos/README.md)。
 
 **Windows 10/11 x64** · 单文件 · 离线运行
 
@@ -54,7 +62,7 @@
 | **[双宠](docs/studio-duo.png)**<br>固定搭档 | 这一对是暹罗猫和经典橙卜。点「追逐」，卜卜先跳，小猫追。右键点一下，卜卜比心，小猫歪头。 |
 
 <details>
-<summary><b>看看控制台，学会固定位置、换回上一位和逗猫</b></summary>
+<summary><b>Windows · 看看控制台，学会固定位置、换回上一位和逗猫</b></summary>
 
 ![PawCursor Studio 的双宠预览，左侧试动作，右侧可选追逐和并排休息](docs/studio-duo.png)
 
@@ -66,7 +74,7 @@
 </details>
 
 <details>
-<summary><b>声音、截图、语言和旧版设置</b></summary>
+<summary><b>Windows · 声音、截图、语言和旧版设置</b></summary>
 
 - **听不到声音？** 点预览区右上角的[音量数字](docs/studio-volume.png)。小猫、卜卜、五球和双宠各记一份音量。先看看当前组的音量，再检查「全部静音」、暂停状态和 Windows 音量合成器。公仔打盹时本来就很安静。
 - **开会时**　可以开启「截图 / 录屏时隐藏伙伴」。它只作用于桌面伙伴和轨迹，效果取决于 Windows 版本和录屏工具。分享屏幕前建议先试录。

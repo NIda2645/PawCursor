@@ -4,9 +4,11 @@
 
 **看台區、搖滾區，還有辦公區的五迷老師，你們好嗎？💙**
 
-把小貓、卜卜和五球請到你的 Windows 桌面。滑鼠一動，今天的加場就開始了。
+把小貓、卜卜和五球請到你的 Windows 或 Mac 桌面。滑鼠一動，今天的加場就開始了。
 
 [简体中文](README.md) · **繁體中文** · [English](README.en.md)
+
+**[Windows 下載](https://github.com/miniongk/PawCursor/releases/download/v2.0.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md)**
 
 [下載與版本](https://github.com/miniongk/PawCursor/releases) · [看看控制台](docs/studio-duo-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
 
@@ -17,6 +19,12 @@
 </div>
 
 ## 第一次入場
+
+**macOS 14 以上** · Apple 晶片與 Intel 通用 · 離線使用
+
+打開 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg)，將 PawCursor 拖進「應用程式」。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或點選選單列的爪印開啟控制台，按住 <kbd>⌥</kbd> 點按可以代替中鍵。
+
+Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[安裝說明和控制台預覽](macos/README.md)。
 
 **Windows 10/11 x64** · 單一執行檔 · 離線使用
 
@@ -54,7 +62,7 @@
 | **[雙寵](docs/studio-duo-hant.png)**<br>固定搭檔 | 這一對是暹羅貓和經典橙卜。點「追逐」，卜卜先跳，小貓追。按一下右鍵，卜卜比心，小貓歪頭。 |
 
 <details>
-<summary><b>看看控制台，學會固定位置、換回上一位和逗貓</b></summary>
+<summary><b>Windows · 看看控制台，學會固定位置、換回上一位和逗貓</b></summary>
 
 ![PawCursor Studio 的雙寵預覽，左側試動作，右側可選追逐和並排休息](docs/studio-duo-hant.png)
 
@@ -66,7 +74,7 @@
 </details>
 
 <details>
-<summary><b>音效、螢幕擷取、語言和舊版設定</b></summary>
+<summary><b>Windows · 音效、螢幕擷取、語言和舊版設定</b></summary>
 
 - **聽不到聲音？** 點預覽區右上角的[音量數字](docs/studio-volume-hant.png)。小貓、卜卜、五球和雙寵各自記住音量。先看看這一組的音量，再檢查「全部靜音」、暫停狀態和 Windows 音量混音程式。公仔打盹時本來就很安靜。
 - **開會時**　可以開啟「截圖或錄影時隱藏夥伴」。它只作用於桌面夥伴和軌跡，效果取決於 Windows 版本和錄影工具。分享螢幕前建議先試錄。

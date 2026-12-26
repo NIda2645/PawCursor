@@ -4,9 +4,11 @@
 
 **In the stands, on the floor, or at your desk… how are you, Mayday fans? 💙**
 
-Bring a kitten, Bubu and five bouncing balls to your Windows desktop. Move your mouse to start the show.
+Bring a kitten, Bubu and five bouncing balls to your Windows or Mac desktop. Move your mouse to start the show.
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · **English**
+
+**[Windows ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.0.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) · [Mac guide](macos/README.md)**
 
 [Releases](https://github.com/miniongk/PawCursor/releases) · [See Studio](docs/studio-duo-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
 
@@ -17,6 +19,12 @@ Bring a kitten, Bubu and five bouncing balls to your Windows desktop. Move your 
 </div>
 
 ## Take your seat
+
+**macOS 14 or later** · Universal for Apple silicon and Intel · Offline
+
+Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.0.0-macos/PawCursor-2.0.0-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
+
+The Mac build is ad hoc signed and has not been notarized by Apple. Read [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. See the [Mac Studio preview](docs/studio-mac.png).
 
 **Windows 10/11 x64** · Single file · Offline
 
@@ -54,7 +62,7 @@ Press the wheel down for a middle click. If you roll it instead, they’ll roll 
 | **[Duo](docs/studio-duo-en.png)**<br>Fixed pair | Click **Chase** to watch the Siamese kitten run after the classic orange Bubu. When they settle, right-click for a heart from Bubu and a head tilt from the kitten. |
 
 <details>
-<summary><b>See Studio, pin a companion, switch back or try a toy cursor</b></summary>
+<summary><b>Windows · See Studio, pin a companion, switch back or try a toy cursor</b></summary>
 
 ![Studio in Duo mode, with a live preview on the left and Chase and Settle buttons on the right](docs/studio-duo-en.png)
 
@@ -66,7 +74,7 @@ Press the wheel down for a middle click. If you roll it instead, they’ll roll 
 </details>
 
 <details>
-<summary><b>Sound, screen sharing, languages and upgrades</b></summary>
+<summary><b>Windows · Sound, screen sharing, languages and upgrades</b></summary>
 
 - **No sound?** Click the [volume indicator](docs/studio-volume-en.png) in the top-right corner of the preview. Cats, Bubu, Balls and Duo have separate volume levels. Check the selected group, **Mute all**, **Pause** and the Windows volume mixer. The figures nap quietly.
 - **Screen sharing.** Enable **Hide companions in screen captures** to hide the desktop overlay and pointer trail. Support varies by Windows version and capture tool. Try a short recording before sharing your screen.
