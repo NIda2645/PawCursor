@@ -1,0 +1,74 @@
+name: Linux
+
+on:
+  push:
+    branches: [feature/linux]
+    paths:
+      - 'linux/**'
+      - '!linux/**/*.png'
+      - 'src/**'
+      - 'macos/Engine/**'
+      - 'assets/**'
+      - 'sounds/**'
+      - '.github/workflows/linux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paw-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            arch: x64
+          - runner: ubuntu-22.04-arm
+            arch: arm64
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare Linux desktop toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends \
+            clang zlib1g-dev g++ pkg-config libgtk-3-dev libxi-dev libxext-dev libx11-dev \
+            libpulse-dev libjson-c-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin \
+            libayatana-appindicator3-1 desktop-file-utils zip unzip \
+            xvfb xauth xdotool xcompmgr dbus-x11 fonts-noto-cjk pulseaudio pulseaudio-utils \
+            weston sway
+      - name: Build NativeAOT, GTK, portable and Debian packages
+        run: bash linux/build.sh
+      - name: Verify both packages, playback, X11, Weston and Sway
+        run: bash linux/Tests/check.sh
+      - name: Collect native previews
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-qa-${{ matrix.arch }}
+          path: linux/bin/qa/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload verified distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-${{ matrix.arch }}
+          path: linux/bin/packages/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

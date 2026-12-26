@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+pulseaudio --start --exit-idle-time=-1
+trap 'pulseaudio --kill || true' EXIT
+pactl load-module module-null-sink sink_name=paw_test
+pactl set-default-sink paw_test
+pactl list short sinks
+export PAW_REQUIRE_SOUND=1
+xvfb-run -a -s "-screen 0 1366x900x24" bash "$PAW_BASE/Tests/x11.sh"
+unset DISPLAY
+for desktop in weston sway; do
+    echo "Checking native Wayland ($desktop)"
+    export GDK_BACKEND=wayland PAW_QA_DIR="$PAW_QA_ROOT/$desktop"
+    if [[ $desktop = weston ]]; then
+        weston --backend=headless-backend.so --socket=wayland-paw --width=1366 --height=900 --idle-time=0 \
+            > "$PAW_QA_ROOT/weston.log" 2>&1 &
+        server=$!
+        export WAYLAND_DISPLAY=wayland-paw
+        expected=window
+    else
+        printf '%s\n' 'output * mode 1366x900' 'default_border none' 'xwayland disable' > sway.conf
+        env WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+            sway -c "$PWD/sway.conf" > "$PAW_QA_ROOT/sway.log" 2>&1 &
+        server=$!
+        for _ in {1..80}; do
+            if compgen -G "$XDG_RUNTIME_DIR/wayland-[0-9]" >/dev/null; then break; fi
+            sleep .1
+        done
+        socket=("$XDG_RUNTIME_DIR"/wayland-[0-9])
+        export WAYLAND_DISPLAY="${socket[0]##*/}"
+        expected=layer
+    fi
+    for _ in {1..70}; do
+        if [[ -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]]; then break; fi
+        sleep .1
+    done
+    if [[ ! -S $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]]; then
+        tail -50 "$PAW_QA_ROOT/$desktop.log"; exit 1
+    fi
+    timeout 55 "$PAW_BIN" --smoke-test || { tail -50 "$PAW_QA_ROOT/$desktop.log"; exit 1; }
+    "$PAW_BIN" --desktop &
+    app=$!
+    sleep 1
+    status=$("$PAW_BIN" --status)
+    echo "$status"
+    grep -q "mode=$expected state=desktop" <<< "$status"
+    if [[ $desktop = sway ]]; then
+        gdbus call --session --dest io.github.miniongk.PawCursor.Tracking \
+            --object-path /io/github/miniongk/PawCursor/Pointer \
+            --method io.github.miniongk.PawCursor.Pointer1.Update '555,333,0'
+        "$PAW_BIN" --status | grep 'bridge=1'
+        "$PAW_BIN" --pause
+        "$PAW_BIN" --status | grep 'state=paused.*bridge=0'
+    fi
+    "$PAW_BIN" --quit
+    wait "$app"
+    kill "$server" || true
+    wait "$server" || true
+    unset WAYLAND_DISPLAY
+done

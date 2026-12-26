@@ -1,0 +1,18 @@
+{
+  "KPlugin": {
+    "Id": "pawcursor-pointer",
+    "Name": "PawCursor pointer",
+    "Description": "Send the pointer position to an active PawCursor companion on this desktop.",
+    "Version": "1.0",
+    "License": "MIT",
+    "Authors": [
+      {
+        "Name": "miniongk"
+      }
+    ],
+    "EnabledByDefault": false
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js",
+  "KPackageStructure": "KWin/Script"
+}

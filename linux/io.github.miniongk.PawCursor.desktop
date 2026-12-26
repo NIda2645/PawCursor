@@ -1,0 +1,28 @@
+[Desktop Entry]
+Type=Application
+Name=PawCursor
+Comment=Choose and play with your desktop companions
+Comment[zh_CN]=选择桌面伙伴，预览动作和指针玩具
+Comment[zh_TW]=選擇桌面夥伴，預覽動作和游標玩具
+Exec=pawcursor --studio
+Icon=io.github.miniongk.PawCursor
+Terminal=false
+StartupNotify=true
+StartupWMClass=Pawcursor
+Categories=Utility;GTK;
+Actions=Desktop;Pause;Quit;
+
+[Desktop Action Desktop]
+Name=Show companion
+Name[zh_CN]=显示桌面伙伴
+Exec=pawcursor --desktop
+
+[Desktop Action Pause]
+Name=Pause or resume
+Name[zh_CN]=暂停或继续
+Exec=pawcursor --toggle
+
+[Desktop Action Quit]
+Name=Quit
+Name[zh_CN]=退出
+Exec=pawcursor --quit
