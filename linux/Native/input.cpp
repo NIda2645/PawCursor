@@ -150,8 +150,17 @@ bool Desktop::sample(Pick p,Point& local,int& buttons,int& display) {
         if(bridge_mask>=0)buttons=bridge_mask;
         valid=true;
     }
+    pointer_valid=valid;
+    if(xd && can_sample() && !a.testing && p.spot==-1 && a.prefs.find_space &&
+       !a.prefs.reduced && now()>=next_focus) {
+        Window focus=0;
+        int revert=0;
+        XGetInputFocus(xd,&focus,&revert);
+        focus_id=static_cast<int>(focus);
+        next_focus=now()+.25;
+    }
     auto m=valid?gdk_display_get_monitor_at_point(d,gx,gy):primary;
-    if(p.figure() && p.spot>=0)m=(p.monitor>=0 && p.monitor<total)?gdk_display_get_monitor(d,p.monitor):primary;
+    if(p.spot>=0)m=(p.monitor>=0 && p.monitor<total)?gdk_display_get_monitor(d,p.monitor):primary;
     if(!m)m=primary;
     for(int i=0;i<total;++i)if(gdk_display_get_monitor(d,i)==m)display=i;
     scale=clamp(gdk_monitor_get_scale_factor(m),1,2);

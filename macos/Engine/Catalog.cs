@@ -41,6 +41,18 @@ internal static class Catalog
                 List(json, "figMove", [..w.Moves, w.Normal]);
                 List(json, "toy", l.Cursors);
                 List(json, "places", w.Modes);
+                List(json, "distances", w.Distances);
+                json.WriteString("distance",w.FollowSpace);
+                json.WriteString("nearby",w.FindSpace);
+                json.WriteString("shapeOnly",w.ShapeOnly);
+                json.WriteString("sampleHint",w.SampleHint);
+                json.WriteString("localHint",w.LocalHint);
+                json.WriteString("sampleIdle",w.SampleIdle);
+                json.WriteString("sampleFailed",w.SampleFailed);
+                json.WriteString("sampleReady",w.SampleReady);
+                json.WriteString("cooling",w.SampleCool);
+                json.WriteString("samples",w.SampleCount);
+                json.WriteString("chase",w.ChaseHint);
                 json.WriteString("mode",w.Mode); json.WriteString("park",w.Park);
                 json.WriteString("smartTip",w.SmartTip); json.WriteString("playTip",w.PlayTip);
                 json.WriteString("parkTip",w.ParkTip); json.WriteString("reduce",w.Reduce);

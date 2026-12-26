@@ -15,7 +15,7 @@ trap 'rm -rf "$scratch"' EXIT
 base=PawCursor-$version-Linux-$arch
 bundle="$scratch/$base"
 mkdir -p "$bundle"/{resources,licenses,Wayland}
-native=(gtk+-3.0 x11 xi xext libpulse-simple json-c)
+native=(gtk+-3.0 x11 xcb xi xext libpulse-simple json-c)
 pkg-config --exists "${native[@]}" gtk-layer-shell-0
 # Only use the gtk-layer-shell headers. Native Wayland can fall back to
 # a standalone interactive window if the optional library is absent.
@@ -67,7 +67,7 @@ Maintainer: miniongk <miniongk@users.noreply.github.com>
 Section: utils
 Priority: optional
 Installed-Size: $(du -sk "$pkg/opt" | cut -f1)
-Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgtk-3-0 | libgtk-3-0t64, libxi6, libxext6, libx11-6, libjson-c5, libpulse0, zlib1g
+Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgtk-3-0 | libgtk-3-0t64, libxi6, libxext6, libx11-6, libxcb1, libjson-c5, libpulse0, zlib1g
 Recommends: libgtk-layer-shell0, libayatana-appindicator3-1
 Homepage: https://github.com/miniongk/PawCursor
 Description: Offline animated desktop companions for X11 and Wayland

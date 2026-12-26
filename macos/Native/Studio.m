@@ -142,7 +142,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     _stage.accessibilityLabel=W("preview");
     _badge.stringValue=_model.paused ? W("paused") :
         ([_model.live.values isEqual:_draft.values] ? W("live") : W("preview"));
-    if (_draft.kind==PCCat) _hint.stringValue=L("在上方点按试试拍爪，按住 ⌥ 点按可以双爪齐拍。|在上方點按試試拍爪，按住 ⌥ 點按可以雙爪齊拍。|Click above for a swat. Option-click for both paws.|上でクリックしてみよう。⌥ ＋クリックで両手。|위에서 클릭해 보세요. ⌥ 클릭은 양발이에요.");
+    if (_draft.kind==PCCat) _hint.stringValue=W("catTip");
     else if (_draft.kind==PCDuo) _hint.stringValue=W("duoTip");
     else if (_draft.group) _hint.stringValue=L("按住 ⌥ 点按，五球就会朝着指针的方向接力跳。|按住 ⌥ 點按，五球就會朝著游標接力跳。|Option-click for a wave toward the pointer.|⌥ ＋クリックでポインタに向かってウェーブ。|⌥ 클릭으로 포인터 방향을 따라 파도타기.");
     else _hint.stringValue=L("点一下跳起来，右键比心，按住 ⌥ 点按一起应援。|點一下跳起來，右鍵比心，按住 ⌥ 點按一起應援。|Click to hop, right-click for hearts, Option-click to cheer.|クリックでジャンプ、右でハート、⌥ で応援。|클릭으로 점프, 우클릭으로 하트, ⌥ 클릭으로 응원.");
@@ -234,28 +234,23 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         }
     }
     PCLine(_page,22,507,496);
-    if (_draft.kind==PCDuo) {
-        PCChoice *b=PCButton(_page,R(21,519,498,39),W("tabs")[1],PCQuiet,self,@selector(switchTab:),1);
-        b.art=PCSymbol(@"sparkles",14);
-    } else {
-        CGFloat width=_draft.figure ? 144:202;
-        PCChoice *shuffle=PCButton(_page,R(20,519,width,39),W("random"),PCQuiet,self,@selector(shuffle:),0);
-        shuffle.art=PCSymbol(@"shuffle",15);
-        if (_draft.figure) {
-            PCLabel(_page,R(185,531,75,21),W("place"),12,NSFontWeightMedium);
-            NSPopUpButton *placement=[[NSPopUpButton alloc] initWithFrame:R(252,526,131,27) pullsDown:NO];
-            [placement addItemsWithTitles:W("places")];
-            [placement selectItemAtIndex:_draft.place];
-            placement.target=self; placement.action=@selector(placement:);
-            placement.accessibilityLabel=W("place");
-            [_page addSubview:placement];
-            _pinButton=PCButton(_page,R(391,520,128,38),L("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정"),PCQuiet,self,@selector(startPin:),0);
-            _pinButton.toolTip=L("也可以移到目标位置后按 F2|也可以移到目標位置後按 F2|Or move to the spot and press F2|ポインタを移動して F2|위치를 정하고 F2");
-        } else {
-            PCChoice *b=PCButton(_page,R(254,519,265,39),W("tabs")[1],PCQuiet,self,@selector(switchTab:),1);
-            b.art=PCSymbol(@"sparkles",14);
-        }
+    PCChoice *shortcut=PCButton(_page,R(20,519,132,39),_draft.kind==PCDuo ? W("tabs")[1] : W("random"),
+        PCQuiet,self,_draft.kind==PCDuo ? @selector(switchTab:) : @selector(shuffle:),_draft.kind==PCDuo ? 1 : 0);
+    shortcut.art=PCSymbol(_draft.kind==PCDuo ? @"sparkles" : @"shuffle",15);
+    PCLabel(_page,R(164,528,81,24),W("mode"),12,NSFontWeightMedium);
+    NSPopUpButton *placement=[[NSPopUpButton alloc] initWithFrame:R(237,524,147,30) pullsDown:NO];
+    // Keep storage indices 1...5 for existing corner and custom pins.
+    for (NSNumber *mode in @[@0,@6,@1,@2,@3,@4,@5]) {
+        [placement addItemWithTitle:W("places")[mode.integerValue]];
+        placement.lastItem.tag=mode.integerValue;
     }
+    [placement selectItemWithTag:_draft.place];
+    placement.target=self;placement.action=@selector(placement:);
+    placement.accessibilityLabel=W("mode");
+    placement.toolTip=_draft.fixed ? W("parkTip") : _draft.place==PCPlayful ? W("playTip") : W("smartTip");
+    [_page addSubview:placement];
+    _pinButton=PCButton(_page,R(391,520,128,38),L("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정"),PCQuiet,self,@selector(startPin:),0);
+    _pinButton.toolTip=L("也可以移到目标位置后按 F2|也可以移到目標位置後按 F2|Or move to the spot and press F2|ポインタを移動して F2|위치를 정하고 F2");
 }
 - (void)cancelPin {
     [_pinTimer invalidate]; _pinTimer=nil;
@@ -263,9 +258,9 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     _countdown=0;
 }
 - (void)placement:(NSPopUpButton *)s {
-    if (s.indexOfSelectedItem==5) { [self startPin:nil]; return; }
-    _draft.place=s.indexOfSelectedItem;
-    _draft.display=_draft.place ? PCScreenID(_window.screen) : 0;
+    if (s.selectedItem.tag==PCCustom) { [self startPin:nil]; return; }
+    _draft.place=s.selectedItem.tag;
+    _draft.display=_draft.fixed ? PCScreenID(_window.screen) : 0;
     _draft.pinX=_draft.pinY=.5;
     [self updateDraft]; [self refreshPage];
 }
@@ -283,7 +278,6 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     }];
 }
 - (void)pin {
-    if (!_draft.figure) return;
     [self cancelPin];
     _window.alphaValue=1;
     NSPoint now=NSEvent.mouseLocation;
@@ -291,7 +285,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     if (!screen) return;
     NSRect bounds=screen.visibleFrame;
     NSPoint p=PCLocal(now,bounds);
-    _draft.place=5;
+    _draft.place=PCCustom;
     _draft.display=PCScreenID(screen);
     _draft.pinX=fmax(0,fmin(1,p.x/bounds.size.width));
     _draft.pinY=fmax(0,fmin(1,p.y/bounds.size.height));
@@ -319,7 +313,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         n++;
     }
     PCLine(_page,22,512,496);
-    footnote(_page,R(24,531,492,43),L("点选动作即可预览。滚动鼠标滚轮或双指滑动，可以让伙伴翻滚。|點選動作即可預覽。捲動滑鼠滾輪或雙指滑動，可以讓夥伴翻滾。|Choose an action to preview. Scroll or swipe with two fingers to roll.|アクションを選んでプレビュー。スクロールや二本指で回転。|동작을 선택해 보세요. 스크롤하거나 두 손가락으로 쓸면 굴러요."));
+    footnote(_page,R(24,531,492,43),cat ? W("chase") : L("点选动作即可预览。滚动鼠标滚轮或双指滑动，可以让伙伴翻滚。|點選動作即可預覽。捲動滑鼠滾輪或雙指滑動，可以讓夥伴翻滾。|Choose an action to preview. Scroll or swipe with two fingers to roll.|アクションを選んでプレビュー。スクロールや二本指で回転。|동작을 선택해 보세요. 스크롤하거나 두 손가락으로 쓸면 굴러요."));
 }
 - (void)toggleRow:(NSString *)text at:(CGFloat)y value:(BOOL)on tag:(NSInteger)tag {
     PCLabel(_page,R(24,y+5,409,24),text,13,NSFontWeightMedium);
@@ -338,6 +332,11 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         case 4: _model.muted=on; break;
         case 5: _model.shortcut=on; break;
         case 6: [_host togglePause]; return;
+        case 7: _model.reduced=on; break;
+        case 8:
+            _model.findSpace=on;
+            if (on && !_model.testing && !CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
+            break;
     }
     [_host changed]; [self updateVolume]; [self refreshPage];
 }
@@ -385,6 +384,21 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
 - (void)restore:(id)sender {
     if (_model.previous) [_host apply:_model.previous];
 }
+- (void)distanceChanged:(NSPopUpButton *)sender {
+    _model.distance=sender.indexOfSelectedItem;
+    [_host changed];
+}
+- (NSString *)sampleStatus {
+    if (!_model.findSpace) return W("shapeOnly");
+    if (!_model.testing && !CGPreflightScreenCaptureAccess())
+        return L("未获录屏权限，按距离跟随。可在系统设置中允许后重开应用。|未獲錄影權限，依距離跟隨。可在系統設定允許後重開。|Distance only. Allow Screen Recording in System Settings and reopen the app.|権限がないため距離で追従。画面収録を許可して再起動してください。|거리만 사용 중이에요. 화면 기록을 허용하고 다시 실행하세요.");
+    if (_model.reduced || _draft.place!=PCSmart) return W("sampleIdle");
+    if (_model.sampleState==2) return W("sampleFailed");
+    if (!_model.samples) return W("sampleReady");
+    NSString *label=[W("samples") stringByReplacingOccurrencesOfString:@"{0}" withString:@(_model.samples).stringValue];
+    label=[label stringByReplacingOccurrencesOfString:@"{1}" withString:[NSString stringWithFormat:@"%.1f",_model.sampleTenths*.1]];
+    return _model.sampleState==1 ? [label stringByAppendingFormat:@"  ·  %@",W("cooling")] : label;
+}
 - (void)preferences {
     PCLabel(_page,R(24,101,276,22),W("language"),13,NSFontWeightMedium);
     NSPopUpButton *languages=[[NSPopUpButton alloc] initWithFrame:R(328,95,192,31) pullsDown:NO];
@@ -393,21 +407,28 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     languages.target=self; languages.action=@selector(language:);
     languages.accessibilityLabel=W("language");
     [_page addSubview:languages];
-    PCLine(_page,22,146,496);
-    [self toggleRow:W("mute") at:165 value:_model.muted tag:4];
-    footnote(_page,R(24,197,472,39),W("volumeTip"));
-    [self toggleRow:L("暂停桌面伙伴|暫停桌面夥伴|Pause desktop companion|デスクトップの仲間を一時停止|데스크톱 친구 일시정지") at:244 value:_model.paused tag:6];
-    [self toggleRow:L("用 ⌥ P 打开或收起控制台|用 ⌥ P 開啟或收起控制台|Toggle Studio with ⌥ P|⌥ P でパネルを開閉|⌥ P로 패널 열고 닫기") at:299 value:_model.shortcut tag:5];
+    PCLine(_page,22,132,496);
+    [self toggleRow:W("mute") at:139 value:_model.muted tag:4];
+    [self toggleRow:L("暂停桌面伙伴|暫停桌面夥伴|Pause desktop companion|デスクトップの仲間を一時停止|데스크톱 친구 일시정지") at:176 value:_model.paused tag:6];
+    [self toggleRow:L("用 ⌥ P 打开或收起控制台|用 ⌥ P 開啟或收起控制台|Toggle Studio with ⌥ P|⌥ P でパネルを開閉|⌥ P로 패널 열고 닫기") at:213 value:_model.shortcut tag:5];
     NSString *tip=_model.shortcut && !_model.hotkeyAvailable ?
         L("快捷键被占用。可从菜单栏的爪印打开控制台。|快速鍵被占用。可從選單列的爪印開啟控制台。|Shortcut unavailable. Use the paw in the menu bar.|ショートカットは使用中です。メニューバーから開けます。|단축키 사용 중입니다. 메뉴 막대에서 열어 주세요.") :
         L("从菜单栏的爪印可切换伙伴。按住 ⌥ 点按相当于点击中键。|從選單列的爪印可切換夥伴。按住 ⌥ 點按相當於中鍵。|Use the menu bar paw to switch. Option-click works like a middle click.|メニューバーの肉球で切り替え。⌥ ＋クリックは中クリックです。|메뉴 막대 발바닥으로 전환하세요. ⌥ 클릭은 가운데 클릭입니다.");
-    footnote(_page,R(24,340,492,44),tip);
-    PCLine(_page,22,399,496);
-    NSImageView *icon=[NSImageView imageViewWithImage:[_model image:@"AppIcon"]];
-    icon.frame=R(16,414,73,73);
-    [_page addSubview:icon];
-    PCLabel(_page,R(98,428,360,25),@"PawCursor  2.1",16,NSFontWeightSemibold);
-    footnote(_page,R(98,455,404,30),@"macOS   ·   © 2026 miniongk");
+    footnote(_page,R(24,246,493,34),tip);
+    PCLine(_page,22,284,496);
+    [self toggleRow:W("reduce") at:290 value:_model.reduced tag:7];
+    PCLabel(_page,R(24,333,279,24),W("distance"),13,NSFontWeightMedium);
+    NSPopUpButton *distance=[[NSPopUpButton alloc] initWithFrame:R(328,328,192,31) pullsDown:NO];
+    [distance addItemsWithTitles:W("distances")];
+    [distance selectItemAtIndex:_model.distance];
+    distance.target=self;distance.action=@selector(distanceChanged:);
+    distance.accessibilityLabel=W("distance");
+    [_page addSubview:distance];
+    [self toggleRow:W("nearby") at:369 value:_model.findSpace tag:8];
+    NSString *permission=L("需录屏权限。|需錄影權限。|Requires Screen Recording. |画面収録の権限が必要です。|화면 기록 권한이 필요해요. ");
+    footnote(_page,R(24,403,494,48),[NSString stringWithFormat:@"%@%@ %@",permission,W("sampleHint"),W("localHint")]);
+    footnote(_page,R(24,455,494,40),[self sampleStatus]);
+    PCLine(_page,22,497,496);
     if (_model.previous) {
         NSString *back=[NSString stringWithFormat:@"%@  %@",W("back"),[_model name:_model.previous]];
         PCChoice *b=PCButton(_page,R(20,505,290,43),back,PCQuiet,self,@selector(restore:),0);

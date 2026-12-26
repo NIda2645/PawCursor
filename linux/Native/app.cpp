@@ -85,7 +85,7 @@ bool App::advance(bool force) {
         xy.x/=factor; xy.y/=factor;
         scale=clamp(scale,1,w*h>990000?1:2);
     } else {
-        desk->track(!p.figure() || p.spot<0);
+        desk->track(p.spot<0);
         if(!desk->sample(p,xy,buttons,last_monitor))return false;
         w=desk->bounds.width;
         h=desk->bounds.height;
@@ -94,21 +94,26 @@ bool App::advance(bool force) {
         if(!reset && !menu_open && (!desk->raw || (desk->bridge && desk->bridge_mask<0)))
             react(buttons&~down,0);
     }
-    if((buttons&1) && !(down&1)){anchor=xy;press_at=t;}
+    const bool changed=down!=buttons;
+    if((buttons&1) && (!(down&1) || reset))anchor=xy;
     if(!(buttons&1))drag=false;
-    else if(t-press_at>.10 && hypot(xy.x-anchor.x,xy.y-anchor.y)>5)drag=true;
+    else if(hypot(xy.x-anchor.x,xy.y-anchor.y)>8)drag=true;
     down=buttons;
     double interval=picture.rest==2?.055:picture.rest==1?.029:.014;
-    if(!force && !reset && !pressed && !wheel && !action && t-last<interval &&
+    if(!force && !reset && !changed && !pressed && !wheel && !action && t-last<interval &&
        old.x==xy.x && old.y==xy.y && request.width==w && request.height==h)return false;
     old=xy;
-    bool grab=drag && prefs.yarn && p.kind==Cats;
+    bool reduce=prefs.reduced && !preview;
+    bool grab=drag && prefs.yarn && p.kind==Cats && !reduce;
+    bool sample=!stage && !testing && prefs.find_space && !reduce && p.spot==-1 && desk->can_sample();
     int id=p.kind==Cats?prefs.toy:0;
     int flags=(stage?Stage:0)|(reset?Reset:0)|((!stage||inside)?Inside:0)|
-              (grab?Grab:0)|(prefs.play?ToyPlay:0);
+              (grab?Grab:0)|(prefs.play?ToyPlay:0)|(drag?Drag:0)|(reduce?Reduced:0)|
+              (!stage && !desk->pointer_valid?NoPointer:0)|(menu_open?MenuOpen:0)|
+              ((buttons&1)?LeftHeld:0)|(prefs.distance*DistanceBit)|(sample?SampleSpace:0);
     Tick q{double(w),double(h),double(scale),xy.x,xy.y,last?clamp(t-last,.001,.06):.016,
            p.x*w,p.y*h,p.kind,p.art(),p.size,stage?-1:p.spot,flags,pressed,wheel,action,id,
-           prefs.muted?0:prefs.gain[p.kind]};
+           prefs.muted?0:prefs.gain[p.kind],last_monitor,desk->bounds.x,desk->bounds.y,desk->focus_id};
     Frame f{};
     if(step(&q,&f) || !f.front.pixels) {
         picture={};
@@ -121,7 +126,7 @@ bool App::advance(bool force) {
     action=pressed=wheel=0;
     last=t; reset=false;
     audio.play(f.sounds,q.volume);
-    bool can_point=stage?inside:(desk->x11 || desk->bridge);
+    bool can_point=stage?inside:desk->pointer_valid;
     desk->accessory(xy,can_point?(f.holding?3:id):0);
     if(stage)gtk_widget_queue_draw(area);
     else desk->present();

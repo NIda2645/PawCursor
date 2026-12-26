@@ -9,7 +9,7 @@ partial class DesktopCat
     // preview have separate lifetimes. Closing a movie must never undo Pause.
     bool pauseRegistered, middleShortcut, reducedMotion, fullscreen, systemMenu;
     bool studioShortcut=true, hideFullscreen, findSpace;
-    readonly SpaceProbe probe=new SpaceProbe();
+    readonly SpaceProbe probe=new SpaceProbe(LocalContrast.Desktop);
     IntPtr foreground;
     double menuUntil;
     Point lastPointer;

@@ -49,7 +49,8 @@ internal static unsafe class MacChecks
 
     public static void Verify(bool thorough=false)
     {
-        Check(sizeof(Tick)==104 && sizeof(ImagePlane)==56 && sizeof(DisplayFrame)==136, "interop sizes");
+        Check(sizeof(Tick)==120 && sizeof(ImagePlane)==56 && sizeof(DisplayFrame)==144, "interop sizes");
+        CompanionChecks.Verify();
         var list=FusionChecks.Gallery();
         list.Add(Partner.New(Partner.Pair,0));
         using var sim=new Simulation();
@@ -60,7 +61,7 @@ internal static unsafe class MacChecks
             sim.Advance(q);
             var frame=sim.Render(q);
             audio |= frame.Sounds;
-            Check(frame.Alpha>=0 && frame.Alpha<=1,"opacity");
+            Check(frame.Alpha==1,"opacity");
             int margin=VerifyFrame(q,frame.Front,thorough);
             bool split=q.Kind==Partner.Pair && !q.Has(Tick.Stage);
             Check((frame.Back.Pixels!=0)==split, "wrong number of layers");

@@ -18,6 +18,9 @@ pactl load-module module-null-sink sink_name=paw_test
 pactl set-default-sink paw_test
 pactl list short sinks
 export PAW_REQUIRE_SOUND=1
+# A fresh virtual server with no user session. Test a real, bounded XCB read
+# and error paths without taking a sample from the host running the tests.
+xvfb-run -a -s "-screen 0 1000x800x24" python3 "$PAW_BASE/Tests/space.py" "$PAW_BIN"
 xvfb-run -a -s "-noreset -screen 0 1366x900x24" bash "$PAW_BASE/Tests/x11.sh"
 echo 'Checking HiDPI drawing, input shapes and preview at 2x scale'
 xvfb-run -a -s "-screen 0 2560x1600x24" env GDK_BACKEND=x11 GDK_SCALE=2 PAW_REQUIRE_HIDPI=1 \

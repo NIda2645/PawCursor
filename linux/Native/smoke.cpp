@@ -48,6 +48,12 @@ void run(App& a,int step) {
         expect(a,a.preview && a.frames>0 && has_pixels(a.picture.front),"first native preview");
         if(env("PAW_REQUIRE_HIDPI"))
             expect(a,a.request.scale==2 && a.picture.front.w==2*a.request.width,"HiDPI preview");
+        expect(a,!a.prefs.find_space && !a.prefs.reduced && a.prefs.distance==0,"private by default");
+        expect(a,!d.wayland || !d.can_sample(),"no capture in Wayland or XWayland");
+        for(int kind=0;kind<4;++kind)for(int mode=0;mode<7;++mode) {
+            Pick p{kind};p.choose_spot(mode);
+            expect(a,p.choice()==mode && p.spot==(mode==6?-2:mode-1),"picker mode mapping");
+        }
         ui.select(Cats,panda);
         break;
     case 1:
@@ -65,6 +71,12 @@ void run(App& a,int step) {
         a.mute();
         gtk_range_set_value(GTK_RANGE(ui.gain),42);
         expect(a,a.prefs.gain[Cats]==42,"volume");
+        a.inside=true;a.pointer={160,140};a.held=1;a.react(1,0);a.advance(true);
+        expect(a,(a.request.flags&LeftHeld) && !(a.request.flags&Drag),"press before movement");
+        a.pointer.x+=33;a.advance(true);
+        expect(a,(a.request.flags&Drag) && (a.request.flags&LeftHeld),"drag without delay");
+        a.held=0;
+        expect(a,a.advance() && !(a.request.flags&(Drag|LeftHeld)),"release at same position");
         ui.page=2;ui.view();
         expect(a,a.res.custom(a.res.root+"toy-3.png",a.qa+"/toy.png"),"custom toy decode");
         a.prefs.toy=1;
@@ -137,6 +149,14 @@ void run(App& a,int step) {
             loaded.load(a.prefs.dir);
             expect(a,loaded.active==Duo && loaded.has_previous && loaded.gain[Cats]==42 &&
                    loaded.lang==2 && loaded.toy==1,"settings round trip");
+            loaded.dir=a.qa+"/placement";
+            loaded.slots[Cats].spot=-2;loaded.slots[Duo].spot=4;
+            loaded.distance=2;loaded.find_space=true;loaded.reduced=true;
+            expect(a,loaded.save(),"save modes");
+            Settings restored;
+            restored.load(loaded.dir);
+            expect(a,restored.slots[Cats].spot==-2 && restored.slots[Duo].spot==4 &&
+                   restored.find_space && restored.reduced && restored.distance==2,"restore modes");
         }
         a.pause(true);
         expect(a,!d.watching && !d.bridge && !a.advance(true),"pause removes tracking");
@@ -156,15 +176,21 @@ void run(App& a,int step) {
     case 11:
         expect(a,ui.mini && gtk_widget_get_mapped(ui.mini) && (a.request.flags&Stage),"window fallback");
         a.open();
-        ui.page=0;ui.select(Cats,panda);
+        ui.page=3;ui.select(Cats,panda);
         break;
     case 12:
+        snapshot(a,ui.win,"window-settings");
         expect(a,a.frames>18 && a.audio.requests()>0,"native sound playback requested");
         if(env("PAW_REQUIRE_SOUND"))expect(a,a.audio.written()>0,"PCM data reached the sound server");
         for(int k=0;k<4;k++)for(int i=0;i<count[k];++i){
             a.draft=Pick{k,i};a.reset=true;
             expect(a,a.advance(true) && has_pixels(a.picture.front),"render each selectable partner");
         }
+        a.prefs.windowed=false;
+        ui.page=3;ui.select(Cats,panda);
+        break;
+    case 13:
+        snapshot(a,ui.win,"smart");
         g_print("Native check %s: x11=%d wayland=%d layer=%d frames=%d audio=%d/%d\n",
             a.failed?"FAILED":"passed",d.x11,d.wayland,d.layer,a.frames,a.audio.written(),a.audio.requests());
         break;
@@ -176,7 +202,7 @@ gboolean next_capture(gpointer data) {
     auto& a=*static_cast<App*>(data);
     static int step=0;
     run(a,step++);
-    if(a.failed || step>12)a.quit();
+    if(a.failed || step>13)a.quit();
     else g_timeout_add(360,next_capture,data);
     return G_SOURCE_REMOVE;
 }

@@ -126,7 +126,7 @@ void blit(cairo_t* cr,const Plane& p,double x,double y,double alpha) {
 void Desktop::accessory(Point p,int id) {
     toy=id;
     toy_pos=p;
-    if(id==1 && a.prefs.trail) {
+    if(id==1 && a.prefs.trail && !a.prefs.reduced) {
         if(!trail.empty() && std::hypot(p.x-trail.back().x,p.y-trail.back().y)>180)trail.clear();
         trail.push_back(p);
         if(trail.size()>9)trail.erase(trail.begin());

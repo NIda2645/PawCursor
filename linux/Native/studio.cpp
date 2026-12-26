@@ -107,6 +107,41 @@ GtkWidget* list(const std::vector<string>& labels,int current) {
     return w;
 }
 int which(GtkWidget* w){return gtk_combo_box_get_active(GTK_COMBO_BOX(w));}
+void placement(Studio& ui,GtkWidget* line) {
+    if(ui.a.desk->mini())return;
+    static constexpr int order[]={0,6,1,2,3,4,5};
+    std::vector<string> labels;
+    int active=0;
+    for(int i:order) {
+        if(i==ui.a.draft.choice())active=int(labels.size());
+        labels.emplace_back(ui.a.word("places",i));
+    }
+    auto choice=put(line,list(labels,active));
+    on(choice,"changed",[&ui,choice]{
+        int n=which(choice);
+        if(n<0 || n>=7)return;
+        auto p=ui.a.draft;
+        p.choose_spot(order[n]);
+        if(p.spot==4)ui.page=3;
+        ui.pick(p);
+    });
+}
+string sample_status(App& a) {
+    if(!a.prefs.find_space || !a.desk->can_sample())return a.word("shapeOnly");
+    if(a.prefs.reduced || a.draft.spot!=-1)return a.word("sampleIdle");
+    auto& f=a.picture;
+    if(f.sample_state==2)return a.word("sampleFailed");
+    if(!f.samples)return a.word("sampleReady");
+    string label=a.word("samples");
+    auto replace=[&](const string& key,const string& value){
+        auto pos=label.find(key);
+        if(pos!=string::npos)label.replace(pos,key.size(),value);
+    };
+    replace("{0}",to_string(f.samples));
+    replace("{1}",to_string(f.sample_tenths/10)+"."+to_string(f.sample_tenths%10));
+    if(f.sample_state==1)label+="  ·  "+string(a.word("cooling"));
+    return label;
+}
 }
 
 void style() {
@@ -333,6 +368,11 @@ void Studio::partners(GtkWidget* parent) {
         auto moves=put(pair,box(true,12));
         gtk_widget_set_halign(moves,GTK_ALIGN_CENTER);
         for(int i:{8,9})put(moves,button(a.word("figMove",i),[this,i]{pose(i);}));
+        if(!a.desk->mini()) {
+            auto line=put(parent,box(true,8));
+            put(line,text(a.word("mode"),"section"),true);
+            placement(*this,line);
+        }
         return;
     }
     auto gallery=put(parent,grid(kind==Bubu?5:7),true);
@@ -347,16 +387,7 @@ void Studio::partners(GtkWidget* parent) {
     string counter=string(a.word("choose"))+"   "+to_string(a.draft.index+1)+" / "+to_string(count[kind]);
     auto t=put(line,text(counter,"section"),true);
     crop(t,19);
-    if(a.draft.figure() && !a.desk->mini()) {
-        std::vector<string> labels;
-        for(int i=0;i<6;++i)labels.emplace_back(a.word("places",i));
-        auto choice=put(line,list(labels,a.draft.spot+1));
-        on(choice,"changed",[this,choice]{
-            auto p=a.draft;p.spot=which(choice)-1;
-            if(p.spot==4)page=3;
-            pick(p);
-        });
-    }
+    placement(*this,line);
     put(line,button(a.word("random"),[this,kind]{
         int index=(a.draft.index+g_random_int_range(1,count[kind]))%count[kind];
         select(kind,index);
@@ -382,6 +413,7 @@ void Studio::actions(GtkWidget* parent) {
     auto tip=a.local("点击动作，在左边的舞台上看它表演。","點選動作，在左邊的舞台上看牠表演。",
         "Choose a move and watch the stage on the left.","動きを選んで左のステージでプレビュー。","동작을 골라 왼쪽 무대에서 확인하세요.");
     put(parent,note(tip));
+    if(cat || p.kind==Duo)put(parent,note(a.word("chase")));
 }
 void Studio::import_toy() {
     auto dialog=gtk_file_chooser_native_new(a.word("openFile"),GTK_WINDOW(win),GTK_FILE_CHOOSER_ACTION_OPEN,nullptr,nullptr);
@@ -462,17 +494,39 @@ void Studio::settings(GtkWidget* parent) {
         put(links,button(a.local("Linux 使用说明","Linux 使用說明","Linux guide","Linux ガイド","Linux 안내서"),
             [resource]{resource("README.md");},"compact"));
     }
-    if(!a.draft.figure() || a.desk->mini()) {
+    put(parent,check(a.word("reduce"),a.prefs.reduced,[this]{
+        a.prefs.reduced=!a.prefs.reduced;
+        a.change();view();
+    }));
+    if(a.desk->mini()) {
         put(parent,note(a.word("volumeTip")));
         return;
     }
     auto place=put(parent,box(true,8));
-    put(place,text(a.word("place"),"section"),true);
-    std::vector<string> places;
-    for(int i=0;i<6;i++)places.emplace_back(a.word("places",i));
-    auto spot=put(place,list(places,a.draft.spot+1));
-    on(spot,"changed",[this,spot]{auto p=a.draft;p.spot=which(spot)-1;pick(p);});
-    if(a.draft.spot<0)return;
+    put(place,text(a.word("mode"),"section"),true);
+    placement(*this,place);
+    put(parent,note(a.word(a.draft.spot==-2?"playTip":a.draft.spot==-1?"smartTip":"parkTip")));
+    if(a.draft.spot==-2)return;
+    if(a.draft.spot==-1) {
+        auto row=put(parent,box(true,8));
+        put(row,text(a.word("distance"),"section"),true);
+        std::vector<string> choices;
+        for(int i=0;i<3;i++)choices.emplace_back(a.word("distances",i));
+        auto distance=put(row,list(choices,a.prefs.distance));
+        on(distance,"changed",[this,distance]{
+            int value=which(distance);
+            if(value>=0 && value<3){a.prefs.distance=value;a.change();}
+        });
+        if(a.desk->can_sample()) {
+            put(parent,check(a.word("nearby"),a.prefs.find_space,[this]{
+                a.prefs.find_space=!a.prefs.find_space;
+                a.change();view();
+            }));
+            put(parent,note(string(a.word("sampleHint"))+" "+a.word("localHint")));
+        }
+        put(parent,note(sample_status(a)));
+        return;
+    }
     auto d=gdk_display_get_default();
     auto total=gdk_display_get_n_monitors(d);
     if(total>1) {
@@ -492,7 +546,12 @@ void Studio::settings(GtkWidget* parent) {
     g_signal_connect(map,"draw",G_CALLBACK(+[](GtkWidget* w,cairo_t* cr,gpointer v)->gboolean{
         auto& a=static_cast<Studio*>(v)->a;
         cairo_set_source_rgb(cr,.95,.92,.89); cairo_paint(cr);
-        image(cr,a.res.thumb(a.draft),a.draft.x*gtk_widget_get_allocated_width(w),a.draft.y*gtk_widget_get_allocated_height(w),42);
+        double x=a.draft.x*gtk_widget_get_allocated_width(w);
+        double y=a.draft.y*gtk_widget_get_allocated_height(w);
+        if(a.draft.kind==Duo) {
+            image(cr,a.res.thumbs[0][6],x-14,y,34);
+            image(cr,a.res.thumbs[1][0],x+14,y,34);
+        } else image(cr,a.res.thumb(a.draft),x,y,42);
         return TRUE;
     }),this);
     g_signal_connect(map,"button-press-event",G_CALLBACK(+[](GtkWidget* w,GdkEventButton* e,gpointer v)->gboolean{
