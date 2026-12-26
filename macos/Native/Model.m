@@ -9,7 +9,7 @@ static NSInteger integer(id value, NSInteger low, NSInteger high, NSInteger fall
     NSInteger v = [value integerValue];
     return v < low || v > high ? fallback : v;
 }
-static double fraction(id value) {
+static double pinFraction(id value) {
     if (![value isKindOfClass:NSNumber.class]) return .5;
     double x=[value doubleValue];
     return isfinite(x) ? fmin(1,fmax(0,x)) : .5;
@@ -23,8 +23,8 @@ static double fraction(id value) {
     p.index=integer(v[@"index"],0,counts[kind]-1,kind==PCBalls ? 15 : 0);
     p.size=integer(v[@"size"],0,2,1);
     p.place=p.figure ? integer(v[@"place"],0,5,0) : 0;
-    p.pinX=fraction(v[@"x"]);
-    p.pinY=fraction(v[@"y"]);
+    p.pinX=pinFraction(v[@"x"]);
+    p.pinY=pinFraction(v[@"y"]);
     p.display=(uint32_t)integer(v[@"screen"],0,UINT32_MAX,0);
     return p;
 }

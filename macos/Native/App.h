@@ -1,15 +1,15 @@
 #import "Paw.h"
 
 @interface PCApp : NSObject <NSApplicationDelegate,PCStudioHost,NSMenuDelegate>
-@property PawTick next;
-@property BOOL testing;
-@property int result;
-@property (readonly) PCModel *model;
-@property (readonly) PCSound *sound;
-@property (readonly) PCStudio *studio;
-@property (readonly) PCOverlay *pet, *accessory;
-@property (readonly) NSStatusItem *item;
-@property (readonly) NSInteger frames;
+@property (nonatomic) PawTick next;
+@property (nonatomic) BOOL testing;
+@property (nonatomic) int result;
+@property (nonatomic, readonly) PCModel *model;
+@property (nonatomic, readonly) PCSound *sound;
+@property (nonatomic, readonly) PCStudio *studio;
+@property (nonatomic, readonly) PCOverlay *pet, *accessory;
+@property (nonatomic, readonly) NSStatusItem *item;
+@property (nonatomic, readonly) NSInteger frames;
 - (void)open;
 - (void)flipStudio;
 - (void)drawAt:(CFTimeInterval)now;

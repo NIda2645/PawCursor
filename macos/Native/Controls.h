@@ -5,13 +5,13 @@ typedef NS_ENUM(NSInteger, PCStyle) {
 };
 
 @interface PCChoice : NSButton
-@property PCStyle style;
-@property BOOL picked;
-@property NSImage *art;
+@property (nonatomic) PCStyle style;
+@property (nonatomic) BOOL picked;
+@property (nonatomic) NSImage *art;
 @end
 
 @interface PCPage : NSView
-@property BOOL paper;
+@property (nonatomic) BOOL paper;
 @end
 
 NSColor *PCOrange(void);

@@ -19,25 +19,25 @@ typedef int (*PawTick)(const Tick *, DisplayFrame *);
 enum { PCCat, PCBubu, PCBalls, PCDuo };
 
 @interface PCPick : NSObject <NSCopying>
-@property NSInteger kind, index, size, place;
-@property double pinX, pinY;
-@property uint32_t display;
-@property (readonly) NSInteger model;
-@property (readonly) BOOL group, figure;
-@property (readonly) NSDictionary *values;
+@property (nonatomic) NSInteger kind, index, size, place;
+@property (nonatomic) double pinX, pinY;
+@property (nonatomic) uint32_t display;
+@property (nonatomic, readonly) NSInteger model;
+@property (nonatomic, readonly) BOOL group, figure;
+@property (nonatomic, readonly) NSDictionary *values;
 + (instancetype)load:(NSDictionary *)values kind:(NSInteger)kind;
 @end
 
 @interface PCModel : NSObject
-@property (readonly) NSDictionary *data;
-@property (readonly) NSDictionary *words;
-@property (readonly) NSArray<PCPick *> *slots;
-@property (readonly) PCPick *live, *previous;
-@property (readonly) NSMutableArray<NSNumber *> *levels;
-@property (readonly) BOOL testing, firstLaunch;
-@property BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
-@property NSInteger language, toy;
-@property NSImage *custom;
+@property (nonatomic, readonly) NSDictionary *data;
+@property (nonatomic, readonly) NSDictionary *words;
+@property (nonatomic, readonly) NSArray<PCPick *> *slots;
+@property (nonatomic, readonly) PCPick *live, *previous;
+@property (nonatomic, readonly) NSMutableArray<NSNumber *> *levels;
+@property (nonatomic, readonly) BOOL testing, firstLaunch;
+@property (nonatomic) BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
+@property (nonatomic) NSInteger language, toy;
+@property (nonatomic) NSImage *custom;
 - (instancetype)initForTest:(BOOL)testing;
 - (void)save;
 - (void)select:(PCPick *)pick;
@@ -52,25 +52,25 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @end
 
 @interface PCSound : NSObject
-@property (readonly) NSUInteger loaded, triggered;
+@property (nonatomic, readonly) NSUInteger loaded, triggered;
 - (instancetype)initWithNames:(NSArray *)names;
 - (void)play:(uint32_t)bits gain:(NSInteger)gain;
 - (void)stop;
 @end
 
 @interface PCCanvas : NSView
-@property NSImage *picture, *toy;
-@property NSPoint cursor;
-@property BOOL stage, showTrail;
-@property NSInteger kind;
-@property (copy) void (^input)(NSInteger press, NSInteger scroll);
+@property (nonatomic) NSImage *picture, *toy;
+@property (nonatomic) NSPoint cursor;
+@property (nonatomic) BOOL stage, showTrail;
+@property (nonatomic) NSInteger kind;
+@property (nonatomic, copy) void (^input)(NSInteger press, NSInteger scroll);
 - (void)paint:(DisplayFrame)frame;
 - (void)clearTrail;
 - (void)shiftTrail:(NSPoint)offset;
 @end
 
 @interface PCOverlay : NSPanel
-@property (readonly) PCCanvas *canvas;
+@property (nonatomic, readonly) PCCanvas *canvas;
 - (void)displayAt:(NSRect)rect opacity:(double)opacity;
 @end
 
@@ -84,12 +84,12 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @end
 
 @interface PCStudio : NSObject <NSWindowDelegate>
-@property (readonly) NSWindow *window;
-@property (readonly) PCCanvas *stage;
-@property (readonly) PCPick *draft;
-@property (readonly) PCModel *model;
-@property (readonly) NSInteger tab;
-@property (weak) id<PCStudioHost> host;
+@property (nonatomic, readonly) NSWindow *window;
+@property (nonatomic, readonly) PCCanvas *stage;
+@property (nonatomic, readonly) PCPick *draft;
+@property (nonatomic, readonly) PCModel *model;
+@property (nonatomic, readonly) NSInteger tab;
+@property (nonatomic, weak) id<PCStudioHost> host;
 - (instancetype)initWithModel:(PCModel *)model;
 - (void)show;
 - (void)close;
