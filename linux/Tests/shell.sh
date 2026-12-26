@@ -11,6 +11,7 @@ if [[ ${1:-} != session ]]; then
     timeout 120 xvfb-run -a -s "-noreset -screen 0 1600x1000x24" dbus-run-session -- bash "$0" session
     exit
 fi
+trap 'echo "Integration failed on line $LINENO" >&2' ERR
 log="$HOME/compositor.log"
 inside="$HOME/paw.log"
 original=$DISPLAY
@@ -35,8 +36,9 @@ case "$DESKTOP" in
         wm=$!
         gdbus wait --session --timeout 40 org.gnome.Shell
         sleep 3
-        gnome-extensions info pawcursor@miniongk.github.io
-        gnome-extensions list --enabled | grep -F pawcursor@miniongk.github.io
+        # The optional Extensions management service uses systemd --user
+        # on Ubuntu. In a nested bus check dconf and the live bridge directly.
+        gsettings get org.gnome.shell enabled-extensions | grep -F pawcursor@miniongk.github.io
         # Use Mutter's XWayland display, not the outer Xvfb session.
         outer=${DISPLAY#:}
         for socket in /tmp/.X11-unix/X*; do
@@ -48,6 +50,7 @@ case "$DESKTOP" in
         for f in "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.*; do
             if [[ -f $f ]]; then export XAUTHORITY=$f; break; fi
         done
+        echo "Nested XWayland on $DISPLAY"
         xdpyinfo | grep 'dimensions:'
         expected=xwayland
         ;;
@@ -79,7 +82,9 @@ for n in {1..10}; do
     XAUTHORITY=$HOME/outer.auth DISPLAY=$original xdotool mousemove "$((280+30*n))" "$((410+n))"
     sleep .25
 done
-pawcursor --status | grep "mode=$expected state=desktop.*bridge=1"
+status=$(pawcursor --status)
+echo "$status"
+grep -q "mode=$expected state=desktop.*bridge=1" <<< "$status"
 pawcursor --pause
 pawcursor --status | grep 'state=paused.*bridge=0'
 pawcursor --quit
