@@ -48,6 +48,7 @@ stdbuf -oL xev -geometry 1100x740+5+5 -name PawUnderlay -event button > "$PAW_QA
 underlay=$!
 "$PAW_BIN" --desktop &
 app=$!
+gdbus wait --session --timeout 15 io.github.miniongk.PawCursor
 sleep 1
 "$PAW_BIN" --status | grep 'mode=x11 state=desktop.*hotkey=1'
 xdotool mousemove 670 375

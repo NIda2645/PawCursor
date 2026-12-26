@@ -59,6 +59,7 @@ for desktop in weston sway; do
     timeout 55 "$PAW_BIN" --smoke-test || { tail -50 "$PAW_QA_ROOT/$desktop.log"; exit 1; }
     "$PAW_BIN" --desktop &
     app=$!
+    gdbus wait --session --timeout 15 io.github.miniongk.PawCursor
     sleep 1
     status=$("$PAW_BIN" --status)
     echo "$status"

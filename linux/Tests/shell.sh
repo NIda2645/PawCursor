@@ -79,6 +79,9 @@ export WAYLAND_DISPLAY=wayland-paw
 [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]
 pawcursor --desktop > "$inside" 2>&1 &
 app=$!
+# Do not start a second GtkApplication while the first one is connecting
+# to a cold compositor. The tracking endpoint is registered on first tick.
+gdbus wait --session --timeout 40 io.github.miniongk.PawCursor.Tracking
 # Allow a cold software compositor to allocate its first surfaces before
 # measuring input. A D-Bus response alone does not prove the scene is live.
 for i in {1..25}; do
