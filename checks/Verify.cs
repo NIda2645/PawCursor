@@ -60,10 +60,11 @@ partial class DesktopCat
             var frame=new Input{pointer=pointer,time=2,dt=.016,reset=true,demo=""};
             int handles=0;long bytes=0;int worstGdi=0;double peak=0;
             var clock=Stopwatch.StartNew();
-            for(int n=0;n<156;n++)
+            int switches=3*all.Count;
+            for(int n=0;n<switches;n++)
             {
                 Partner role=all[n%all.Count];
-                role.Size=(n%3);
+                role.Size=(n+n/all.Count)%3;
                 app.SelectRole(role);
                 Verify.Check(app.roster.Current.Equals(role),"wrong partner "+role.Id);
                 app.ready=false;
@@ -90,16 +91,17 @@ partial class DesktopCat
                 int gdi=Verify.Gdi;
                 worstGdi=Math.Max(gdi,worstGdi);
                 peak=Math.Max(peak,Verify.Memory/1048576d);
-                if(n==51 || n==155)
+                if(n==all.Count-1 || n==switches-1)
                 {
                     GC.Collect();GC.WaitForPendingFinalizers();GC.Collect();
-                    if(n==51){ handles=Verify.Gdi;bytes=Verify.Memory; }
+                    if(n==all.Count-1){ handles=Verify.Gdi;bytes=Verify.Memory; }
                 }
             }
-            Console.WriteLine("156 switches: {0:N2}s, GDI {1}->{2} peak {3}, private MiB {4:N1}->{5:N1} peak {6:N1}",
+            Console.WriteLine(switches+" switches: {0:N2}s, GDI {1}->{2} peak {3}, private MiB {4:N1}->{5:N1} peak {6:N1}",
                 clock.Elapsed.TotalSeconds,handles,Verify.Gdi,worstGdi,bytes/1048576d,Verify.Memory/1048576d,peak);
             Verify.Check(Verify.Gdi<=handles+7,"GDI leak");
             Verify.Check(Verify.Memory<=bytes+72*1048576L,"excess sustained RAM growth");
+            Verify.Check(app.roster.Current.Duo,"last role after three cycles");
             app.ReturnToPrevious();
             Verify.Check(app.roster.Current.Group,"previous");
             app.ToggleMute(); Verify.Check(app.effects.Volume==0,"mute");
@@ -144,6 +146,15 @@ sealed partial class StudioWindow
                 {
                     foreach(var zone in zones)Verify.Check(zone.Rect.X>=0 && zone.Rect.Y>=0 && zone.Rect.Right<=LogicalW && zone.Rect.Bottom<=LogicalH,"zone outside window");
                     Verify.Check(zones.Count>14 && bmp.Width>=984 && bmp.Height>=650,"UI render");
+                    if(f==0 && tab==0)
+                    {
+                        for(int i=0;i<Cat.CoatCount;i++)
+                        {
+                            int matches=0;
+                            foreach(var z in zones)if(z.Tag=="role" && z.Index==i)matches++;
+                            Verify.Check(matches==1,"pet card "+i);
+                        }
+                    }
                 }
             }
         }

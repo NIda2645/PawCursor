@@ -251,7 +251,7 @@ partial class DesktopCat
         studio.PreviewSound+=delegate(Kitten cat,int id)
         {
             if(studio.Visible && !test && !paused)
-                effects.Step(cat.state,clock.Elapsed.TotalSeconds,id==1,cat.hit,cat.voice,cat.motionCue);
+                effects.Step(cat.state,clock.Elapsed.TotalSeconds,Cat.UsesChirp(id),cat.hit,cat.voice,cat.motionCue);
         };
         studio.FigureSound+=delegate(Cue cue)
         {

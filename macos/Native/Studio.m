@@ -50,7 +50,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         _window=window;
         window.owner=self;
         window.releasedWhenClosed=NO;
-        window.title=@"PawCursor   ·   2.0";
+        window.title=@"PawCursor   ·   2.1";
         window.delegate=self;
         window.movableByWindowBackground=YES;
         window.collectionBehavior=NSWindowCollectionBehaviorMoveToActiveSpace;
@@ -219,12 +219,14 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
             b.art=PCSymbol(i ? @"moon.stars" : @"figure.run",17);
         }
     } else {
-        NSInteger cols=_draft.kind==PCBubu ? 6 : 4;
-        CGFloat step=504./cols, h=_draft.kind==PCCat ? 121 : 91;
+        NSInteger cols=_draft.kind==PCBubu ? 6 : (_draft.kind==PCCat ? 5 : 4);
+        CGFloat h=_draft.kind==PCCat ? 121 : 91;
         NSArray *items=[_model names:_draft.kind];
         PCPick *p=[_draft copy];
         for (NSInteger i=0;i<(NSInteger)items.count;i++) {
             p.index=i;
+            NSInteger across=_draft.kind==PCCat ? MIN(cols,(NSInteger)items.count-i+i%cols) : cols;
+            CGFloat step=504./across;
             PCChoice *b=PCButton(_page,R(21+(i%cols)*step,130+(i/cols)*h,step-6,h-6),
                 items[i],PCGallery,self,@selector(pick:),i);
             b.art=[_model thumb:p]; b.picked=i==_draft.index;
@@ -312,7 +314,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
             if ((j==8 || j==9) && _draft.kind!=PCDuo) continue;
         }
         PCChoice *b=PCButton(_page,R(21+n%cols*step,134+n/cols*74,step-7,65),
-            names[j],PCAction,self,@selector(play:),j+1);
+            cat && _draft.index==12 && j==3 ? W("chirp") : names[j],PCAction,self,@selector(play:),j+1);
         b.art=PCSymbol(symbols[j],16);
         n++;
     }
@@ -362,7 +364,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     }];
 }
 - (void)toys {
-    footnote(_page,R(23,90,494,47),L("仅小猫模式可用。小玩具跟在指针旁，系统箭头和点击位置保持原样。|僅小貓模式可用。小玩具跟在游標旁，系統箭頭和點擊位置保持原樣。|Cats only. Toys follow the pointer and leave the system cursor and click position unchanged.|ネコ専用。カーソルの横に表示され、クリック位置は変わりません。|고양이 전용입니다. 포인터와 클릭 위치는 그대로 유지됩니다."));
+    footnote(_page,R(23,90,494,47),L("猫咪和小熊猫都能玩。小玩具跟在指针旁，系统箭头和点击位置保持原样。|貓咪和小貓熊都能玩。小玩具跟在游標旁，系統箭頭和點擊位置保持原樣。|Toys work with cats and the red panda. The pointer and click position stay unchanged.|猫とレッサーパンダ用。カーソルの横に表示され、クリック位置は変わりません。|고양이와 레서판다 전용입니다. 포인터와 클릭 위치는 그대로 유지됩니다."));
     for (NSInteger i=0;i<7;i++) {
         PCChoice *b=PCButton(_page,R(21+(i%4)*126,132+(i/4)*104,120,97),W("toy")[i],
             PCGallery,self,@selector(chooseToy:),i);
@@ -404,7 +406,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     NSImageView *icon=[NSImageView imageViewWithImage:[_model image:@"AppIcon"]];
     icon.frame=R(16,414,73,73);
     [_page addSubview:icon];
-    PCLabel(_page,R(98,428,360,25),@"PawCursor  2.0",16,NSFontWeightSemibold);
+    PCLabel(_page,R(98,428,360,25),@"PawCursor  2.1",16,NSFontWeightSemibold);
     footnote(_page,R(98,455,404,30),@"macOS   ·   © 2026 miniongk");
     if (_model.previous) {
         NSString *back=[NSString stringWithFormat:@"%@  %@",W("back"),[_model name:_model.previous]];

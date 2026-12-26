@@ -36,6 +36,7 @@ internal static class Catalog
                 List(json, "bubu", gallery.Where(p=>p.Kind==1).Select(w.Name).ToArray());
                 List(json, "balls", gallery.Where(p=>p.Kind==2).Select(w.Name).ToArray());
                 List(json, "duo", [w.PairTitle]);
+                json.WriteString("chirp",w.Chirp);
                 List(json, "catMove", [..l.StudioActions,l.QuickChips[2]]);
                 List(json, "figMove", [..w.Moves, w.Normal]);
                 List(json, "toy", l.Cursors);

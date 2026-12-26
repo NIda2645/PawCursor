@@ -78,6 +78,10 @@ sealed partial class StudioWindow : Form
     public Partner Selection { get {return drafts[family];} }
     Roster Book {get{return current.Book;}}
     Locale Loc {get{return Locale.Get(current.Lang);}}
+    string PetAction(int key)
+    {
+        return key==3 && Selection.Id==Cat.RedPanda ? words.Chirp : Loc.StudioActions[key];
+    }
     Words words = new Words(0);
     readonly Kitten previewKitten = new Kitten();
     readonly List<HitZone> zones = new List<HitZone>();
@@ -310,7 +314,7 @@ sealed partial class StudioWindow : Form
     void DoCat(int i)
     {
         queuedPreviewDemo=i==12?"swats3":ActionKeys[i];
-        Badge(i==12?Loc.QuickChips[2]:Loc.StudioActions[i],i==10?4.1:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
+        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
     }
     void DoFigure(int key)
     {
@@ -380,11 +384,17 @@ sealed partial class StudioWindow : Form
             if(key==Keys.Left || key==Keys.Right || key==Keys.Up || key==Keys.Down)
             {
                 if(family==3)return true;
-                int columns=family==2?5:4;
-                int total=family==0?12:family==1?23:16;
+                int columns=family==1?4:5;
+                int total=family==0?Cat.CoatCount:family==1?23:16;
                 int offset=key==Keys.Left?-1:key==Keys.Right?1:key==Keys.Up?-columns:columns;
                 int currentIndex=family==0?Selection.Id:Shelf.IndexOf(Selection.Id);
                 int next=(currentIndex+total+offset)%total;
+                if(family==0 && (key==Keys.Up || key==Keys.Down))
+                {
+                    int rows=(total+columns-1)/columns;
+                    int row=(currentIndex/columns+rows+(key==Keys.Up?-1:1))%rows;
+                    next=Math.Min(total-1,row*columns+currentIndex%columns);
+                }
                 ChooseId(family==0?next:Shelf.IdAt(family==2,next));
                 return true;
             }
@@ -490,7 +500,7 @@ sealed partial class StudioWindow : Form
         if(tag=="family"){SelectFamily(idx);return;}
         if(tag=="page"){page=idx;Invalidate();return;}
         if(tag=="role"){ChooseId(idx);return;}
-        if(tag=="random"){ChooseId((Selection.Id+random.Next(1,12))%12);return;}
+        if(tag=="random"){ChooseId((Selection.Id+random.Next(1,Cat.CoatCount))%Cat.CoatCount);return;}
         if(tag=="size"){drafts[family].Size=idx;ResetStage();return;}
         if(tag=="place"){places=!places;Invalidate();return;}
         if(tag=="spot")

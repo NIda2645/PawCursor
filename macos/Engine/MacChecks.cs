@@ -115,7 +115,7 @@ internal static unsafe class MacChecks
         }
         if (thorough)
         {
-            foreach (var p in new[]{list[0],list[12],list[^2],list[^1]})
+            foreach (var p in new[]{list[0],list[Cat.RedPanda],list[Cat.Cameo],list[Cat.CoatCount],list[^2],list[^1]})
             {
                 for (int action=1;action<=(p.Kind==0 ? Simulation.Moves.Length : 11);action++)
                 {
@@ -124,16 +124,22 @@ internal static unsafe class MacChecks
                         var q=Query(p,stage,2,1);
                         Frame(q);
                         q.Flags &= ~Tick.Reset;
+                        audio=0;
                         for (int i=0;i<170;i++)
                         {
                             q.Action=i==4 ? action : 0;
                             if (i%9==0) Frame(q); else sim.Advance(q);
+                        }
+                        if (p.Kind==Partner.Cat && Simulation.Moves[action-1]=="meow")
+                        {
+                            int expected=p.Id==Cat.RedPanda ? 2 : 1;
+                            Check((audio & 3)==expected, $"wrong call cue for {p.Id}, stage={stage}");
                         }
                     }
                 }
             }
         }
         Check(clipped.Count==0, "cropped edges: "+string.Join(" | ",clipped));
-        Console.WriteLine($"Mac: {count} BGRA frames, 52 selections, Retina scaling, pins and pointer jumps OK.");
+        Console.WriteLine($"Mac: {count} BGRA frames, {list.Count} selections, Retina scaling, pins and pointer jumps OK.");
     }
 }
