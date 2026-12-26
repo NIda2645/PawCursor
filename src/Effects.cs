@@ -130,7 +130,7 @@ sealed class Effects : IDisposable
         }
         wake.Set();
     }
-    public void Step(string state, double now, bool orange, int hit, bool voice, string motionCue)
+    public void Step(string state, double now, bool chirp, int hit, bool voice, string motionCue)
     {
         if (state != previous)
         {
@@ -179,7 +179,7 @@ sealed class Effects : IDisposable
         if (voice && now - lastVoice > .52)
         {
             lastVoice = now;
-            Play(orange ? "chirp" : "meow");
+            Play(chirp ? "chirp" : "meow");
         }
     }
     public void Stop()

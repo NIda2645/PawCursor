@@ -13,10 +13,10 @@ internal sealed partial class Cat
         return unchecked((int)0xff000000)|(r<<16)|(g<<8)|v;
     }
     const int Siamese=6, Cow=7, Ragdoll=8, Blue=9, Golden=10, Silver=11;
-    static readonly int[] Furs={0x181622,0xff9d49,0xfffdf8,0xfff1d8,0xc8cfd8,0xc0906b,0xf5dfc0,0xfffdf9,0xfffaf2,0x768296,0xffdfb0,0xf7f9fc};
-    static readonly int[] Marks={0x050505,0xc15b27,0x868a94,0x322b37,0x424855,0x4d3027,0x422d32,0x221f2b,0x6a4a3b,0x525d70,0x9e602e,0x757f90};
-    static readonly int[] Irises={0xffcc53,0xffedaf,0x55c8c5,0xe6ba50,0xc1df74,0xcfde78,0x5dcafa,0x88df74,0x48b0fa,0xf5a638,0x5ad67c,0x50d68a};
-    static readonly int[] Rims={0x3d364b,0xb4520f,0x716f78,0x844b32,0x384354,0x55301f,0x825f55,0x4f4b5c,0x8a6d5e,0x465062,0x8c5b34,0x667082};
+    static readonly int[] Furs={0x181622,0xff9d49,0xfffdf8,0xfff1d8,0xc8cfd8,0xc0906b,0xf5dfc0,0xfffdf9,0xfffaf2,0x768296,0xffdfb0,0xf7f9fc,0xc94d23,0xfffbf5};
+    static readonly int[] Marks={0x050505,0xc15b27,0x868a94,0x322b37,0x424855,0x4d3027,0x422d32,0x221f2b,0x6a4a3b,0x525d70,0x9e602e,0x757f90,0x40212a,0xd76f47};
+    static readonly int[] Irises={0xffcc53,0xffedaf,0x55c8c5,0xe6ba50,0xc1df74,0xcfde78,0x5dcafa,0x88df74,0x48b0fa,0xf5a638,0x5ad67c,0x50d68a,0xac5b30,0x56bca6};
+    static readonly int[] Rims={0x3d364b,0xb4520f,0x716f78,0x844b32,0x384354,0x55301f,0x825f55,0x4f4b5c,0x8a6d5e,0x465062,0x8c5b34,0x667082,0x612823,0x96604e};
     int fur,stripe,seam,iris,lid,border,pupil,muzzle,peach,apricot,shadeLo,shadeHi;
     V leftEye,rightEye,brow,bodyFwd,bodyAcr;
     double eyeSize,invLen,invHead,velvetHiK,velvetLoK;
@@ -39,12 +39,20 @@ internal sealed partial class Cat
         velvetHiK=coat==0?.46:coat==2?0:coat==Cow||coat==Silver?.14:coat==Blue?.34:.22;
         velvetLoK=coat==0?.18:coat==2?.30:coat==Blue?.28:coat==Cow?.26:.24;
 
-        eyeSize=5.53+.28*p.spark;
+        if(Plume)
+        {
+            border=coat==RedPanda?RGB(0x61282a):RGB(0x986255);
+            pupil=coat==RedPanda?RGB(0x22141a):RGB(0x29212c);
+            shadeLo=coat==RedPanda?RGB(0x632536):RGB(0xcf998f);
+            velvetLoK=coat==RedPanda?.24:.39;
+            velvetHiK=coat==RedPanda?.18:.29;
+        }
+        eyeSize=(coat==RedPanda?5.05:5.53)+.28*p.spark;
         eyeRSq=eyeSize*eyeSize;
         invEyeR=1.0/eyeSize;
         eyeOpen=Ease.Limit(p.open*(1-1.15*p.happy));
         double pVal=Ease.Bound(p.pupil,-.6,1.0);
-        double pr=eyeSize-1.54+.64*pVal;
+        double pr=eyeSize-(coat==RedPanda?.98:1.54)+.64*pVal;
         pupilRSq=pr*pr;
         double narrow=1+.22*Math.Max(0,-pVal);
         uNarrowSq=narrow*narrow;
@@ -56,7 +64,7 @@ internal sealed partial class Cat
         irisX=Ease.Bound(p.gazeX,-1,1)*.88;
         irisY=Ease.Bound(p.gazeY,-1,1)*.77;
         double turn=irisX*.055;
-        double eyeY=1.95+irisY*.61;
+        double eyeY=(coat==RedPanda?1.06:1.95)+irisY*.61;
         double h=Math.Sqrt(1-eyeY*eyeY/256);
         leftEye=new V(20.8*h*Math.Sin(.485+turn),eyeY,17.2*h*Math.Cos(.485+turn));
         rightEye=new V(20.8*h*Math.Sin(turn-.485),eyeY,17.2*h*Math.Cos(turn-.485));
@@ -71,6 +79,7 @@ internal sealed partial class Cat
         yarnCa=Math.Cos(yang);yarnSa=Math.Sin(yang);
         invYarnR=1.0/Math.Max(1,yarnRadius);
 
+        if(Plume)return;
         for(int j=0;j<=Segments;j++)
         {
             if(coat==0 || coat==2 || coat==Blue)tailBase[j]=fur;
@@ -152,6 +161,7 @@ internal sealed partial class Cat
         if(coat==Cow)return CowBody(rx,ry,rz);
         double u=(rx*bodyFwd.x+ry*bodyFwd.y+rz*bodyFwd.z)*invLen;
         double high=rx*brow.x+ry*brow.y+rz*brow.z;
+        if(Plume)return PlumeBody(u,high);
         if(coat==Siamese)
         {
             double saddle=Ease.Ramp(high,-6,16)*Ease.Ramp(u,1.2,-.3);
@@ -225,7 +235,7 @@ internal sealed partial class Cat
     int Pigment(double qx,double qy,double qz,int id,double shade)
     {
         if(id==Trunk)return Velvet(TrunkCoat(qx,qy,qz),shade);
-        if(id>=Tail)return Velvet(tailBase[id-Tail],shade);
+        if(id>=Tail)return Plume?BrushCoat(qx,qy,qz,id-Tail,shade):Velvet(tailBase[id-Tail],shade);
         if(id==Skull)
         {
             double dx=qx-head.x, dy=qy-head.y, dz=qz-head.z;
@@ -236,6 +246,7 @@ internal sealed partial class Cat
         }
         if(id==Ear)
         {
+            if(Plume)return EarCoat(qx,qy,qz,shade);
             double dx=qx-head.x, dy=qy-head.y, dz=qz-head.z;
             double tx=(dx*face.side.x+dy*face.side.y+dz*face.side.z)*invHead;
             double ty=(dx*face.up.x+dy*face.up.y+dz*face.up.z)*invHead;
@@ -260,7 +271,15 @@ internal sealed partial class Cat
         double mdx=qx-m.x, mdy=qy-m.y, mdz=qz-m.z;
         double mSq=mdx*mdx+mdy*mdy+mdz*mdz;
         double rootBlend=mSq>=225?0:mSq<=25?1:Ease.Ramp(Math.Sqrt(mSq),15.0,5.0);
-        if(coat==Siamese)
+        if(coat==RedPanda)
+            lcol=rootBlend>0?Blend(Espresso,TrunkCoat(qx,qy,qz),rootBlend*.76):Espresso;
+        else if(coat==Cameo)
+        {
+            double above=(qx-pw.x)*body.up.x+(qy-pw.y)*body.up.y+(qz-pw.z)*body.up.z;
+            int legFur=Blend(Pearl,RGB(0xffd6bd),Ease.Window(above,2,13,15,26));
+            lcol=rootBlend>0?Blend(legFur,TrunkCoat(qx,qy,qz),rootBlend):legFur;
+        }
+        else if(coat==Siamese)
         {
             double pdx=qx-pw.x, pdy=qy-pw.y, pdz=qz-pw.z;
             double along=Math.Sqrt(pdx*pdx+pdy*pdy+pdz*pdz);
@@ -318,7 +337,7 @@ internal sealed partial class Cat
                     double toeR=(lx+2.76)*(lx+2.76)*(1/1.22)+(lz-2.54)*(lz-2.54)*(1/1.34);
                     if(mainPad<1||toeC<1||toeL<1||toeR<1)
                     {
-                        int pad=coat==0?RGB(0x664e5f):coat==Siamese?RGB(0x7c4e53):coat==Blue?RGB(0x565466):coat==Golden?RGB(0x5c3e34):coat==Silver?RGB(0x585664):RGB(0xff9ea7);
+                        int pad=coat==RedPanda?RGB(0xbd7871):coat==0?RGB(0x664e5f):coat==Siamese?RGB(0x7c4e53):coat==Blue?RGB(0x565466):coat==Golden?RGB(0x5c3e34):coat==Silver?RGB(0x585664):RGB(0xff9ea7);
                         double lifted=leg==0?p.wristL:leg==1?p.wristR:0;
                         if(lifted>0)pad=Blend(pad,RGB(0xff9baf),lifted*.90);
                         return Blend(Velvet(lcol,shade),pad,Ease.Ramp(sole,.12,.45));
@@ -332,6 +351,8 @@ internal sealed partial class Cat
     int Markings(double tx,double ty,double tz)
     {
         double x=Math.Abs(tx);
+        if(coat==RedPanda)return PandaFace(x,ty,tz);
+        if(coat==Cameo)return CameoFace(x,ty,tz);
         if(coat==Siamese)
         {
             if(tz<=1)return fur;
@@ -464,8 +485,8 @@ internal sealed partial class Cat
                     return lid;
                 if(eyeOpen>.12&&d<eyeRSq&&Math.Abs(v-seamY)<aperture)
                 {
-                    // Subtle dark natural eyeliner rim on Golden & Silver Shaded!
-                    if((coat==Golden||coat==Silver)&&d>eyeRSq*.80)return RGB(0x2c2832);
+                    // A fine rim separates pale irises from the light fur.
+                    if((coat==Golden||coat==Silver||coat==Cameo)&&d>eyeRSq*.80)return RGB(0x2c2832);
                     double x=u-irisX, y=v-irisY;
                     double glow=(x+1.32)*(x+1.32)+(y-1.6)*(y-1.6);
                     if(glow<glintSq || (x-1.45)*(x-1.45)+(y+1.15)*(y+1.15)<glint2Sq)return RGB(0xfffefc);
@@ -473,6 +494,12 @@ internal sealed partial class Cat
                     return pupil;
                 }
             }
+        }
+        if(coat==RedPanda && ax<3.2 && ty<-.6 && ty>-4.4)
+        {
+            double dy=ty+2.5;
+            if(tx*tx*.134+dy*dy*.40-.21*dy<1)
+                return dy>.42 && Math.Abs(tx+.9)<.72?RGB(0x7b5c52):Espresso;
         }
         if(p.mouth>.08 && ax<6 && ty<-2)
         {
@@ -491,8 +518,8 @@ internal sealed partial class Cat
         }
         if(ax<3.5 && ty<-1.5 && ty>-6.7)
         {
-            if(ty>-3.95 && ty<-1.96 && ax<(ty+4.08)*.94 && ax<1.65)
-                return coat==0||coat==Siamese?RGB(0xfca6a1):coat==Cow||coat==Ragdoll?RGB(0xf29098):coat==Blue?RGB(0x434857):coat==Golden||coat==Silver?RGB(0xd8706e):RGB(0xae625f);
+            if(coat!=RedPanda && ty>-3.95 && ty<-1.96 && ax<(ty+4.08)*.94 && ax<1.65)
+                return coat==0||coat==Siamese?RGB(0xfca6a1):coat==Cow||coat==Ragdoll?RGB(0xf29098):coat==Blue?RGB(0x434857):coat==Golden||coat==Silver||coat==Cameo?RGB(0xd8706e):RGB(0xae625f);
             if(p.mouth<.13&&Math.Abs(ty+4.1+p.smile*.58-.44*(ax-1.5)*(ax-1.5))<.48 && ax<2.94)
                 return coat==0||coat==Siamese?RGB(0xf7b6a4):coat==Blue?RGB(0x3a3f4d):RGB(0x673f39);
         }

@@ -10,7 +10,7 @@ internal sealed class Words
     public string Partners {get{return T("伙伴|夥伴|Partners|仲間|친구");}}
     public string Actions {get{return T("动作|動作|Actions|アクション|동작");}}
     public string Settings {get{return T("设置|設定|Settings|設定|설정");}}
-    public string[] Families {get{return Split("小猫/卜卜/五球/双宠|小貓/卜卜/五球/雙寵|Cats/Bubu/Balls/Duo|ネコ/ブブ/ボール/ペア|고양이/부부/다섯 공/듀오");}}
+    public string[] Families {get{return Split("猫咪与小熊猫/卜卜/五球/双宠|貓咪與小貓熊/卜卜/五球/雙寵|Cats & Panda/Bubu/Balls/Duo|猫とレッサーパンダ/ブブ/ボール/ペア|고양이와 레서판다/부부/다섯 공/듀오");}}
     public string[] Scenes {get{return Split("跟随/左上/右上/左下/右下/自由定位|跟隨/左上/右上/左下/右下/自由定位|Follow/Top left/Top right/Bottom left/Bottom right/Place freely|追従/左上/右上/左下/右下/自由配置|따라가기/왼쪽 위/오른쪽 위/왼쪽 아래/오른쪽 아래/직접 배치");}}
     public string[] Moves {get{return Split("弹跳/比心/翻滚/应援/波浪/打盹/哇卜卜/露齿/追逐/并排休息|彈跳/比心/翻滾/應援/波浪/打盹/哇卜卜/露齒/追逐/並排休息|Bounce/Hearts/Roll/Cheer/Wave/Nap/Star eyes/Grin/Chase/Settle|ジャンプ/ハート/ころがる/応援/ウェーブ/お昼寝/星の目/にっこり/追いかける/ひと休み|점프/하트/구르기/응원/웨이브/낮잠/별 눈/활짝 웃기/추격/휴식");}}
     public string[] Keys {get{return Split("左键/右键/中键/滚轮/静置/试表情/移动鼠标|左鍵/右鍵/中鍵/滾輪/靜置/試表情/移動滑鼠|Left click/Right click/Middle click/Wheel/Idle/Expression/Move mouse|左クリック/右クリック/中クリック/ホイール/待機/表情/マウス移動|왼쪽/오른쪽/가운데/휠/대기/표정/마우스 이동");}}
@@ -45,7 +45,7 @@ internal sealed class Words
     public string MuteAll {get{return T("全部静音|全部靜音|Mute all|すべて消音|전체 음소거");}}
     public string SoundOn {get{return T("恢复声音|恢復聲音|Unmute|消音を解除|음소거 해제");}}
     public string Privacy {get{return T("截图 / 录屏时隐藏伙伴|截圖或錄影時隱藏夥伴|Hide companions in screen captures|キャプチャから隠す|화면 캡처 시 숨기기");}}
-    public string CatCursor {get{return T("仅小猫使用逗猫指针 · 其他伙伴保留系统指针|僅小貓使用逗貓游標 · 其他夥伴保留系統游標|Toy cursors apply to cats only.|おもちゃカーソルはネコ専用です。|장난감 커서는 고양이 전용입니다.");}}
+    public string CatCursor {get{return T("猫咪和小熊猫都能玩指针玩具|貓咪和小貓熊都能玩游標玩具|Toys work with cats and the red panda.|おもちゃは猫とレッサーパンダ用です。|고양이와 레서판다 전용 장난감입니다.");}}
     public string Help {get{return T("左键弹跳 · 右键比心 · 滚轮翻滚|左鍵彈跳 · 右鍵比心 · 滾輪翻滾|Left to bounce · Right for hearts · Scroll to roll|左でジャンプ・右でハート・ホイールで回転|왼쪽 점프 · 오른쪽 하트 · 휠 구르기");}}
     public string PairTitle {get{return T("暹罗猫 × 经典橙卜|暹羅貓 × 經典橙卜|Siamese × Bubu|シャム × ブブ|샴 × 부부");}}
     public string PairInfo {get{return T("卜卜先跳，小猫再追|卜卜先跳，小貓再追|Bubu hops, the kitten follows|ブブを追いかけるネコ|부부를 따라가는 고양이");}}
@@ -65,6 +65,7 @@ internal sealed class Words
         "オレンジ/ブルー/星の目/笑顔/カラオケ/青い竜/ピンクの竜/ミツバチ/宇宙/福/パンダ/獅子舞/トナカイ/サンタ/ジンジャー/ツリー/雪だるま/パーティー/シルク帽/キャップ/誕生日/王冠/青いケーキ/ハグ/フルーツ/モンスター/グァン/シン/マサ/ストーン/怪獣/5555/青い恐竜/茶色の恐竜/野球/パン/サッカー/馬/王子/ハロウィン/五人組".Split('/'),
         "주황 부부/파랑 부부/별 눈/웃음/노래방/파란 용/분홍 용/꿀벌/우주/행운/판다/사자/순록/산타/진저브레드/트리/눈사람/파티/신사 모자/야구 모자/생일/왕관/파란 케이크/포옹/탕후루/비스트/관/신/마사/스톤/몬스터/5555/파란 공룡/갈색 공룡/야구/빵/축구/조랑말/왕자/핼러윈/다섯 친구".Split('/')
     };
+    public string Chirp {get{return T("啾一声|啾一聲|Chirp|キュッ|짹짹");}}
     public string Name(Partner p)
     {
         if(p.Kind==0)return Locale.Get(lang).Coats[p.Id];

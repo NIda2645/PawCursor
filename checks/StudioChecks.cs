@@ -13,7 +13,7 @@ sealed partial class StudioWindow
         using(var sound=new Effects(true))
         {
             sound.SetVolume(15);
-            PreviewSound+=delegate(Kitten cat,int id) {sound.Step(cat.state,now,id==1,cat.hit,cat.voice,cat.motionCue);};
+            PreviewSound+=delegate(Kitten cat,int id) {sound.Step(cat.state,now,Cat.UsesChirp(id),cat.hit,cat.voice,cat.motionCue);};
             FigureSound+=delegate(Cue cue){sound.Doll(cue,now);};
             BeginDraft(s);
             for(int action=0;action<13;action++)
@@ -24,6 +24,14 @@ sealed partial class StudioWindow
                 DoCat(action);
                 for(int n=0;n<230;n++)StepPreview(1.0/60);
                 Verify.Check(sound.Tested.Count>0,"silent cat button "+action);
+            }
+            foreach(int id in new[]{Cat.RedPanda,Cat.Cameo})
+            {
+                ChooseId(id); StepPreview(.016);
+                sound.ResetScene(); sound.Tested.Clear();
+                DoCat(3);
+                for(int n=0;n<75;n++)StepPreview(1.0/60);
+                Verify.Check(sound.Tested.Contains(id==Cat.RedPanda?"chirp":"meow"),"new companion voice "+id);
             }
             foreach(int group in new[]{1,2,3})
             {
@@ -54,7 +62,7 @@ sealed partial class StudioWindow
             foreach(int f in new[]{0,1,2,3})
             {
                 SelectFamily(f);
-                int[] items=f==1?new[]{0,4,11,18,19,21,24}:f==2?new[]{40,30,32,36,39}:new[]{0};
+                int[] items=f==1?new[]{0,4,11,18,19,21,24}:f==2?new[]{40,30,32,36,39}:f==0?new[]{0,Cat.RedPanda,Cat.Cameo}:new[]{0};
                 foreach(int id in items)
                 foreach(int key in f==0?new[]{0,1,2,3,4,5,6,7,8,9,10,11,12}:f==3?new[]{8,0,1,3,2}:new[]{0,1,2,3,4,5})
                 {

@@ -64,7 +64,9 @@ internal sealed partial class Cat : IDisposable
             center+=carry;hips+=carry;chest+=carry;
         }
         for(int i=0;i<4;i++) SolveLeg(i,flat);
+        if(Plume)BrushProfile();
         SolveTail(flat);
+        if(Plume)BrushFrame();
     }
     void SolveLeg(int i,V flat)
     {
@@ -144,13 +146,17 @@ internal sealed partial class Cat : IDisposable
         // Parallel-transport a small local frame along the tail. This lets the
         // tip curl independently while the root is carried along by the hips.
         double heading=p.tailSide, rise=p.tailRise;
+        // A heavy brush takes a wider, lower arc than a short-haired tail.
+        double weight=Plume?Ease.Ramp(rise,.1,.8)*(1-p.tuck)*(coat==RedPanda?1:.52):0;
+        rise-=.35*weight;
+        heading+=.26*weight;
         V course=across*Math.Sin(heading)-flat*Math.Cos(heading);
         V right=across*Math.Cos(heading)+flat*Math.Sin(heading);
         V aim=course*Math.Cos(rise)+V.Y*Math.Sin(rise);
         V up=V.Y*Math.Cos(rise)-course*Math.Sin(rise);
         V root=p.hips-flat*(3+7*stand)-forward*(9+stand)+back*(3*(1-stand));
         V point=Place(root);
-        double floor=4.55+p.offset.y;
+        double floor=(Plume?plumeRadius[0]:4.55)+p.offset.y;
         double altitude=point.Dot(Axes.Camera.up);
         double floorWeight=p.ground*(1-p.tuck);
         point+=Axes.Camera.up*(floorWeight*Math.Max(0,floor-altitude));
@@ -160,14 +166,14 @@ internal sealed partial class Cat : IDisposable
         for(int j=1;j<=Segments;j++)
         {
             double u=(j-.5)/Segments;
-            double upRate=p.bend/Segments;
+            double upRate=p.bend*(1-.33*weight)/Segments;
             double turn=(p.hook+3.5*p.ripple*Math.Cos(p.wave-u*3.6)+p.tiltTip*u*u*3)/Segments;
             V next=aim+up*upRate+right*turn;
             next=next.Unit(aim);
             V move=body.Transform(V.Mix(aim,next,1.55).Unit(aim));
             double v=move.Dot(Axes.Camera.up);
             double height=point.Dot(Axes.Camera.up);
-            double minY=p.offset.y+4.55-2.75*Math.Pow(u,.9);
+            double minY=p.offset.y+(Plume?plumeRadius[j]:4.55-2.75*Math.Pow(u,.9));
             if(p.ground>0 && height+v*step<minY)
             {
                 // Glide along the floor without shortening or kinking the tail.
@@ -269,6 +275,7 @@ internal sealed partial class Cat : IDisposable
     {
         double fold=sign==1?p.earL:p.earR;
         double outwards=sign==1?p.spreadL:p.spreadR;
+        if(Plume){CompanionEars(sign,fold,outwards);return;}
         double size=headSize*.965;
         for(int n=0;n<=20;n++)
         {
@@ -286,8 +293,9 @@ internal sealed partial class Cat : IDisposable
     void Build()
     {
         for(int i=0;i<=Segments;i++)
-            Round(tail[i],4.55-2.72*Math.Pow((double)i/Segments,.9),Tail+i);
+            Round(tail[i],Plume?plumeRadius[i]:4.55-2.72*Math.Pow((double)i/Segments,.9),Tail+i);
         Spine();
+        if(coat==Cameo)Ruff();
         for(int leg=0;leg<4;leg++)DrawLeg(leg);
         double sit=Ease.Ramp(p.hips.y,18,14)*Ease.Ramp(Math.Abs(p.roll),.6,.15);
         if(sit>0)
@@ -311,6 +319,7 @@ internal sealed partial class Cat : IDisposable
         }
         V skull=Posture.SkullRadii*headSize;
         Oval(head,face,skull.x,skull.y,skull.z,Skull);
+        if(Plume){FaceFluff(-1);FaceFluff(1);}
         Ears(-1);Ears(1);
         yarnRadius=0;
         if(p.stretch>.06)

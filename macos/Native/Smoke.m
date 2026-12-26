@@ -96,6 +96,16 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     step(15);
     check(PCSnapshot(ui.stage,@"00-stage.png"),@"standalone live stage");
     snap(@"01-cats");
+    check([model names:PCCat].count==14,@"pets gallery count");
+    for (NSInteger idx=12;idx<=13;idx++) {
+        PCChoice *pet=button(root,NSSelectorFromString(@"pick:"),idx);
+        check(pet!=nil && pet.art.valid,@"new pet thumbnail");
+        [pet performClick:nil]; step(30);
+        check(ui.draft.index==idx && model.live.index==0,@"new pet preview");
+        check([PCPick load:ui.draft.values kind:PCCat].index==idx,@"new pet settings");
+        snap(idx==12 ? @"01-red-panda" : @"01-cameo");
+    }
+    [ui look:0]; step(2);
     NSEvent *optionClick=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
         location:[ui.stage convertPoint:NSMakePoint(171,195) toView:nil]
         modifierFlags:NSEventModifierFlagOption timestamp:time windowNumber:window.windowNumber

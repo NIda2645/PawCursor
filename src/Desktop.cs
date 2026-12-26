@@ -13,10 +13,10 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
-[assembly: System.Reflection.AssemblyInformationalVersion("2.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
 partial class DesktopCat : Form
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -128,13 +128,12 @@ partial class DesktopCat : Form
         if (timer.Interval > 12 && (pressed != 0 || wheel != 0 || !roster.Current.Fixed)) timer.Interval = 10;
     }
 
-    static readonly string[] coats = { "黑猫", "橘猫", "白猫 · 灰心", "三花", "美短 · 银虎斑", "狸花", "暹罗猫", "奶牛猫", "布偶猫", "英短蓝猫", "金渐层", "银渐层" };
     static readonly string[] actions = { "idle", "walk", "run", "pawLeft", "pawRight", "pawBoth", "stretch", "loading", "roll", "meow", "purr360", "spinFall", "sit", "lieDown", "sleep", "wake" };
     static readonly int[] levels = { 0, 15, 35, 65, 100 };
     readonly Effects effects;
     readonly HashSet<string> seen = new HashSet<string>();
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursorFusion", "settings.txt");
-    static readonly int TestFrames = 512 + 24 * coats.Length;
+    static readonly int TestFrames = 512 + 24 * Cat.CoatCount;
     bool paused, ready, drawing, started, yarn = true, hideFromCapture = true, laserTrail = true, toyReaction = true;
     int coat, lang, cursorToy, wheel, count, priorButtons, priorVol;
     string customCursorPath = "";
@@ -300,7 +299,7 @@ partial class DesktopCat : Form
                 if (lines.Length > 0)
                 {
                     int[] values = Array.ConvertAll(lines[0].Split(','), int.Parse);
-                    if (values.Length >= 4 && values[0] >= 0 && values[0] < coats.Length && values[1] >= 0 && values[1] < 3 && Array.IndexOf(levels, values[2]) >= 0)
+                    if (values.Length >= 4 && values[0] >= 0 && values[0] < Cat.CoatCount && values[1] >= 0 && values[1] < 3 && Array.IndexOf(levels, values[2]) >= 0)
                     {
                         coat = values[0];
                         selected = values[1];
@@ -559,7 +558,7 @@ partial class DesktopCat : Form
             if (count >= 512)
             {
                 int index = count - 512;
-                coat = (index / 24) % coats.Length;
+                coat = (index / 24) % Cat.CoatCount;
                 input.reset = index % 24 == 0;
                 if (index % 24 == 2)
                     input.demo = "sit";
@@ -657,7 +656,7 @@ partial class DesktopCat : Form
             Pose pose = await Render(input);
             if (IsDisposed || paused || !ready)
                 return;
-            effects.Step(pose.state, input.time, coat == 1, pose.hit, pose.voice, pose.motionCue);
+            effects.Step(pose.state, input.time, Cat.UsesChirp(coat), pose.hit, pose.voice, pose.motionCue);
             bool laserActive = !test && !paused && cursorToy == CursorToys.Laser && laserTrail;
             if (!test)
                 laserOverlay.Step(input.pointer, input.time, dpi, laserActive, hideFromCapture);
@@ -693,7 +692,7 @@ partial class DesktopCat : Form
                     effects.SetVolume(level);
                 MotionChecks.Verify();
                 FusionChecks.Verify();
-                Locale.VerifyAll(coats.Length, 12);
+                Locale.VerifyAll(Cat.CoatCount, 12);
                 for (int toyId = 0; toyId < CursorToys.Custom; toyId++)
                 {
                     int hx, hy;
@@ -710,7 +709,7 @@ partial class DesktopCat : Form
                 float[] testDpis = { 1f, 1.25f, 1.5f, 1.75f, 2f };
                 for (int id = 0; id < Locale.Count; id++)
                 {
-                    using (var snap = studio.Snapshot(new StudioWindow.State { Coat = id % coats.Length, Size = 1, VolumeIndex = 2, Lang = id, CursorToy = (id + 1) % CursorToys.Custom, Yarn = true, HideFromCapture = true, LaserTrail = true, ToyReaction = true, Dpi = testDpis[id] }, id % 4, id % 2 == 1))
+                    using (var snap = studio.Snapshot(new StudioWindow.State { Coat = id % Cat.CoatCount, Size = 1, VolumeIndex = 2, Lang = id, CursorToy = (id + 1) % CursorToys.Custom, Yarn = true, HideFromCapture = true, LaserTrail = true, ToyReaction = true, Dpi = testDpis[id] }, id % 4, id % 2 == 1))
                     {
                         if (snap.Width < 700 || snap.GetPixel(snap.Width / 2, snap.Height / 2).A < 200)
                             throw new InvalidDataException("StudioWindow render failed for locale " + id);

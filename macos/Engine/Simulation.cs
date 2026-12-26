@@ -151,7 +151,7 @@ internal sealed class Simulation : IDisposable
                 toyReaction=input.Has(Tick.ToyPlay), reset=reset, grab=input.Has(Tick.Grab),
                 demo=(uint)action < Moves.Length ? Moves[action] : ""
             });
-            audio.Step(kitten.state, time, role.Id==1, kitten.hit, kitten.voice, kitten.motionCue);
+            audio.Step(kitten.state, time, Cat.UsesChirp(role.Id), kitten.hit, kitten.voice, kitten.motionCue);
         }
         else
         {

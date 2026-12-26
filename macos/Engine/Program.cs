@@ -38,7 +38,7 @@ internal static unsafe class Program
             }
             if (args.Length == 1 && args[0] is "--self-test" or "--stress-test")
             {
-                Locale.VerifyAll(12, 12);
+                Locale.VerifyAll(Cat.CoatCount, 12);
                 MotionChecks.Verify();
                 FusionChecks.Verify();
                 MacChecks.Verify(args[0] == "--stress-test");

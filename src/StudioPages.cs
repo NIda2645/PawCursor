@@ -8,7 +8,7 @@ sealed partial class StudioWindow
     void Gallery(Graphics g)
     {
         string[] names=words.Families;
-        string[] suffix={"   12","   23","   15 + 1",""};
+        string[] suffix={"   "+Cat.CoatCount,"   23","   15 + 1",""};
         for(int i=0;i<4;i++)
         {
             var tab=R(Rx+i*139,138,132,33);
@@ -42,7 +42,8 @@ sealed partial class StudioWindow
                 Write(g,(page+1)+"  /  2",R(Rx+454,182,60,27),12.5f,muted,true);
                 Btn(g,R(Rx+517,181,32,29),"›","page",1,page==1,17);
             }
-            Grid(g,4,family==1 && page==1?11:12,page*12,222,108,9);
+            if(family==0)Grid(g,5,Cat.CoatCount,0,222,108,9);
+            else Grid(g,4,page==1?11:12,page*12,222,108,9);
         }
         Divider(g,Rx,579,Rx+Rw);
         Write(g,words.Label,R(Rx,589,54,38),13,muted,true,true);
@@ -60,9 +61,11 @@ sealed partial class StudioWindow
     }
     void Grid(Graphics g,int columns,int total,int first,float top,float height,int gap)
     {
-        float width=(Rw-(columns-1)*gap)/columns;
         for(int i=0;i<total;i++)
         {
+            // Give the last row the full width for long, localized names.
+            int across=family==0?Math.Min(columns,total-i+i%columns):columns;
+            float width=(Rw-(across-1)*gap)/across;
             Partner card=Selection;
             card.Id=family==0?i:Shelf.IdAt(family==2,first+i);
             bool selected=Selection.Id==card.Id,hover=IsHover("role",card.Id);
@@ -171,7 +174,7 @@ sealed partial class StudioWindow
         for(int i=0;i<4;i++)
         {
             int key=family==0?4+i:i==2?(Selection.Group?4:3):i==3?2:i;
-            string title=family==0?Loc.StudioActions[key]:family==3?words.DuetNotes[i]:words.Moves[key];
+            string title=family==0?PetAction(key):family==3?words.DuetNotes[i]:words.Moves[key];
             GestureCard(g,i,title,key,184,60);
         }
         Write(g,words.Gestures,R(Rx,327,Rw,32),14,ink,true,true);
@@ -181,7 +184,7 @@ sealed partial class StudioWindow
             for(int i=0;i<moves.Length;i++)
             {
                 int key=moves[i];
-                Btn(g,R(Rx+(i%3)*186,365+(i/3)*66,176,56),key==12?Loc.QuickChips[2]:Loc.StudioActions[key],"cat",key,false,13);
+                Btn(g,R(Rx+(i%3)*186,365+(i/3)*66,176,56),key==12?Loc.QuickChips[2]:PetAction(key),"cat",key,false,13);
             }
         }
         else
@@ -223,7 +226,7 @@ sealed partial class StudioWindow
         Bar(g,R(Rx,408,Rw,43),Locale.NativeNames,current.Lang,"lang",12.5f);
         Write(g,words.HotkeyHint,R(Rx,469,Rw,34),12.5f,muted,false,true);
         Divider(g,Rx,523,Rx+Rw);
-        Write(g,"PawCursor   2.0.0",R(Rx,554,273,43),12.5f,muted,true,true);
+        Write(g,"PawCursor   2.1.0",R(Rx,554,273,43),12.5f,muted,true,true);
         var exit=R(Rx+315,554,234,43);
         FillRound(g,exit,11,IsHover("quit",0)?peach:soft,line,1);
         Write(g,Loc.Quit,exit,13,warning,true);
