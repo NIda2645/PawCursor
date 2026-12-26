@@ -80,7 +80,7 @@ internal sealed class Simulation : IDisposable
     readonly Companions cast = new();
     readonly DesktopGuide guide = new();
     readonly MousePlay stagePlay = new();
-    readonly SpaceProbe probe = new(null);
+    readonly SpaceProbe probe = new(null,systemSnapshot:OperatingSystem.IsMacOS());
     bool sampling;
     int sourceDisplay,sourceX,sourceY;
     double sourceScale,menuUntil;

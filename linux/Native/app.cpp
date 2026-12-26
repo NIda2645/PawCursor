@@ -290,9 +290,10 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
-            "PawCursor 2.1.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u\n",
+            "PawCursor 2.1.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
             mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
-            frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates);
+            frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates,
+            picture.samples,picture.sample_state);
     } else if(cmd=="studio")open();
     else if(cmd=="desktop") {
         prefs.paused=false;

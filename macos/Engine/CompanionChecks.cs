@@ -50,11 +50,15 @@ internal static class CompanionChecks
         var q=Payload(hz,size,pair?Partner.Pair:Partner.Cat);
         if(stage) {
             q.Flags=Tick.Stage|Tick.Inside;
-            q.Width=508;q.Height=408;q.X=275;q.Y=265;
+            q.Width=direction>0?335:356;q.Height=direction>0?258:287;
+            q.X=q.Width*.53;q.Y=q.Height*.67;
         }
         Wait(sim,q,3);
         var role=Partner.New(q.Kind,0);role.Size=size;
-        double u=pair?role.DollScale:stage?size switch {0=>1.16,1=>1.38,_=>1.56}:role.CatScale;
+        double u=pair?role.DollScale:role.CatScale;
+        if(stage)u=pair
+            ? Math.Min(q.Width/427,size switch {0=>.615,1=>.751,_=>.846})
+            : size switch {0=>1.16,1=>1.38,_=>1.56};
         var center=sim.CatFoot-new Vec(0,42*u);
         double start=Math.Atan2(q.Y-center.Y,q.X-center.X);
         int fell=-1;
@@ -98,6 +102,61 @@ internal static class CompanionChecks
             $"run, jump, buffered swat and landing {hz}/{size}/{direction} lift {height} sounds {frame.Sounds}");
         Require(frame.Alpha==1 && !sim.Footprint.Contains((float)q.X,(float)q.Y),"covered pointer");
     }
+    static void PreviewFlick(int hz,int size,int sign,double idle)
+    {
+        using var sim=new Simulation();
+        var q=Payload(hz,size);
+        q.Flags=Tick.Stage|Tick.Inside;
+        q.Width=335;q.Height=258;
+        q.X=sign>0?14:321;q.Y=188;
+        double first=q.X;
+        Wait(sim,q,idle);
+        double height=0;
+        for(int i=0;i<hz*2;i++) {
+            q.X=first+sign*307*Math.Min(1,i/(hz*.15));
+            sim.Advance(q);
+            if(sim.CatState=="pounce")height=Math.Max(height,sim.Lift);
+        }
+        Require(height>24,$"preview flick {hz}/{size}/{sign} idle {idle} reached {height}");
+    }
+    static void DistanceAndSound()
+    {
+        double lastGap=0;
+        for(int distance=0;distance<3;distance++) {
+            using var sim=new Simulation();
+            var q=Payload();
+            q.Flags=distance*Tick.DistanceBit;
+            Wait(sim,q,2.6);
+            double gap=q.Y-sim.Footprint.Bottom;
+            Require(gap>lastGap+15 && sim.Render(q).Samples==0,"distance "+distance+" gap "+gap);
+            lastGap=gap;
+            q.Scroll=120;
+            sim.Advance(q);
+            q.Scroll=0;
+            Wait(sim,q,1.5);
+            Require((sim.Render(q).Sounds&128)!=0,"roll cue");
+            q.Volume=0;
+            q.Buttons=2;
+            sim.Advance(q);
+            q.Buttons=0;
+            Wait(sim,q,1);
+            Require((sim.Render(q).Sounds&65535)==0,"muted reaction");
+        }
+    }
+    static void Budgets()
+    {
+        var direct=new SamplingGate();
+        var snapshot=new SamplingGate(systemSnapshot:true);
+        direct.Complete(1,35,true);
+        snapshot.Complete(1,35,true);
+        Require(direct.Cooling(3) && !snapshot.Cooling(3),"frame wait vs direct read");
+        snapshot.Complete(4,110,true);
+        Require(snapshot.Cooling(8) && !snapshot.Cooling(10),"snapshot backoff");
+        snapshot.Complete(10,120,true);
+        Require(snapshot.Cooling(69) && !snapshot.Cooling(71),"repeated slow snapshot");
+        snapshot.Complete(80,1,false);
+        Require(snapshot.Failed && snapshot.Cooling(139),"snapshot unavailable");
+    }
     static void Fixed()
     {
         using var sim=new Simulation();
@@ -121,8 +180,12 @@ internal static class CompanionChecks
             Orbit(hz,size,sign,false,false);
             Orbit(hz,size,sign,true,false);
             Orbit(hz,size,sign,false,true);
+            Orbit(hz,size,sign,true,true);
+            for(int phase=0;phase<6;phase++)PreviewFlick(hz,size,sign,2+phase*.055);
         }
         Fixed();
-        Console.WriteLine("Companion: buttons, drag, menus, 18 flights, 54 orbits, sound, recovery and 20 pins OK.");
+        DistanceAndSound();
+        Budgets();
+        Console.WriteLine("Companion: buttons, drag, menus, 126 flights, 72 orbits, sound, recovery, 20 pins and sampling limits OK.");
     }
 }

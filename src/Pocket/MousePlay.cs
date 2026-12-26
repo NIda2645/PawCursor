@@ -9,7 +9,7 @@ namespace Pocket
         struct Sample
         {
             public Vec Point, Body;
-            public double Time;
+            public double Time, LastSeen;
         }
 
         // At most 60 samples/s, no allocation on the animation thread.
@@ -37,7 +37,8 @@ namespace Pocket
             Flick=time<flickUntil;
             if(count>0)
             {
-                Sample last=trail[(next+trail.Length-1)%trail.Length];
+                int tail=(next+trail.Length-1)%trail.Length;
+                Sample last=trail[tail];
                 double dt=time-last.Time;
                 if(dt<0 || dt>.42)Clear();
                 else if(dt<.0166)return false;
@@ -48,9 +49,12 @@ namespace Pocket
                     if(dt>.33)
                     {
                         Clear();
-                        trail[0]=new Sample{Point=p,Body=body,Time=time};
+                        trail[0]=new Sample{Point=p,Body=body,Time=time,LastSeen=time};
                         next=count=1;
                     }
+                    // Measure a flick from departure, not from the first frame
+                    // of the pause. Keep the original arc sample for circles.
+                    else trail[tail].LastSeen=time;
                     return false;
                 }
             }
@@ -68,7 +72,7 @@ namespace Pocket
                 if(age>4.5)break;
                 Vec start=s.Point;
                 double chord=(start-p).Length;
-                if(age<=.36 && chord>=Math.Max(222*dpi,163*u))
+                if(time-s.LastSeen<=.36 && chord>=Math.Max(222*dpi,163*u))
                 {
                     flickUntil=time+.48;
                     Flick=true;
@@ -109,7 +113,7 @@ namespace Pocket
                 Clear();
                 return true;
             }
-            trail[next]=new Sample{Point=p,Body=body,Time=time};
+            trail[next]=new Sample{Point=p,Body=body,Time=time,LastSeen=time};
             next=(next+1)%trail.Length;
             count=Math.Min(count+1,trail.Length);
             return false;

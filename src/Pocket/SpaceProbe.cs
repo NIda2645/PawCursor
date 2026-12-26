@@ -87,6 +87,16 @@ internal sealed class SamplingGate
     bool tracking,dirty,sampled,blocked;
     double stableAfter,next,retry;
     int slowCount;
+    readonly double slowMs,verySlowMs;
+    public readonly double StaleMs;
+    // A one-shot system snapshot includes the wait for a compositor frame.
+    // Keep direct memory transfers on their original, tighter budget.
+    public SamplingGate(bool systemSnapshot=false)
+    {
+        slowMs=systemSnapshot?80:8;
+        verySlowMs=systemSnapshot?200:25;
+        StaleMs=systemSnapshot?450:100;
+    }
     public int Count {get; private set;}
     public double LastMs {get; private set;}
     public bool Failed {get; private set;}
@@ -122,11 +132,11 @@ internal sealed class SamplingGate
         Count++;LastMs=ms;Failed=!success;
         // Heavy desktop readback occurs on some integrated GPUs, remote
         // desktops and multi-adapter systems. Never immediately retry it.
-        if(!success || ms>=25 || (ms>=8 && slowCount>=1))
+        if(!success || ms>=verySlowMs || (ms>=slowMs && slowCount>=1))
         {
             retry=now+60;slowCount=0;
         }
-        else if(ms>=8)
+        else if(ms>=slowMs)
         {
             retry=now+5;slowCount++;
         }
@@ -138,7 +148,7 @@ internal sealed class SpaceProbe
 {
     internal delegate SpaceMap ReadPatch(Rectangle area,RectangleF mask);
     ReadPatch reader;
-    public readonly SamplingGate Gate=new SamplingGate();
+    public readonly SamplingGate Gate;
     Task<Result> pending;
     volatile int generation;
     bool active;
@@ -150,7 +160,11 @@ internal sealed class SpaceProbe
         public SpaceMap Map;
         public double Ms;
     }
-    internal SpaceProbe(ReadPatch read){reader=read;}
+    internal SpaceProbe(ReadPatch read,bool systemSnapshot=false)
+    {
+        reader=read;
+        Gate=new SamplingGate(systemSnapshot);
+    }
     public void ChangeSource(ReadPatch read)
     {
         Stop();
@@ -185,8 +199,9 @@ internal sealed class SpaceProbe
             pending=null;
             if(r!=null)
             {
-                Gate.Complete(now,r.Ms,r.Map!=null);
-                if(r.Id==generation && r.Ms<100 && !busy)answer=r.Map;
+                bool usable=r.Map!=null && r.Ms<Gate.StaleMs;
+                Gate.Complete(now,r.Ms,usable);
+                if(usable && r.Id==generation && !busy)answer=r.Map;
             }
         }
         if(!Gate.Consider(now,mouse,scale,busy,changed,pending!=null))return answer;

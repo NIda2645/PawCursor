@@ -8,7 +8,7 @@ internal static unsafe class MacChecks
 {
     static void Check(bool valid, string message)
     {
-        if (!valid) throw new InvalidDataException("Mac: " + message);
+        if (!valid) throw new InvalidDataException("Frame: " + message);
     }
 
     static int VerifyFrame(in Tick q, in ImagePlane f, bool inspectAll)
@@ -141,6 +141,6 @@ internal static unsafe class MacChecks
             }
         }
         Check(clipped.Count==0, "cropped edges: "+string.Join(" | ",clipped));
-        Console.WriteLine($"Mac: {count} BGRA frames, {list.Count} selections, Retina scaling, pins and pointer jumps OK.");
+        Console.WriteLine($"Renderer: {count} BGRA frames, {list.Count} selections, Retina scaling, pins and pointer jumps OK.");
     }
 }

@@ -60,13 +60,17 @@ for desktop in weston sway; do
         tail -50 "$PAW_QA_ROOT/$desktop.log"; exit 1
     fi
     timeout 55 "$PAW_BIN" --smoke-test || { tail -50 "$PAW_QA_ROOT/$desktop.log"; exit 1; }
-    "$PAW_BIN" --desktop &
+    # Even with a persisted X11 opt-in, a Wayland session must not sample.
+    options=$(mktemp -d "$XDG_RUNTIME_DIR/wayland-options.XXXXXX")
+    mkdir -p "$options/pawcursor"
+    printf '[studio]\nfind_space=1\n' > "$options/pawcursor/settings.ini"
+    XDG_CONFIG_HOME="$options" "$PAW_BIN" --desktop &
     app=$!
     gdbus wait --session --timeout 15 io.github.miniongk.PawCursor
     sleep 1
     status=$("$PAW_BIN" --status)
     echo "$status"
-    grep -q "mode=$expected state=desktop" <<< "$status"
+    grep -q "mode=$expected state=desktop.*samples=0 " <<< "$status"
     if [[ $desktop = sway ]]; then
         gdbus call --session --dest io.github.miniongk.PawCursor.Tracking \
             --object-path /io/github/miniongk/PawCursor/Pointer \

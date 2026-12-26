@@ -163,6 +163,31 @@ namespace Pocket
             }
         }
 
+        static void FlickAfterRest()
+        {
+            foreach(int hz in new[]{30,60,120})
+            foreach(int sign in new[]{-1,1})
+            foreach(double seconds in new[]{.15,.96})
+            for(int phase=0;phase<12;phase++)
+            {
+                var play=new MousePlay();
+                var start=new Vec(350,188);
+                var foot=new Vec(290,172);
+                int pause=(int)Math.Round((2+phase*.029)*hz);
+                int frames=(int)Math.Round(seconds*hz);
+                bool flick=false;
+                for(int i=-pause;i<=frames;i++)
+                {
+                    var p=start+new Vec(sign*307*Math.Max(0,i)/(double)frames,0);
+                    bool fell=play.Push(p,foot,1.56,1,(i+pause)/(double)hz,true);
+                    Verify.Check(!fell,"straight move turned into a circle");
+                    flick|=play.Flick;
+                }
+                Verify.Check(flick==(seconds<.36),"flick after pause "+hz+" / "+phase+" / "+seconds);
+            }
+            Console.WriteLine("PASS  144 quick and slow pulls at different rest intervals, both directions");
+        }
+
         static void Startle()
         {
             var t=new Trial(Roles[0],1,60);
@@ -180,7 +205,7 @@ namespace Pocket
             using(var sounds=new Effects(true))
             {
                 sounds.SetVolume(35);
-                Startle();WorkSafely();
+                Startle();WorkSafely();FlickAfterRest();
                 foreach(int spot in new[]{Partner.Smart,Partner.Playful})
                 foreach(int size in new[]{0,1,2})
                 foreach(int hz in new[]{30,60,120})
