@@ -11,7 +11,8 @@ internal struct Tick
 {
     public double Width, Height, Scale, X, Y, Delta, PinX, PinY;
     public int Kind, Id, Size, Spot, Flags, Buttons, Scroll, Action, Toy, Volume;
-    public const int Stage = 1, Reset = 2, Inside = 4, Grab = 8, ToyPlay = 16;
+    public const int Stage = 1, Reset = 2, Inside = 4, Grab = 8, ToyPlay = 16,
+        Drag = 32, Reduce = 64, NoPointer = 128, Menu = 256;
     public readonly bool Has(int flag) => (Flags & flag) != 0;
 }
 
@@ -74,6 +75,7 @@ internal sealed class Simulation : IDisposable
     };
     readonly Effects audio = new(false);
     readonly Companions cast = new();
+    readonly DesktopGuide guide = new();
     Kitten kitten = new();
     Cat model;
     readonly SceneBuffer front = new(), back = new();
@@ -85,7 +87,7 @@ internal sealed class Simulation : IDisposable
     public string State => role.Kind == Partner.Cat ? kitten.state : cast.Actors.Actor(0).Playing.ToString();
     public bool Crossing => role.Duo && cast.Duet.Crossing;
     public Vec Foot => role.Kind == 0 ? new Vec(kitten.x, kitten.y) : cast.Actors.Actor(0).Foot;
-    public Simulation() => cast.Sound += cue => audio.Doll(cue, time);
+    public Simulation() => cast.Sound += cue => { if(stage || guide.Audible)audio.Doll(cue,time); };
 
     public void Dispose()
     {
@@ -124,17 +126,26 @@ internal sealed class Simulation : IDisposable
             sw != input.Width || sh != input.Height;
         audio.SetVolume(input.Volume);
         sw = input.Width; sh = input.Height; role = pick; stage = preview;
-        cursor = new Vec(Math.Clamp(input.X, 0, sw), Math.Clamp(input.Y, 0, sh));
+        cursor = !stage && role.Fixed ? new Vec(input.X,input.Y) : new Vec(Math.Clamp(input.X, 0, sw), Math.Clamp(input.Y, 0, sh));
         if (stage && !inside) cursor = new Vec(sw * .53, sh * .67);
         if (reset)
         {
             audio.Reset();
             if (role.Kind == Partner.Cat) kitten = new Kitten();
-            else cast.Start(role, new RectangleF(0, 0, (float)sw, (float)sh), 1, cursor, stage);
+            else if(stage)cast.Start(role, new RectangleF(0, 0, (float)sw, (float)sh), 1, cursor, true);
             started = true;
         }
         int press = input.Buttons & 7;
         int action = input.Action - 1;
+        var work=new RectangleF(0,0,(float)sw,(float)sh);
+        var sample=new FrameInput {
+            dt=dt,time=time,x=cursor.X,y=cursor.Y,width=sw,height=sh,unit=Zoom,
+            press=press,scroll=input.Scroll,toy=input.Toy,reset=reset,
+            toyReaction=input.Has(Tick.ToyPlay),grab=input.Has(Tick.Grab),
+            dragging=input.Has(Tick.Drag),reduced=input.Has(Tick.Reduce),
+            noPointer=input.Has(Tick.NoPointer),menu=input.Has(Tick.Menu),
+            demo=(uint)action < Moves.Length ? Moves[action] : ""
+        };
         if (role.Kind == 0)
         {
             double u = Zoom;
@@ -144,20 +155,23 @@ internal sealed class Simulation : IDisposable
                 x = inside ? Math.Clamp(x, sw*.22, sw*.78) : sw*.5-29.55*u;
                 y = inside ? Math.Clamp(y, sh*.64, sh*.88) : sh*.791+11.07*u;
             }
-            kitten.Step(new FrameInput {
-                dt=dt, time=time, x=x, y=y, width=sw, height=sh, unit=u,
-                press = press >= 3 ? 3 : press, scroll=input.Scroll,
-                volume=0, busy=false, fastRest=false, toy=input.Toy,
-                toyReaction=input.Has(Tick.ToyPlay), reset=reset, grab=input.Has(Tick.Grab),
-                demo=(uint)action < Moves.Length ? Moves[action] : ""
-            });
+            sample.x=x; sample.y=y;
+            if(stage)
+            {
+                if(sample.press>2)sample.press=3;
+                kitten.Step(sample);
+            }
+            else guide.Cat(kitten,role,work,1,sample);
+            if(!stage && !guide.Audible){audio.Stop();return;}
             audio.Step(kitten.state, time, Cat.UsesChirp(role.Id), kitten.hit, kitten.voice, kitten.motionCue);
         }
         else
         {
-            if (input.Buttons != 0 || input.Scroll != 0) cast.React(press, input.Scroll, cursor);
+            if(!stage)guide.Cast(cast,role,work,1,sample);
+            else if (input.Buttons!=0 || input.Scroll!=0)cast.React(press,input.Scroll,cursor);
             if (action >= 0 && action <= 10) cast.Demo(action, cursor.X < sw*.5 ? -1 : 1);
-            cast.Step(dt, cursor, !stage || inside);
+            if(stage)cast.Step(dt,cursor,inside);
+            else if(!guide.Audible)audio.Stop();
         }
     }
 
@@ -244,7 +258,7 @@ internal sealed class Simulation : IDisposable
         finally { surface.Restore(state); }
         if (!split) back.Dispose();
         bool cat = role.Kind==0;
-        if (!stage && !cat) result.Alpha=cast.OpacityAt(cursor,Math.Clamp(q.Delta,.001,.06))/255.0;
+        if (!stage) result.Alpha=guide.Alpha/255.0;
         bool sleep = cat ? kitten.state=="sleep" : cast.Actors.Sleeping && !role.Duo;
         bool calm = cat ? kitten.state is "sit" or "idle" or "lieDown" : cast.Calm;
         result.Sounds=audio.Take();

@@ -9,11 +9,12 @@ using Pocket;
 internal struct Partner : IEquatable<Partner>
 {
     public const int Cat=0, Bubu=1, Balls=2, Pair=3;
-    public int Kind, Id, Size, Spot; // -1 follows, 0..3 corners, 4 custom point
+    public const int Playful=-2, Smart=-1, Custom=4;
+    public int Kind, Id, Size, Spot; // negative follows, 0..3 corners, 4 custom point
     public Point Pin;
     public bool Figure { get { return Kind==Bubu || Kind==Balls; } }
     public bool Group { get { return Kind==Balls && Id==Shelf.AllFive; } }
-    public bool Fixed { get { return Figure && Spot>=0; } }
+    public bool Fixed { get { return Spot>=0; } }
     public bool Duo { get { return Kind==Pair; } }
     public int ArtId { get { return Figure?Id:Shelf.Classic; } }
     public int Coat { get { return Kind==Cat?Id:6; } }
@@ -21,13 +22,18 @@ internal struct Partner : IEquatable<Partner>
     public float DollScale { get { return Size==0?.78f:Size==1?1.1f:1.52f; } }
     public static Partner New(int kind,int id)
     {
-        return new Partner {Kind=kind,Id=id,Size=1,Spot=-1};
+        return new Partner {Kind=kind,Id=id,Size=1,Spot=Smart};
+    }
+    public Vec Station(RectangleF bounds)
+    {
+        if(Spot==Custom)return new Vec(Pin.X,Pin.Y);
+        return new Vec((Spot&1)==0 ? bounds.Left : bounds.Right,(Spot&2)==0 ? bounds.Top : bounds.Bottom);
     }
     public bool Valid
     {
         get
         {
-            if(Kind<Cat||Kind>Pair||Size<0||Size>2||Spot< -1||Spot>4||(!Figure&&Spot!=-1))return false;
+            if(Kind<Cat||Kind>Pair||Size<0||Size>2||Spot<Playful||Spot>Custom)return false;
             if(Math.Abs((long)Pin.X)>1000000||Math.Abs((long)Pin.Y)>1000000)return false;
             switch(Kind)
             {

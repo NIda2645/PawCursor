@@ -1,12 +1,15 @@
 ﻿param(
-    [switch]$Test
+    [switch]$Test,
+    [switch]$Preview
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
     $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     if (!(Test-Path -LiteralPath $compiler)) { throw '64-bit .NET Framework compiler required' }
-    $out = 'bin'
+    $out = if ($Preview) { 'bin\preview' } else { 'bin' }
+    $defines = @()
+    if ($Preview) { $defines += '/define:PAWCURSOR_PREVIEW' }
     New-Item -ItemType Directory -Path $out -Force | Out-Null
     $sources = @('src\*.cs','src\Pocket\*.cs')
     $resources = Get-ChildItem -Path .\sounds\*.wav -File | Sort-Object Name | ForEach-Object {
@@ -14,7 +17,7 @@ try {
     }
     $resources += @('/resource:assets\Shelf.png,Shelf.png','/resource:assets\Parts.bin,Parts.bin')
     $resources += Get-ChildItem -Path .\assets\cat*.png -File | Sort-Object Name | ForEach-Object { "/resource:$($_.FullName),$($_.Name)" }
-    & $compiler /nologo /unsafe /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32icon:src\cat.ico "/out:$out\PawCursor.exe" @resources @sources
+    & $compiler /nologo /unsafe /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32icon:src\cat.ico "/out:$out\PawCursor.exe" @defines @resources @sources
     if ($LASTEXITCODE) { throw 'Build failed. Close any running copy in bin before rebuilding.' }
     if ($Test) {
         $check = Start-Process -FilePath "$out\PawCursor.exe" -ArgumentList '--test' -WindowStyle Hidden -PassThru

@@ -17,7 +17,7 @@ sealed partial class StudioWindow
             if(IsHover("family",i) || selected)
                 FillRound(g,tab,10,selected?peach:panel,Color.Transparent,0);
             Write(g,names[i]+suffix[i],tab,13,selected?accentInk:muted,selected);
-            AddZone(tab,"family",i);
+            AddZone(tab,"family",i,names[i],selected);
         }
         if(Selection.Duo)PairPage(g);
         else if(family==2)
@@ -29,7 +29,7 @@ sealed partial class StudioWindow
             Write(g,words.AllFive,R(Rx+213,188,274,27),14,selected?accentInk:ink,true,true);
             Write(g,words.GroupTip,R(Rx+213,214,295,25),11.5f,muted,false,true);
             if(selected) Check(g,team.Right-21,team.Top+21);
-            AddZone(team,"role",40);
+            AddZone(team,"role",40,words.AllFive,selected);
             Grid(g,5,15,0,259,96,8);
         }
         else
@@ -46,18 +46,12 @@ sealed partial class StudioWindow
             else Grid(g,4,page==1?11:12,page*12,222,108,9);
         }
         Divider(g,Rx,579,Rx+Rw);
-        Write(g,words.Label,R(Rx,589,54,38),13,muted,true,true);
-        Bar(g,R(Rx+48,589,226,38),Loc.Sizes,Selection.Size,"size",12.5f);
-        if(Selection.Figure)
-        {
-            Write(g,words.Place,R(Rx+310,589,73,38),13,muted,true,true);
-            string text=Selection.Spot==4?"F2   "+Selection.Pin.X+", "+Selection.Pin.Y:words.Scenes[Selection.Spot+1];
-            var box=R(Rx+385,590,164,36);
-            Btn(g,box,text+"    ▾","place",0,places||Selection.Fixed,12.5f);
-            if(places)PositionMenu(g);
-        }
-        else if(family==0)Write(g,words.CatCursor,R(Rx+284,589,265,38),11.5f,muted);
-        else Write(g,words.StageOnly,R(Rx+284,589,265,38),12,muted);
+        Write(g,words.Label,R(Rx,589,40,38),13,muted,true,true);
+        Bar(g,R(Rx+41,589,172,38),Loc.Sizes,Selection.Size,"size",12.5f);
+        string mode=ModeName(Selection);
+        Btn(g,R(Rx+225,589,202,38),mode+"    ▾","place",0,true,13);
+        Btn(g,R(Rx+438,589,111,38),words.TrySize,"try",0,false,12.5f);
+        if(places)PositionMenu(g);
     }
     void Grid(Graphics g,int columns,int total,int first,float top,float height,int gap)
     {
@@ -81,7 +75,7 @@ sealed partial class StudioWindow
             }
             Write(g,words.Name(card),R(tile.X+4,tile.Bottom-30,width-8,23),columns==4?12.5f:12,selected?accentInk:ink,selected);
             if(selected)Check(g,tile.Right-15,tile.Y+15);
-            AddZone(tile,"role",card.Id);
+            AddZone(tile,"role",card.Id,words.Name(card),selected);
         }
     }
     void PairPage(Graphics g)
@@ -99,24 +93,39 @@ sealed partial class StudioWindow
         Btn(g,R(Rx,514,269,46),words.Moves[8],"move",8,true,14);
         Btn(g,R(Rx+279,514,270,46),words.Moves[9],"move",9,false,14);
     }
+    string ModeName(Partner p)
+    {
+        if(p.Spot==Partner.Smart)return words.Smart;
+        if(p.Spot==Partner.Playful)return words.Play;
+        return words.Park+" · "+words.Scenes[p.Spot+1];
+    }
     void PositionMenu(Graphics g)
     {
-        var shadow=R(Rx+183,373,367,210);
-        FillRound(g,shadow,17,Color.FromArgb(30,0,0,0),Color.Transparent,0);
-        var panel=R(Rx+182,369,367,210);
-        FillRound(g,panel,17,paper,line,1);
-        AddZone(panel,"none",0);
-        Write(g,words.Place,R(panel.X+18,379,300,25),13,ink,true,true);
-        string[] labels=words.Scenes;
-        for(int n=0;n<5;n++)
+        var box=R(Rx+70,202,479,372);
+        var shadow=box;shadow.Offset(0,4);
+        FillRound(g,shadow,17,Color.FromArgb(38,0,0,0),Color.Transparent,0);
+        FillRound(g,box,17,paper,line,1);
+        AddZone(box,"none",0);
+        float x=box.X+17;
+        Write(g,words.Mode,R(x,211,390,29),15,ink,true,true);
+        for(int i=0;i<2;i++)
         {
-            int m=n==0?0:n-1;
-            RectangleF tile=n==0?R(panel.Left+16,410,335,31):
-                R(panel.Left+16+(m%2)*171,447+(m/2)*37,164,31);
-            Btn(g,tile,labels[n],"spot",n-1,Selection.Spot==n-1,12);
+            int spot=i==0?Partner.Smart:Partner.Playful;
+            bool on=Selection.Spot==spot;
+            var r=R(x,249+61*i,445,54);
+            FillRound(g,r,11,on||IsHover("spot",spot)?peach:soft,on?accent:line,on?1.5f:1);
+            Write(g,i==0?words.Smart:words.Play,R(x+13,r.Top+3,373,24),13,on?accentInk:ink,true,true);
+            Write(g,i==0?words.SmartTip:words.PlayTip,R(x+13,r.Top+26,416,23),12,muted,false,true);
+            if(on)Check(g,r.Right-21,r.Top+19);
+            AddZone(r,"spot",spot,i==0?words.Smart:words.Play,on);
         }
-        Write(g,words.PositionTip,R(panel.X+14,520,339,24),11.5f,muted);
-        Write(g,labels[5]+"    F2",R(panel.X+14,543,339,24),12.5f,accentInk,true);
+        Write(g,words.Park,R(x,374,445,25),13,ink,true,true);
+        Write(g,words.ParkTip,R(x,398,445,22),12,muted,false,true);
+        for(int i=0;i<4;i++)Btn(g,R(x+i*113,428,106,37),words.Scenes[i+1],"spot",i,Selection.Spot==i,12.5f);
+        string label=Selection.Spot==4?Selection.Pin.X+", "+Selection.Pin.Y:words.Scenes[5];
+        Write(g,label+"    F2",R(x,474,222,37),13,Selection.Spot==4?accentInk:ink,true,true);
+        Btn(g,R(x+239,474,206,37),pinAt>0?Seconds(pinAt)+" s":words.PinLater,"pin",0,pinAt>0,13);
+        Write(g,words.PinHint,R(x,520,445,34),12,muted,false,true);
     }
     void Flag(Graphics g,float y,string label,string tag,bool on)
     {
@@ -127,7 +136,7 @@ sealed partial class StudioWindow
         float x=Rx+Rw-57;
         FillRound(g,R(x,y+12,42,22),11,on?accent:C(dark?0x596270:0xc3c7ce),Color.Transparent,0);
         Dot(g,x+(on?31:11),y+23,8,Color.White);
-        AddZone(row,tag,0);
+        AddZone(row,tag,0,label,on);
     }
     void Toys(Graphics g)
     {
@@ -149,7 +158,7 @@ sealed partial class StudioWindow
                 title=System.IO.Path.GetFileNameWithoutExtension(current.CustomCursorPath);
             Write(g,title,R(box.X+53,box.Y,box.Width-82,48),13,selected?accentInk:ink,true,true);
             if(selected)Check(g,box.Right-19,box.Y+24);
-            AddZone(box,tag,index);
+            AddZone(box,tag,index,title,selected);
         }
         Flag(g,441,Loc.LaserTrailLabel,"laserTrail",current.LaserTrail);
         Flag(g,497,Loc.ToyReactionLabel,"toyReaction",current.ToyReaction);
@@ -166,7 +175,7 @@ sealed partial class StudioWindow
         FillRound(g,pill,8,panel,Color.Transparent,0);
         Write(g,words.Keys[i],pill,11.5f,muted,true);
         Write(g,title,R(box.X+89,box.Y,175,height),13,hover?accentInk:ink,true);
-        AddZone(box,tag,key);
+        AddZone(box,tag,key,title);
     }
     void Actions(Graphics g)
     {
@@ -200,7 +209,7 @@ sealed partial class StudioWindow
                     FillRound(g,box,12,hover?peach:soft,hover?accent:line,1);
                     Shelf.PaintExpression(g,key-4,box.X+50,box.Y+27);
                     Write(g,words.Moves[key],R(box.X+76,box.Y,170,54),13,ink,true);
-                    AddZone(box,"move",key);
+                    AddZone(box,"move",key,words.Moves[key]);
                 }
                 else Btn(g,box,key==10?words.Normal:words.Moves[key],"move",key,false,13);
             }
@@ -216,20 +225,37 @@ sealed partial class StudioWindow
     }
     void Options(Graphics g)
     {
-        Write(g,words.Audio+"   ·   "+words.Families[family],R(Rx,144,Rw-185,34),15,ink,true,true);
-        Btn(g,R(Rx+379,145,170,33),Book.Muted?words.SoundOn:words.MuteAll,"mute",0,Book.Muted,12.5f);
-        Bar(g,R(Rx,193,Rw,46),new[]{Loc.Mute,"15%","35%","65%","100%"},Book.Levels[family],"vol",13);
-        Write(g,words.SoundTip,R(Rx,246,Rw,30),12.5f,muted,false,true);
-        Flag(g,289,words.Privacy,"captureHide",current.HideFromCapture);
-        if(current.HideFromCapture && !current.PrivacyReady)Write(g,words.HideError,R(Rx,336,Rw,26),12,warning,false,true);
-        Write(g,Loc.LanguageSection,R(Rx,369,Rw,29),14,ink,true,true);
-        Bar(g,R(Rx,408,Rw,43),Locale.NativeNames,current.Lang,"lang",12.5f);
-        Write(g,words.HotkeyHint,R(Rx,469,Rw,34),12.5f,muted,false,true);
-        Divider(g,Rx,523,Rx+Rw);
-        Write(g,"PawCursor   2.1.0",R(Rx,554,273,43),12.5f,muted,true,true);
-        var exit=R(Rx+315,554,234,43);
+        Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus},settingsTab,"preferences",13);
+        if(settingsTab==0)
+        {
+            Write(g,words.Audio+"   ·   "+words.Families[family],R(Rx,190,Rw-185,35),15,ink,true,true);
+            Btn(g,R(Rx+379,190,170,35),Book.Muted?words.SoundOn:words.MuteAll,"mute",0,Book.Muted,12.5f);
+            Bar(g,R(Rx,235,Rw,40),new[]{Loc.Mute,"15%","35%","65%","100%"},Book.Levels[family],"vol",13);
+            string reason=current.Paused?words.WaitPause:Book.Muted?words.WaitAll:Book.Levels[family]==0?words.WaitGroup:words.SoundTip;
+            Write(g,reason,R(Rx,280,Rw-116,42),12.5f,muted,false,true);
+            Btn(g,R(Rx+445,285,104,33),words.TrySound,"listen",0,false,12.5f);
+            Flag(g,336,words.Privacy,"captureHide",current.HideFromCapture);
+            if(current.HideFromCapture && !current.PrivacyReady)Write(g,words.HideError,R(Rx,383,Rw,25),12,warning,false,true);
+            Write(g,Loc.LanguageSection,R(Rx,411,Rw,28),14,ink,true,true);
+            Bar(g,R(Rx,447,Rw,41),Locale.NativeNames,current.Lang,"lang",12.5f);
+            Write(g,words.AutoApply+"    ·    "+words.TrayTip,R(Rx,499,Rw,34),12.5f,muted,false,true);
+        }
+        else
+        {
+            Flag(g,194,words.Reduce,"reduce",current.Reduce);
+            Flag(g,248,words.Fullscreen,"fullscreen",current.Fullscreen);
+            Flag(g,302,words.HotkeyOpen,"studioKey",current.StudioKey);
+            Flag(g,356,words.Middle,"middleKey",current.MiddleKey);
+            Write(g,words.PauseKey,R(Rx,413,Rw,30),14,ink,true,true);
+            Bar(g,R(Rx,451,Rw,40),words.PauseKeys,current.PauseKey,"pauseKey",12.5f);
+            bool unavailable=current.StudioKey&&!current.HasKey || current.PauseKey!=0&&!current.HasPause;
+            Write(g,unavailable?words.LostKey:words.TrayTip,R(Rx,499,Rw,34),12.5f,unavailable?warning:muted,false,true);
+        }
+        Divider(g,Rx,546,Rx+Rw);
+        Write(g,DesktopCat.Edition,R(Rx,565,273,43),12.5f,muted,true,true);
+        var exit=R(Rx+315,565,234,43);
         FillRound(g,exit,11,IsHover("quit",0)?peach:soft,line,1);
         Write(g,Loc.Quit,exit,13,warning,true);
-        AddZone(exit,"quit",0);
+        AddZone(exit,"quit",0,Loc.Quit);
     }
 }

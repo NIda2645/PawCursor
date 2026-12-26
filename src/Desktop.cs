@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
@@ -16,7 +16,11 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
+#if PAWCURSOR_PREVIEW
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-steady-preview")]
+#else
 [assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
+#endif
 partial class DesktopCat : Form
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -77,6 +81,11 @@ partial class DesktopCat : Form
             ToggleStudio();
             return;
         }
+        if (m.Msg == 0x0312 && m.WParam.ToInt32() == 2)
+        {
+            if(!shuttingDown && !legacy)TogglePause();
+            return;
+        }
         if (m.Msg == 0x84)
         {
             m.Result = new IntPtr(-1);
@@ -117,7 +126,7 @@ partial class DesktopCat : Form
         if(test || shuttingDown) return;
         int flags = BitConverter.ToUInt16(rawBuf, pos);
         int pressed = (flags & 1) | ((flags & 4) >> 1) | ((flags & 16) >> 2);
-        if ((pressed & 4) != 0 && Down(0x12))
+        if (middleShortcut && (pressed & 4) != 0 && Down(0x12))
         {
             if (!legacy && !menuOpen) BeginInvoke((Action)ToggleStudio);
             return;
@@ -132,7 +141,24 @@ partial class DesktopCat : Form
     static readonly int[] levels = { 0, 15, 35, 65, 100 };
     readonly Effects effects;
     readonly HashSet<string> seen = new HashSet<string>();
-    readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursorFusion", "settings.txt");
+    // A test build can read existing choices on first launch, but never
+    // writes in the installed application's profile or shares its exit event.
+#if PAWCURSOR_PREVIEW
+    internal const string Edition="PawCursor   2.1  ·  Preview";
+    const string Profile="PawCursorFusion-Preview", Channel=@"Local\PawCursor.Preview.", ProductLabel="PawCursor Preview";
+#else
+    internal const string Edition="PawCursor   2.1";
+    const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
+#endif
+    readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");
+    static string ReadPreference(string local)
+    {
+#if PAWCURSOR_PREVIEW
+        if(!File.Exists(local))
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursorFusion", Path.GetFileName(local));
+#endif
+        return local;
+    }
     static readonly int TestFrames = 512 + 24 * Cat.CoatCount;
     bool paused, ready, drawing, started, yarn = true, hideFromCapture = true, laserTrail = true, toyReaction = true;
     int coat, lang, cursorToy, wheel, count, priorButtons, priorVol;
@@ -145,7 +171,7 @@ partial class DesktopCat : Form
     {
         public Point pointer;
         public int press, raw, scroll, volume, toy;
-        public bool grab, busy, reset, toyReaction;
+        public bool grab, busy, reset, toyReaction, dragging, precision, menu, noPointer;
         public string demo;
         public double time, dt;
     }
@@ -163,6 +189,8 @@ partial class DesktopCat : Form
         return new StudioWindow.State
         {
             Book = roster, Legacy = legacy, HasKey = hotkeyRegistered, Saved = saved,
+            PauseKey=pauseKey, HasPause=pauseRegistered, StudioKey=studioShortcut, MiddleKey=middleShortcut,
+            Reduce=reducedMotion, Fullscreen=hideFullscreen,
             ArtReady = artReady, PrivacyReady = privacyReady,
             Coat = coat,
             Size = selected,
@@ -191,7 +219,7 @@ partial class DesktopCat : Form
     void ApplyCursorToy()
     {
         if (test) return;
-        if (paused || legacy || studio.Visible || roster.Active!=Partner.Cat || cursorToy == CursorToys.Default)
+        if (paused || fullscreen || legacy || studio.Visible || roster.Active!=Partner.Cat || cursorToy == CursorToys.Default)
         {
             CursorToys.Restore();
             laserOverlay.HideOverlay();
@@ -239,7 +267,7 @@ partial class DesktopCat : Form
     }
     void SyncStudio()
     {
-        tray.Text = "PawCursor · " + new Words(lang).Name(roster.Current) + "    Alt + P";
+        UpdateTrayHint();
         studio.SyncState(BuildStudioState(dpi));
     }
     void ToggleStudio()
@@ -247,7 +275,7 @@ partial class DesktopCat : Form
         if (test || IsDisposed) return;
         if (studio.Visible)
         {
-            studio.HidePanel();
+            if(studio.Trying)studio.EndTry();else studio.HidePanel();
             return;
         }
         Point pt = Cursor.Position;
@@ -264,7 +292,7 @@ partial class DesktopCat : Form
         try
         {
             saved = false;
-            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0);
+            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 1);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -277,8 +305,8 @@ partial class DesktopCat : Form
     {
         int volume = 35;
         lang = Locale.Detect();
-        firstRun = !test && !File.Exists(config);
-        string source = config;
+        string source = ReadPreference(config);
+        firstRun = !test && !File.Exists(source);
         if (!File.Exists(source))
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursor");
@@ -315,6 +343,16 @@ partial class DesktopCat : Form
                             laserTrail = values[7] != 0;
                         if (Path.GetFileName(source) == "settings.txt" && values.Length >= 9)
                             toyReaction = values[8] != 0;
+                        if(source==ReadPreference(config) && values.Length>=14)
+                        {
+                            if(values[9]>=0 && values[9]<=2)pauseKey=values[9];
+                            middleShortcut=values[10]!=0;
+                            reducedMotion=values[11]!=0;
+                            // Automatic fullscreen hiding is opt-in. Older preview builds
+                            // enabled it without asking, including for maximized windows.
+                            hideFullscreen=values.Length>=15 && values[12]!=0;
+                            studioShortcut=values[13]!=0;
+                        }
                     }
                     if (Path.GetFileName(source) == "settings.txt" && lines.Length >= 2)
                     {
@@ -332,7 +370,7 @@ partial class DesktopCat : Form
         }
         LoadPartners(volume);
         UseSound(roster.Active);
-        tray.Text = "PawCursor · " + new Words(lang).Name(roster.Current) + "    Alt + P";
+        UpdateTrayHint();
     }
     DesktopCat(EventWaitHandle stop, EventWaitHandle reopen, bool testing)
     {
@@ -421,13 +459,14 @@ partial class DesktopCat : Form
                 rawListening = RegisterRawInputDevices(new[] { new Device { page = 1, usage = 2, flags = 0x100, target = Handle } }, 1, (uint)Marshal.SizeOf(typeof(Device)));
                 CheckLegacy(true);
                 if (!legacy) RegisterShortcut();
+                UpdateTrayHint();
                 ApplyCaptureAffinity();
                 ApplyCursorToy();
             }
             timer.Start();
             await BeginRenderer();
             started = true;
-            if (firstRun) SaveOptions();
+            if (!test && (firstRun || !File.Exists(config))) SaveOptions();
             if (!test && (openOnLaunch || legacy || firstRun && !startOnDesktop)) ToggleStudio();
         }
         catch (Exception ex) { Fail(ex); }
@@ -469,6 +508,7 @@ partial class DesktopCat : Form
         if (disposing)
         {
             CursorToys.Restore();
+            if (pauseRegistered && IsHandleCreated)UnregisterHotKey(Handle,2);
             if (hotkeyRegistered && IsHandleCreated)
             {
                 UnregisterHotKey(Handle, 1);
@@ -492,7 +532,7 @@ partial class DesktopCat : Form
     }
     void CreateSurface()
     {
-        scale = roster.Current.Duo ? (float)companions.Unit/dpi : roster.Current.CatScale;
+        scale = DesktopRole.Duo ? (float)companions.Unit/dpi : DesktopRole.CatScale;
         int n = Math.Min(960, (int)Math.Ceiling(216 * scale * dpi));
         if (n == side)
             return;
@@ -570,7 +610,7 @@ partial class DesktopCat : Form
         rawPress=0;
         if (now < ignoreThrough) { edge=wheel=0; buttons=0; }
         priorButtons = buttons;
-        if ((edge & 4) != 0 && Down(0x12)) // Alt + Middle-Click opens Studio
+        if (middleShortcut && (edge & 4) != 0 && Down(0x12)) // Alt + Middle-Click opens Studio
         {
             ToggleStudio();
             wheel = 0;
@@ -591,6 +631,9 @@ partial class DesktopCat : Form
             input.scroll = wheel;
         }
         wheel = 0;
+        input.dragging=dragging;
+        input.precision=IsPrecise(cursor.cursor,dragging);
+        input.menu=systemMenu;
         input.busy = cursor.cursor == Cursors.WaitCursor.Handle || cursor.cursor == Cursors.AppStarting.Handle;
         int vol = Down(0xAF) ? 1 : Down(0xAE) ? -1 : Down(0xAD) ? -2 : 0;
         if (vol != 0 && (priorVol != vol || now - lastVolume > .28))
@@ -619,7 +662,8 @@ partial class DesktopCat : Form
             if (desktopRequested.WaitOne(0) && studio.Visible && !legacy)studio.HidePanel();
             if (openRequested.WaitOne(0)) { if(studio.Visible)studio.Activate();else ToggleStudio(); }
             if (clock.Elapsed.TotalSeconds>=legacyPoll) CheckLegacy(false);
-            if (legacy || paused || studio.Visible || menuOpen || shuttingDown) return;
+            if (legacy || paused || PanelOpen || menuOpen || shuttingDown) return;
+            if (SuspendForFullscreen())return;
         }
         if (drawing) return;
         drawing = true;
@@ -627,37 +671,35 @@ partial class DesktopCat : Form
         {
             var cursor = new CursorState { size = Marshal.SizeOf(typeof(CursorState)) };
             bool visible = GetCursorInfo(ref cursor) && cursor.flags == 1;
-            Partner role=roster.Current;
-            if (!test && !visible && !role.Fixed)
-            {
-                Withdraw();
-                timer.Interval=80;
-                return;
-            }
+            Partner role=DesktopRole;
+            // Windows often hides the pointer while typing. Keep animating
+            // at the previous location instead of withdrawing both windows.
+            if (visible) { lastPointer=cursor.pos; havePointer=true; }
+            else cursor.pos=havePointer?lastPointer:Cursor.Position;
             var input = Sample(cursor);
-            if (studio.Visible) return;
+            input.noPointer=!visible;
+            if(!visible && !test)
+            {
+                input.press=input.raw=input.scroll=input.volume=0;
+                input.dragging=input.grab=input.busy=input.precision=false;
+            }
+            if (PanelOpen) return;
             if (role.Kind!=Partner.Cat)
             {
                 RenderCompanions(input,visible);
                 count++;
                 return;
             }
-            var mon = MonitorFromPoint(input.pointer, 2);
-            input.reset |= !ready || mon != monitor;
-            if (input.reset || count % 100 == 0)
-            {
-                monitor = mon;
-                area = SystemInformation.VirtualScreen;
-                uint dx, dy;
-                dpi = !test && GetDpiForMonitor(mon, 0, out dx, out dy) == 0 ? dx / 96f : 1;
-                CreateSurface();
-            }
-            ready = true;
+            input.reset |= RefreshWorkArea(role,input.pointer);
+            area=pocketArea;
+            if(input.reset)CreateSurface();
             Pose pose = await Render(input);
             if (IsDisposed || paused || !ready)
                 return;
-            effects.Step(pose.state, input.time, Cat.UsesChirp(coat), pose.hit, pose.voice, pose.motionCue);
-            bool laserActive = !test && !paused && cursorToy == CursorToys.Laser && laserTrail;
+            if(test || (guide.Audible && !studio.Visible))
+                effects.Step(pose.state, input.time, Cat.UsesChirp(test?coat:role.Id), pose.hit, pose.voice, pose.motionCue);
+            else effects.Stop();
+            bool laserActive = !test && !studio.Visible && !input.noPointer && !reducedMotion && cursorToy == CursorToys.Laser && laserTrail;
             if (!test)
                 laserOverlay.Step(input.pointer, input.time, dpi, laserActive, hideFromCapture);
             bool calm = (pose.state == "idle" || pose.state == "sit") && input.press == 0 && input.scroll == 0 && !input.grab;
@@ -669,7 +711,7 @@ partial class DesktopCat : Form
             }
             var size = new Size(side, side);
             var src = Point.Empty;
-            var blend = new Blend { opacity = (byte)(test ? 0 : 255), alpha = 1 };
+            var blend = new Blend { opacity = test?(byte)0:guide.Alpha, alpha = 1 };
             if (!UpdateLayeredWindow(Handle, IntPtr.Zero, ref pose.origin, ref size, dc, ref src, 0, ref blend, 2))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             if (!Visible)
@@ -761,9 +803,9 @@ partial class DesktopCat : Form
             catch (EntryPointNotFoundException) { SetProcessDPIAware(); }
             bool created;
             bool exiting=Array.IndexOf(args,"--exit")>=0;
-            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : @"Local\PawCursor.Fusion.Exit", out created))
-            using (var open = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : @"Local\PawCursor.Fusion.Open"))
-            using (var desktop = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : @"Local\PawCursor.Fusion.Desktop"))
+            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Exit", out created))
+            using (var open = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Open"))
+            using (var desktop = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Desktop"))
             {
                 if (exiting || !created)
                 {

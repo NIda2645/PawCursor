@@ -7,6 +7,39 @@ internal sealed class Words
     public Words(int langId){lang=langId;}
     string T(string text){return text.Split('|')[lang];}
     public string[] Split(string list){return T(list).Split('/');}
+    public string Mode {get{return T("陪伴方式|陪伴方式|Mode|モード|동행 모드");}}
+    public string Smart {get{return T("智能陪伴|智慧陪伴|Smart|おまかせ|스마트");}}
+    public string Play {get{return T("贴身互动|貼身互動|Playful|いっしょに遊ぶ|가까이 놀기");}}
+    public string Park {get{return T("靠边休息|靠邊休息|Rest in place|指定位置で休む|자리 고정");}}
+    public string SmartTip {get{return T("保持距离，拖选时停下来等你|保持距離，拖選時停下來等你|Keep some space and wait while you drag|距離をとり、ドラッグ中は待ちます|거리를 두고 드래그할 때 기다려요");}}
+    public string PlayTip {get{return T("跟紧鼠标，点击和滚轮会触发动作|跟緊滑鼠，點擊和滾輪會觸發動作|Stay close and react to clicks and scrolls|ポインタを追い、クリックやスクロールに反応|포인터를 따라 클릭과 스크롤에 반응해요");}}
+    public string ParkTip {get{return T("留在选定位置，偶尔眨眼、打盹|留在選定位置，偶爾眨眼、打盹|Stay in place, blink and nap|指定した場所でまばたきやお昼寝|고른 자리에서 눈을 깜빡이고 낮잠을 자요");}}
+    public string PinLater {get{return T("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정");}}
+    public string TrySize {get{return T("试放 5 秒|試放 5 秒|Try for 5s|5 秒試す|5초 체험");}}
+    public string Fitting {get{return T("桌面试放|桌面試放|Desktop preview|デスクトップで試す|바탕 화면 미리 보기");}}
+    public string GoBack {get{return T("返回|返回|Back|戻る|돌아가기");}}
+    public string TryHint {get{return T("试放期间保持安静，不会更改已选伙伴|試放時保持安靜，不會變更已選夥伴|A silent preview that keeps your current choice|音を出さず、今の設定のまま試せます|기존 설정을 바꾸지 않고 조용히 체험해요");}}
+    public string PinHint {get{return T("把鼠标移到想停的位置，也可以直接按 F2|把滑鼠移到想停的位置，也可以直接按 F2|Move the pointer to a spot or press F2 there|移動先にポインタを合わせて F2 でも固定できます|원하는 위치로 옮기거나 그 위치에서 F2를 누르세요");}}
+    public string Focus {get{return T("专注与快捷键|專注與快捷鍵|Focus & shortcuts|集中とショートカット|집중 및 단축키");}}
+    public string Basics {get{return T("声音与通用|聲音與一般|Sound & general|サウンドと一般|소리 및 일반");}}
+    public string Reduce {get{return T("减少动作，安静陪伴|減少動作，安靜陪伴|Reduce motion and quiet desktop reactions|動きを減らして静かに過ごす|움직임과 소리 줄이기");}}
+    public string Fullscreen {get{return T("全屏时自动收起|全螢幕時自動收起|Hide automatically in full screen|フルスクリーン時は自動で隠す|전체 화면에서 자동으로 숨기기");}}
+    public string HotkeyOpen {get{return T("Alt + P  打开或收起控制台|Alt + P  開啟或收起控制台|Alt + P  Toggle Studio|Alt + P  パネルを開閉|Alt + P  설정 창 열기 및 닫기");}}
+    public string Middle {get{return T("Alt + 鼠标中键  打开或收起控制台|Alt + 滑鼠中鍵  開啟或收起控制台|Alt + middle click  Toggle Studio|Alt + 中クリック  パネルを開閉|Alt + 가운데 클릭  설정 창 열기 및 닫기");}}
+    public string PauseKey {get{return T("暂停或继续陪伴|暫停或繼續陪伴|Pause or resume|一時停止・再開|일시 정지 또는 계속");}}
+    public string Off {get{return T("关闭|關閉|Off|オフ|끄기");}}
+    public string AutoApply {get{return T("修改立即生效|變更立即生效|Changes apply immediately|変更はすぐに反映されます|변경 즉시 적용");}}
+    public string TrySound {get{return T("试听|試聽|Test sound|試聴|소리 듣기");}}
+    public string MutedAll {get{return T("已全部静音|已全部靜音|All muted|全体を消音|모두 음소거");}}
+    public string SilentGroup {get{return T("本组静音|本組靜音|Group muted|この組は消音|그룹 음소거");}}
+    public string WaitGroup {get{return T("选一个音量就能试听这一组伙伴|選擇音量就能試聽這組夥伴|Choose a volume to hear this group|音量を選ぶと、このグループの音を確認できます|이 그룹의 소리를 들으려면 볼륨을 선택하세요");}}
+    public string WaitAll {get{return T("先取消全部静音，保留每组原来的音量|先取消全部靜音，保留各組原本音量|Unmute all to restore saved levels|全体の消音を解除すると元の音量に戻ります|전체 음소거를 해제하면 저장한 볼륨으로 돌아와요");}}
+    public string WaitPause {get{return T("点右上角「继续」恢复桌面和声音|按右上角「繼續」恢復桌面和聲音|Resume at the top right to restore sound|右上の「再開」でサウンドを戻せます|오른쪽 위의 계속을 눌러 소리를 복원하세요");}}
+    public string TrayTip {get{return T("右键托盘图标也能随时暂停或继续|右鍵點選托盤圖示也能隨時暫停或繼續|Right-click the tray icon to pause or resume|トレイの右クリックで一時停止・再開できます|트레이 아이콘을 우클릭해 일시 정지하거나 계속하세요");}}
+    public string FitPaused {get{return T("继续陪伴后即可试放|繼續陪伴後即可試放|Resume before trying on desktop|再開後に試せます|바탕 화면 체험 전에 다시 시작하세요");}}
+    public string ClosePanel {get{return T("收起控制台|收起控制台|Close Studio|パネルを閉じる|설정 창 닫기");}}
+    public string[] Modes { get {return new[]{Smart,Scenes[1],Scenes[2],Scenes[3],Scenes[4],Scenes[5],Play};} }
+    public string[] PauseKeys {get{return new[]{Off,"Alt + Shift + P","Ctrl + Alt + P"};}}
     public string Partners {get{return T("伙伴|夥伴|Partners|仲間|친구");}}
     public string Actions {get{return T("动作|動作|Actions|アクション|동작");}}
     public string Settings {get{return T("设置|設定|Settings|設定|설정");}}

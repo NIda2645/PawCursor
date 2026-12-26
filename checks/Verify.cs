@@ -37,6 +37,9 @@ namespace Pocket
                     using(var window=new StudioWindow())window.TestSounds();
                     using(var window=new StudioWindow())window.SafeArea();
                 }
+                if(args.Length==0 || args[0]=="comfort")
+                    using(var studio=new StudioWindow())studio.Comfort();
+                if(args.Length==0 || args[0]=="steady")SteadyChecks.Run();
                 if(args.Length==0 || args[0]=="pair") DuetTrials.Run();
                 Console.WriteLine("PASS");
                 return 0;

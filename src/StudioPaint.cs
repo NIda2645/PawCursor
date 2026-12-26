@@ -109,9 +109,9 @@ sealed partial class StudioWindow
         }
     }
 
-    void AddZone(RectangleF r, string tag, int index)
+    void AddZone(RectangleF r, string tag, int index, string label="",bool selected=false)
     {
-        if(recording)zones.Add(new HitZone { Rect = r, Tag = tag, Index = index });
+        if(recording)zones.Add(new HitZone { Rect = r, Tag = tag, Index = index, Label=label, On=selected });
     }
 
     bool IsHover(string tag, int index)
@@ -139,7 +139,7 @@ sealed partial class StudioWindow
         if(on || hover || !flat)
             FillRound(g,r,9,on || hover?peach:soft,on?accent:hover?accent:line,on?1.55f:1);
         Write(g,label,r,size,on||hover?accentInk:ink,on||hover);
-        AddZone(r,tag,id);
+        AddZone(r,tag,id,label,on);
     }
     void Bar(Graphics g,RectangleF r,string[] labels,int active,string tag,float fs)
     {
@@ -156,7 +156,7 @@ sealed partial class StudioWindow
             }
             else if(IsHover(tag,i)) FillRound(g,chip,9,peach,Color.Transparent,0);
             Write(g,labels[i],chip,fs,i==active?accentInk:ink,true);
-            AddZone(chip,tag,i);
+            AddZone(chip,tag,i,labels[i],i==active);
         }
     }
     void Header(Graphics g)
@@ -165,9 +165,12 @@ sealed partial class StudioWindow
         FillRound(g,R(24,15,32,32),10,accent,Color.Transparent,0);
         DrawPawIcon(g,40,32,Color.White,1.42f);
         Write(g,"PawCursor Studio",R(64,0,176,62),18,ink,true,true);
-        var key=R(241,19,57,24);
-        FillRound(g,key,6,panel,line,1);
-        Write(g,"Alt + P",key,11.5f,muted,true);
+        if(current.HasKey && current.StudioKey)
+        {
+            var key=R(241,19,57,24);
+            FillRound(g,key,6,panel,line,1);
+            Write(g,"Alt + P",key,11.5f,muted,true);
+        }
         if(current.Legacy)
             Btn(g,R(332,14,275,34),words.OldLive,"legacy",0,true,12);
         else
@@ -184,7 +187,7 @@ sealed partial class StudioWindow
         {
             g.DrawLine(pen,939,25,951,37);g.DrawLine(pen,939,37,951,25);
         }
-        AddZone(close,"hide",0);
+        AddZone(close,"hide",0,words.ClosePanel);
     }
     float KittenZoom {get{return Selection.Size==0?1.16f:Selection.Size==1?1.38f:1.56f;}}
     void PaintActors(Graphics g)
@@ -228,11 +231,11 @@ sealed partial class StudioWindow
                 if(full)AddZone(Stage,"stage",0);
                 Dot(g,45,105,3,accentInk);
                 Write(g,currentActionLabel!=""?currentActionLabel:words.Preview,R(54,91,162,26),12,accentInk,true,true);
-                var sound=R(266,91,106,27);
+                var sound=R(231,91,141,28);
                 int level=VolLevels[Book.Levels[family]];
                 bool off=Book.Muted || current.Paused || level==0;
                 FillRound(g,sound,13,IsHover("audio",0)?soft:Color.FromArgb(dark?32:170,Color.White),Color.Transparent,0);
-                float sx=281;
+                float sx=245;
                 using(var pen=new Pen(off?muted:green,1.8f){StartCap=LineCap.Round,EndCap=LineCap.Round})
                 {
                     for(int i=0;i<5;i++)
@@ -242,8 +245,9 @@ sealed partial class StudioWindow
                     }
                     if(off)g.DrawLine(pen,sx,111,sx+14,98);
                 }
-                Write(g,off?Loc.Mute:level+"%",R(301,91,62,27),12,off?muted:ink,true);
-                if(full)AddZone(sound,"audio",0);
+                string soundText=current.Paused?words.Paused:Book.Muted?words.MutedAll:level==0?words.SilentGroup:level+"%";
+                Write(g,soundText,R(265,91,102,28),12,off?muted:ink,true);
+                if(full)AddZone(sound,"audio",0,words.Audio+" "+soundText);
                 if(!full) {g.Restore(before);return;}
                 Write(g,words.Name(Selection),R(39,370,332,36),21,ink,true);
                 if(family==1 && Selection.Id==0)
@@ -256,7 +260,7 @@ sealed partial class StudioWindow
                         bool on=activeExpression==idx;
                         if(IsHover("move",idx)||on)FillRound(g,expr,15,soft,Color.Transparent,0);
                         Write(g,text[i],expr,12,on?ink:muted,on);
-                        AddZone(expr,"move",idx);
+                        AddZone(expr,"move",idx,text[i],on);
                     }
                 }
                 else
@@ -281,19 +285,20 @@ sealed partial class StudioWindow
             if(i>0)using(var p=new Pen(line))g.DrawLine(p,box.X-2,484,box.X-2,521);
             Write(g,family==0?words.Quick+(i+1):words.Keys[i],R(box.X,476,box.Width,20),11.5f,muted);
             Write(g,family==0?Loc.QuickChips[i]:words.Moves[id],R(box.X,496,box.Width,30),14,hover?accentInk:ink,true);
-            AddZone(box,tag,id);
+            AddZone(box,tag,id,family==0?Loc.QuickChips[i]:words.Moves[id]);
         }
         bool pending=!Book.Current.Equals(Selection);
         var apply=R(24,548,LeftW,50);
-        FillRound(g,apply,14,IsHover("apply",0)?C(0xc5490d):C(0xdf5813),Color.Transparent,0);
+        FillRound(g,apply,14,IsHover("apply",0)?C(0xa43d0c):C(0xba470e),Color.Transparent,0);
         Write(g,pending?words.Select:words.Close,apply,15,Color.White,true);
         using(var p=new Pen(Color.White,1.8f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round})
         {
             g.DrawLine(p,346,573,362,573);g.DrawLine(p,356,567,362,573);g.DrawLine(p,356,579,362,573);
         }
-        AddZone(apply,"apply",0);
+        AddZone(apply,"apply",0,pending?words.Select:words.Close);
         string note=!current.Saved?words.SaveError:!current.ArtReady?words.Missing:current.Legacy?words.OldHint:
-            !current.HasKey?words.LostKey:current.Paused?words.Paused:pending?words.Pending:words.Applied;
+            current.StudioKey&&!current.HasKey?words.LostKey:current.Paused?words.Paused:pending?words.Pending:
+            current.HasPause?words.PauseKey+"    "+words.PauseKeys[current.PauseKey]:words.Applied;
         Write(g,note,R(24,604,LeftW,31),12,!current.Saved || !current.ArtReady?warning:muted);
     }
     public void RenderTo(Graphics g,bool darkMode,bool recordZones)
@@ -312,5 +317,6 @@ sealed partial class StudioWindow
             case 2: Actions(g);break;
             case 3: Options(g);break;
         }
+        if(recording)PaintFocus(g);
     }
 }

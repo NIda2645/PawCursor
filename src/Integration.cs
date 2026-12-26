@@ -13,7 +13,11 @@ partial class DesktopCat
     readonly Companions companions = new Companions();
     readonly Overlay overlay = new Overlay();
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
-    readonly string[] predecessors={ @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
+    readonly string[] predecessors={
+#if PAWCURSOR_PREVIEW
+        @"Local\PawCursor.Fusion.Exit",
+#endif
+        @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
     EventWaitHandle openRequested, desktopRequested;
     string PartnerFile { get {return Path.Combine(Path.GetDirectoryName(config),"partners.txt");} }
     bool shuttingDown, rawListening, openOnLaunch, startOnDesktop, menuOpen, legacy;
@@ -56,7 +60,7 @@ partial class DesktopCat
         {
             try
             {
-                var file=new FileInfo(PartnerFile);
+                var file=new FileInfo(ReadPreference(PartnerFile));
                 loaded=file.Exists && file.Length<=1024 && roster.Parse(File.ReadAllText(file.FullName));
             }catch(IOException){}catch(UnauthorizedAccessException){}
         }
@@ -104,11 +108,6 @@ partial class DesktopCat
             return false;
         }
     }
-    void RegisterShortcut()
-    {
-        if(test || hotkeyRegistered || legacy) return;
-        hotkeyRegistered=RegisterHotKey(Handle,1,0x4001,0x50);
-    }
     bool HasPredecessor(bool handover)
     {
         bool any=false;
@@ -129,19 +128,16 @@ partial class DesktopCat
         bool previousApp=HasPredecessor(false);
         if(legacy==previousApp)
         {
-            if(!legacy && !hotkeyRegistered && !initial)
+            if(!legacy && !initial && ((studioShortcut && !hotkeyRegistered) || (pauseKey!=0 && !pauseRegistered)))
             {
+                bool oldKey=hotkeyRegistered,oldPause=pauseRegistered;
                 RegisterShortcut();
-                if(hotkeyRegistered) SyncStudio();
+                if(hotkeyRegistered!=oldKey || pauseRegistered!=oldPause) SyncStudio();
             }
             return;
         }
         legacy=previousApp;
-        if(legacy && hotkeyRegistered)
-        {
-            UnregisterHotKey(Handle,1);
-            hotkeyRegistered=false;
-        }
+        if(legacy)ClearShortcuts();
         if(!legacy)RegisterShortcut();
         if(!initial) {Rearm(); SyncStudio();}
         else if(legacy)timer.Interval=110;
@@ -177,9 +173,10 @@ partial class DesktopCat
     {
         if(test || shuttingDown || IsDisposed)return;
         Withdraw();
+        checkScreenAt=0;
         ApplyCursorToy();
         UseSound(studio.Visible?studio.Selection.Kind:roster.Active);
-        timer.Interval=studio.Visible || paused || legacy ? 95 : 10;
+        timer.Interval=PanelOpen || paused || legacy ? 95 : 10;
     }
     void UseSound(int kind)
     {
@@ -236,6 +233,8 @@ partial class DesktopCat
         trayMenu.Closed+=delegate {menuOpen=false;if(!shuttingDown)FlushInput();};
         studio.VisibleChanged+=delegate { if(started)Rearm(); };
         studio.Chosen+=SelectRole;
+        studio.ComfortChanged+=SetComfort;
+        studio.TryChanged+=Rearm;
         studio.PreviousRequested+=ReturnToPrevious;
         studio.HandoverRequested+=SwitchFromLegacy;
         studio.MuteRequested+=ToggleMute;
@@ -259,47 +258,37 @@ partial class DesktopCat
         };
         companions.Sound+=delegate(Cue cue)
         {
-            if(!studio.Visible && !paused && !legacy)effects.Doll(cue,clock.Elapsed.TotalSeconds);
+            if(!studio.Visible && !paused && !legacy && guide.Audible)effects.Doll(cue,clock.Elapsed.TotalSeconds);
         };
     }
 
     void RenderCompanions(Input input, bool visible)
     {
-        Partner role=roster.Current;
-        Point anchorPoint=role.Fixed?role.Pin:input.pointer;
-        Vec pointer=new Vec(input.pointer.X,input.pointer.Y);
-        IntPtr mon=MonitorFromPoint(anchorPoint,2);
-        if(!ready || monitor!=mon || count%80==0)
-        {
-            Rectangle work=Screen.FromPoint(anchorPoint).WorkingArea;
-            uint dx,dy;
-            float scaleNow=GetDpiForMonitor(mon,0,out dx,out dy)==0?dx/96f:1;
-            if(!ready || work!=pocketArea || scaleNow!=dpi || mon!=monitor)
-            {
-                monitor=mon;
-                dpi=scaleNow;
-                pocketArea=work;
-                companions.Start(role,work,dpi,pointer,false);
-                if(role.Duo)CreateSurface();
-                ready=true;
-            }
-        }
-        if ((input.raw!=0 || input.scroll!=0) && visible && Screen.FromPoint(input.pointer).WorkingArea.Contains(input.pointer))
-            companions.React(input.raw,input.scroll,pointer);
-        companions.Step(input.dt,pointer,visible);
+        Partner role=DesktopRole;
+        bool reset=RefreshWorkArea(role,input.pointer);
+        var sample=new FrameInput{
+            x=input.pointer.X,y=input.pointer.Y,time=input.time,dt=input.dt,reset=reset,
+            press=studio.Visible?0:input.raw,scroll=studio.Visible?0:input.scroll,
+            dragging=input.dragging,precision=input.precision,menu=input.menu,
+            noPointer=!visible,reduced=reducedMotion,caret=caret
+        };
+        guide.Cast(companions,role,pocketArea,dpi,sample);
+        if(reset && role.Duo)CreateSurface();
+        if(!guide.Audible || studio.Visible)effects.Stop();
+        byte alpha=test?(byte)0:guide.Alpha;
         if(role.Duo)
         {
             Vec foot=companions.Duet.CatFoot;
             Point pos=PaintCat(foot.X,foot.Y,(float)companions.Unit,6,companions.Duet.Cat.pose,companions.Actors.Time);
             var size=new Size(side,side);
             Point origin=Point.Empty;
-            var blend=new Blend{opacity=(byte)(test?0:255),alpha=1};
+            var blend=new Blend{opacity=alpha,alpha=1};
             if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref pos,ref size,dc,ref origin,0,ref blend,2))
                 throw new Win32Exception(Marshal.GetLastWin32Error());
             if(!Visible)Show();
         }
         else if(Visible)Hide();
-        overlay.PlaceScene(companions.Actors,test?(byte)0:visible?companions.OpacityAt(pointer,input.dt):(byte)255);
+        overlay.PlaceScene(companions.Actors,alpha);
         if(input.time>raise)
         {
             if(role.Duo)SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x13);

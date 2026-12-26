@@ -8,6 +8,12 @@ internal struct FrameInput
     public int press,scroll,volume,toy;
     public bool grab,busy,reset,fastRest,toyReaction;
     public string demo;
+
+    // Desktop-only hints. The Studio continues to exercise the full gestures.
+    public bool dragging, precision, noPointer, reduced, menu;
+    public System.Drawing.RectangleF caret;
+    public bool guided, anchored, allowPet;
+    public double gazeX, gazeY, pointerSpeed;
 }
 
 internal sealed partial class Kitten
@@ -336,11 +342,13 @@ internal sealed partial class Kitten
     }
 
 
-    void Aim(ref Posture p,double dt,double weight)
+    void Aim(ref Posture p,double dt,double weight,FrameInput f)
     {
-        V aim=path.cursor+path.velocity*.12-path.center;
+        V focus=f.guided ? Plane(new V(f.gazeX,0,f.gazeY),f.unit) : path.cursor;
+        double interest=f.guided ? Ease.Ramp(path.speed,130,10) : 0;
+        V ray=V.Mix(path.cursor,focus,interest)-path.center;
+        V aim=ray+path.velocity*.12;
         double yaw=Ease.Delta(Math.Atan2(aim.x,aim.z)-path.yaw);
-        V ray=path.cursor-path.center;
         double watch=(action=="sit"||action=="idle")&&!path.pivoting?
             Ease.Ramp(Pursuit.Visible(ray),88,52)*Ease.Ramp(path.speed,85,12):0;
         // When a pointer crosses the face, its projection on the floor can
@@ -387,8 +395,8 @@ internal sealed partial class Kitten
         double unit=f.unit>0?f.unit:1;
         double curCatX=path.center.x*unit;
         double curCatY=path.center.z*unit*Axes.Below;
-        double hoverX=(pixels.x-curCatX)/unit;
-        double hoverY=(pixels.z-(curCatY-24*unit))/unit;
+        double hoverX=((f.guided?f.gazeX:pixels.x)-curCatX)/unit;
+        double hoverY=((f.guided?f.gazeY:pixels.z)-(curCatY-24*unit))/unit;
         double hoverDist=Math.Sqrt(hoverX*hoverX+hoverY*hoverY);
         // Track the moving head and shoulders, excluding the strip under
         // the feet crossed by the cursor in ordinary horizontal travel.
@@ -398,7 +406,8 @@ internal sealed partial class Kitten
         double headGap=dx*dx/(26*26)+dy*dy/(25*25);
         double backGap=hoverX*hoverX/(35*35)+(hoverY+7)*(hoverY+7)/(19*19);
         double touch=Math.Min(headGap,backGap);
-        bool inPetZone=touch<=1, inPetExit=touch<=1.92;
+        bool contact=!f.guided || f.allowPet;
+        bool inPetZone=contact && touch<=1, inPetExit=contact && touch<=1.92;
         double visibleGap=Pursuit.Visible(point-path.center);
         double restMove=Pursuit.Visible(point-restAnchor);
 
@@ -411,7 +420,7 @@ internal sealed partial class Kitten
         bool atRest=action=="idle"||action=="sit"||restingSleep||action=="pet";
         bool inDeadzone=!f.fastRest&&!eventNow&&!idleQuirkPlaying&&atRest&&(
             (inPetZone&&path.screenSpeed<560)||
-            (hoverY<26&&hoverY>-49&&Math.Abs(hoverX)<40&&path.screenSpeed<420)||
+            (contact&&hoverY<26&&hoverY>-49&&Math.Abs(hoverX)<40&&path.screenSpeed<420)||
             (visibleGap<path.RestRadius+16&&restMove<15&&path.screenSpeed<180));
         bool sitWatch=!f.fastRest&&(action=="sit"||action=="loading")&&!eventNow&&!idleQuirkPlaying&&visibleGap<96;
         bool moved=f.fastRest?restMove>2.5:(restingSleep?(!inPetZone&&restMove>34):(!sitWatch&&!inDeadzone&&restMove>2.5));
@@ -460,11 +469,13 @@ internal sealed partial class Kitten
         // melts it into a blissful purr; deadzone keeps the kitten still while your cursor approaches!
         bool canPet=!f.fastRest&&(atRest||idleQuirkPlaying)&&!eventNow&&paw==0&&
             calling<0&&shakes.Count<2&&(manual==""||idleQuirkPlaying);
-        bool stroking=canPet&&(action=="pet"?inPetExit:inPetZone)&&path.screenSpeed>=12&&path.screenSpeed<=(action=="pet"?560:480);
+        double strokeSpeed=f.guided?f.pointerSpeed:path.screenSpeed;
+        bool stroking=canPet&&(action=="pet"?inPetExit:inPetZone)&&strokeSpeed>=12&&strokeSpeed<=(action=="pet"?560:480);
         if(stroking)
         {
             petCharge=Math.Min(1.5,petCharge+dt*3.4);
-            double sideLocal=(point-path.center).Dot(Pursuit.Right(path.yaw))/22.0;
+            V contactPoint=f.guided?Plane(new V(f.gazeX,0,f.gazeY),unit):point;
+            double sideLocal=(contactPoint-path.center).Dot(Pursuit.Right(path.yaw))/22.0;
             petLean=Ease.Mix(petLean,Ease.Bound(sideLocal,-1,1),Ease.Follow(8,dt));
         }
         else
@@ -489,7 +500,7 @@ internal sealed partial class Kitten
         }
         bool petting=action=="pet";
         // Rare authentic startled mini-hop when cursor darts straight onto a resting kitten at extreme speed
-        if(!f.fastRest&&!playing&&!pouncing&&!petting&&!startling&&startleCooldown<=0&&!eventNow&&
+        if(!f.guided&&!f.fastRest&&!playing&&!pouncing&&!petting&&!startling&&startleCooldown<=0&&!eventNow&&
             (action=="idle"||action=="sit"||action=="lieDown"||(action=="walk"&&age<.20))&&
             hoverDist<32&&path.screenSpeed>1850&&manual==""&&shakes.Count<2)
         {
@@ -506,7 +517,7 @@ internal sealed partial class Kitten
             startling=false;
         }
         if(playing||pouncing||petting||stroking||startling||f.scroll!=0||f.grab||manual!="")shakes.Clear(pixels,f.time,.16);
-        int shake=shakes.Push(pixels,f.time);
+        int shake=f.guided?0:shakes.Push(pixels,f.time);
         if(shake>0&&!playing&&!pouncing&&!petting&&!startling)
         {
             Change(shake==2?"spinFall":"purr360",.14);
@@ -680,7 +691,7 @@ internal sealed partial class Kitten
         else if(pouncing)energy=Math.Max(.25,energy-dt*.22);
         else if(action=="sleep"||action=="lieDown"||action=="sit"||petting)energy=Math.Min(1,energy+dt*.085);
         else energy=Math.Min(1,energy+dt*.02);
-        if(rest>.5&&!standing&&path.Settled(watching)&&!inPetZone&&!sitWatch)
+        if(!f.anchored&&rest>.5&&!standing&&path.Settled(watching)&&!inPetZone&&!sitWatch)
         {
             standing=true;
             double goal=path.RestDirection(0,f.width/f.unit,0,f.height/f.unit/Axes.Below);
@@ -695,7 +706,7 @@ internal sealed partial class Kitten
         // Tier 3 (Run-up + optional Pounce): When the cursor is very far away, first sprint
         // to close into striking range, then probabilistically (energy-influenced ~35-65%)
         // pause-crouch and pounce right onto the cursor.
-        if(!f.fastRest&&!playing&&!pouncing&&!petting&&!startling&&!willHold&&action!="roll"&&action!="sleep"&&action!="wake"&&
+        if(!f.guided&&!f.fastRest&&!playing&&!pouncing&&!petting&&!startling&&!willHold&&action!="roll"&&action!="sleep"&&action!="wake"&&
             manual==""&&shakes.Count<2)
         {
             bool preyToy=activeToy==CursorToys.Laser||activeToy==CursorToys.Mouse;
@@ -745,7 +756,7 @@ internal sealed partial class Kitten
         if(action=="purr360")pursuer=centerOfPlay;
         else if(brake)pursuer=Plane(shakes.Middle,f.unit);
         releaseTime=Math.Max(0,releaseTime-dt);
-        bool holdStill=action=="spinFall"||pouncing||petting||startling||rising||waking||
+        bool holdStill=f.anchored||action=="spinFall"||pouncing||petting||startling||rising||waking||
             (!path.pivoting&&watching&&!eventNow&&paw==0&&calling<0);
         path.Follow(pursuer,brake?new V():path.velocity,dt,holdStill,brake,releaseTime>0);
         if(playing||pouncing||petting||startling||rising||action=="roll"||manual!=""&&manual!="stretch")return;
@@ -756,7 +767,7 @@ internal sealed partial class Kitten
         double sleepAt=quickRest?3.71:12.5;
         // Spontaneous pre-sleep feline quirks (wash, knead, gentle curiosity tap, or rare easter eggs)
         // Only occasionally (global 20-30s cooldown, at most once per rest), keeping desktop life fresh!
-        if(!quickRest&&action=="sit"&&!idleQuirkTried&&!path.pivoting&&idleQuirkCooldown<=0&&
+        if(!f.reduced&&!quickRest&&action=="sit"&&!idleQuirkTried&&!path.pivoting&&idleQuirkCooldown<=0&&
             paw==0&&calling<0&&busyAge<=0&&!willHold)
         {
             if(idleQuirkAt<=0)idleQuirkAt=4.2+rng.NextDouble()*2.6;
@@ -1106,7 +1117,7 @@ internal sealed partial class Kitten
 
         double aimWeight=clipped||action=="loading"?0:action=="sit"?.85:1;
         if(paw!=0)aimWeight=Math.Max(aimWeight,1);
-        Aim(ref p,dt,aimWeight);
+        Aim(ref p,dt,aimWeight,f);
 
         if(paw!=0)
             Strike(ref p,point,Ease.Ramp(path.speed,25,160));

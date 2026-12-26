@@ -40,7 +40,14 @@ internal static class Catalog
                 List(json, "catMove", [..l.StudioActions,l.QuickChips[2]]);
                 List(json, "figMove", [..w.Moves, w.Normal]);
                 List(json, "toy", l.Cursors);
-                List(json, "places", w.Scenes);
+                List(json, "places", w.Modes);
+                json.WriteString("mode",w.Mode); json.WriteString("park",w.Park);
+                json.WriteString("smartTip",w.SmartTip); json.WriteString("playTip",w.PlayTip);
+                json.WriteString("parkTip",w.ParkTip); json.WriteString("reduce",w.Reduce);
+                json.WriteString("testSound",w.TrySound); json.WriteString("mutedAll",w.MutedAll);
+                json.WriteString("silentGroup",w.SilentGroup); json.WriteString("pauseKey",w.PauseKey);
+                json.WriteString("instant",w.AutoApply); json.WriteString("fullscreen",w.Fullscreen);
+                json.WriteString("trySize",w.TrySize); json.WriteString("backToStudio",w.GoBack);
                 List(json, "sizes", l.Sizes);
                 List(json, "keys", w.Keys);
                 List(json, "tabs", [w.Partners,w.Actions,w.Pointer,w.Settings]);

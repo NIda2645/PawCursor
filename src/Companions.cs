@@ -13,7 +13,7 @@ internal sealed class Companions
     public event Action<Cue> Sound;
     public double Unit { get { return Actors.Unit; } }
     public bool Calm { get { return Actors.Still && (!Role.Duo || Duet.Cat.state=="sit" || Duet.Cat.state=="sleep"); } }
-    double nextRoll, opacity;
+    double nextRoll;
 
     public Companions()
     {
@@ -28,7 +28,6 @@ internal sealed class Companions
         if(!role.Valid || role.Kind==0) throw new ArgumentException("No figure selected");
         Role=role;
         nextRoll=0;
-        opacity=1;
         double u=role.DollScale*dpi;
         if(stage) u=(role.Group?1.21:1.74)*(role.Size==0?.78:role.Size==1?1:1.16);
         if(role.Duo)
@@ -37,18 +36,12 @@ internal sealed class Companions
             u=Math.Min(u,Math.Min(bounds.Width/427.0,bounds.Height/299.0));
         }
         Actors.Start(role.ArtId,u,bounds,pointer,stage);
-        if(role.Duo) Duet.Start(Actors,bounds,pointer,stage);
-        else if(!stage && role.Fixed)
+        if(role.Duo)
         {
-            Vec center = new Vec(role.Pin.X,role.Pin.Y);
-            if (role.Spot!=4)
-            {
-                double m=12*dpi;
-                center=new Vec((role.Spot&1)==0 ? bounds.Left+m : bounds.Right-m,
-                               (role.Spot&2)==0 ? bounds.Top+m : bounds.Bottom-m);
-            }
-            Actors.Pin(center);
+            Duet.Start(Actors,bounds,pointer,stage);
+            if(!stage && role.Fixed)Duet.Pin(role.Station(bounds));
         }
+        else if(!stage && role.Fixed)Actors.Pin(role.Station(bounds));
     }
     public static Cue Gesture(int press,int wheel,int count)
     {
@@ -90,10 +83,18 @@ internal sealed class Companions
     }
     public void Step(double dt,Vec pointer,bool input)
     {
+        Advance(dt,pointer,pointer,input,false,true);
+    }
+
+    // Keep eyes on the actual pointer, even when the destination is offset.
+    public void Advance(double dt, Vec pointer, Vec destination, bool input, bool guided, bool react)
+    {
+        bool anchored=Role.Fixed && !Actors.OnStage;
         Jumper lead=Actors.Actor(Actors.Count/2);
         bool airborne=lead.Airborne;
-        if(Role.Duo) Duet.Guide(dt,pointer,input);
-        Actors.Step(dt,pointer,!Role.Fixed && !Role.Duo && !Actors.OnStage);
+        if(Role.Duo) Duet.Guide(dt,destination,input && !anchored,guided);
+        else if(guided && !anchored)Actors.SetTarget(destination);
+        Actors.Step(dt,pointer,!guided && !anchored && !Role.Duo && !Actors.OnStage,react);
         if(Role.Duo) Duet.Step(dt);
         if(airborne && !lead.Airborne && Sound!=null)Sound(Cue.None);
     }
@@ -110,23 +111,5 @@ internal sealed class Companions
         }
         PenKit.Quality(g);
         Art.DrawScene(g,Actors);
-    }
-    public byte OpacityAt(Vec pointer,double dt)
-    {
-        // Fade over the pointer near edges and during crossings. The entire
-        // layered window stays click-through at every opacity.
-        double target = 1;
-        for (int i=0; i<Actors.Count; i++)
-        {
-            Jumper actor = Actors.Actor(i);
-            double x = Math.Abs(pointer.X-actor.Foot.X)/Actors.Unit;
-            if (x>62) continue;
-            Frame f = actor.Read();
-            double y = (f.Foot.Y-pointer.Y)/Actors.Unit-f.Height;
-            double outside = Math.Max(x-42*f.ScaleX,Math.Max(-y,y-Wardrobe.Height(Actors.Model(i))*f.ScaleY));
-            target = Math.Min(target,.45+.55*MathEx.Smooth(0,13,outside));
-        }
-        opacity=MathEx.Damp(opacity,target,30,dt);
-        return (byte)Math.Round(opacity*255);
     }
 }

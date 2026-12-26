@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 
 partial class DesktopCat
 {
+    readonly Pocket.DesktopGuide guide=new Pocket.DesktopGuide();
     readonly Kitten kitten = new Kitten();
     Cat model;
     int density;
@@ -30,12 +31,14 @@ partial class DesktopCat
         {
             time = input.time,
             dt = input.dt,
-            x = input.pointer.X - area.X,
-            y = input.pointer.Y - area.Y,
+            x = input.pointer.X,
+            y = input.pointer.Y,
             width = area.Width,
             height = area.Height,
             unit = unit,
-            press = input.press,
+            press = test?input.press:input.raw,
+            dragging = input.dragging, precision = input.precision, menu = input.menu,
+            noPointer = input.noPointer, reduced = reducedMotion, caret=caret,
             scroll = input.scroll,
             volume = input.volume,
             toy = input.toy,
@@ -47,9 +50,10 @@ partial class DesktopCat
             demo = input.demo
         };
 
-        kitten.Step(frame);
+        if(test)kitten.Step(frame);
+        else guide.Cat(kitten,DesktopRole,area,dpi,frame);
 
-        Point origin=PaintCat(kitten.x,kitten.y,unit,coat,kitten.pose,input.time);
+        Point origin=PaintCat(kitten.x,kitten.y,unit,test?coat:DesktopRole.Id,kitten.pose,input.time);
         float drawX=(float)(kitten.x-origin.X), drawY=(float)(kitten.y-origin.Y);
         var pose = new Pose
         {

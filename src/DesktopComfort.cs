@@ -1,0 +1,133 @@
+using System;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+partial class DesktopCat
+{
+    // User pause, automatic fullscreen suspension and the five-second desktop
+    // preview have separate lifetimes. Closing a movie must never undo Pause.
+    bool pauseRegistered, middleShortcut, reducedMotion, fullscreen, systemMenu;
+    bool studioShortcut=true, hideFullscreen;
+    Point lastPointer;
+    bool havePointer;
+    int pauseKey=1;
+    double inspectAt,checkScreenAt;
+    RectangleF caret;
+    bool PanelOpen {get{return studio.Visible && !studio.Trying;}}
+    Partner DesktopRole {get{return studio.Trying?studio.Selection:roster.Current;}}
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Edges { public int Left,Top,Right,Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct GuiState
+    {
+        public int size,flags;
+        public IntPtr active,focus,capture,menu,move,caret;
+        public Edges rect;
+    }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint id, ref GuiState state);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window,ref Point p);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window,out Edges r);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr window,System.Text.StringBuilder name,int capacity);
+
+    bool RefreshWorkArea(Partner role,Point pointer)
+    {
+        Point reference=role.Fixed?role.Pin:pointer;
+        IntPtr mon=MonitorFromPoint(reference,2);
+        if(ready && mon==monitor && count%80!=0)return false;
+        Rectangle work=test ? SystemInformation.VirtualScreen : Screen.FromPoint(reference).WorkingArea;
+        uint dx,dy;
+        float next=!test && GetDpiForMonitor(mon,0,out dx,out dy)==0 ? dx/96f : 1;
+        if(ready && monitor==mon && work==pocketArea && next==dpi)return false;
+        monitor=mon; dpi=next; pocketArea=work; ready=true;
+        return true;
+    }
+    static bool IsPrecise(IntPtr cursor,bool drag)
+    {
+        return cursor==Cursors.Cross.Handle || cursor==Cursors.SizeNS.Handle || cursor==Cursors.SizeWE.Handle ||
+            cursor==Cursors.SizeNESW.Handle || cursor==Cursors.SizeNWSE.Handle || cursor==Cursors.SizeAll.Handle ||
+            (drag && cursor==Cursors.IBeam.Handle);
+    }
+    static bool IsFullscreen()
+    {
+        IntPtr w=GetForegroundWindow();
+        Edges r;
+        if(w==IntPtr.Zero || w==GetShellWindow() || w==GetDesktopWindow() || !GetWindowRect(w,out r))return false;
+        Rectangle screen=Screen.FromHandle(w).Bounds;
+        if(r.Left>screen.Left || r.Top>screen.Top || r.Right<screen.Right || r.Bottom<screen.Bottom)return false;
+        var name=new System.Text.StringBuilder(96);
+        GetClassName(w,name,name.Capacity);
+        string cls=name.ToString();
+        return cls!="Progman" && cls!="WorkerW" && cls!="Shell_TrayWnd" && cls!="Shell_SecondaryTrayWnd";
+    }
+    bool SuspendForFullscreen()
+    {
+        double now=clock.Elapsed.TotalSeconds;
+        if(now>=checkScreenAt || studio.Visible)
+        {
+            checkScreenAt=now+.24;
+            bool was=fullscreen;
+            fullscreen=hideFullscreen && !studio.Visible && IsFullscreen();
+            if(was!=fullscreen)
+            {
+                Rearm();
+                if(fullscreen)timer.Interval=120;
+            }
+        }
+        if(fullscreen)return true;
+        // Get native menu flags and the insertion rectangle only. No hooks,
+        // selection, text, window title or screen capture is needed.
+        if(now>=inspectAt)
+        {
+            inspectAt=now+.07;
+            var state=new GuiState{size=Marshal.SizeOf(typeof(GuiState))};
+            bool ok=GetGUIThreadInfo(0,ref state);
+            systemMenu=ok && (state.flags&0x1e)!=0;
+            caret=RectangleF.Empty;
+            if(ok && state.caret!=IntPtr.Zero && state.rect.Bottom>state.rect.Top)
+            {
+                var pt=new Point(state.rect.Left,state.rect.Top);
+                if(ClientToScreen(state.caret,ref pt))
+                    caret=new RectangleF(pt.X,pt.Y,Math.Max(1,state.rect.Right-state.rect.Left),state.rect.Bottom-state.rect.Top);
+            }
+        }
+        return false;
+    }
+    void ClearShortcuts()
+    {
+        if(hotkeyRegistered)UnregisterHotKey(Handle,1);
+        if(pauseRegistered)UnregisterHotKey(Handle,2);
+        hotkeyRegistered=pauseRegistered=false;
+    }
+    void RegisterShortcut()
+    {
+        if(test || legacy)return;
+        if(studioShortcut && !hotkeyRegistered)hotkeyRegistered=RegisterHotKey(Handle,1,0x4001,0x50);
+        if(pauseKey!=0 && !pauseRegistered)
+            pauseRegistered=RegisterHotKey(Handle,2,pauseKey==1?0x4005u:0x4003u,0x50);
+    }
+    void UpdateTrayHint()
+    {
+        var w=new Words(lang);
+        string message=ProductLabel+" · "+(paused?w.Paused:w.Name(roster.Current));
+        if(pauseRegistered)message+="   "+w.PauseKeys[pauseKey];
+        else if(hotkeyRegistered)message+="   Alt + P";
+        tray.Text=message.Length>63?message.Substring(0,63):message;
+    }
+    void SetComfort(string option,int id)
+    {
+        bool keys=option=="pauseKey" || option=="studioKey";
+        if(keys)ClearShortcuts();
+        if(option=="pauseKey")pauseKey=id;
+        if(option=="studioKey")studioShortcut=!studioShortcut;
+        if(option=="middleKey")middleShortcut=!middleShortcut;
+        if(option=="reduce")reducedMotion=!reducedMotion;
+        if(option=="fullscreen"){hideFullscreen=!hideFullscreen;checkScreenAt=0;}
+        if(keys)RegisterShortcut();
+        SaveOptions(); SyncStudio();
+    }
+}

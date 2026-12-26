@@ -169,6 +169,20 @@ internal sealed class Together
         scene.SetTarget(wanted*unit);
         lastInput = pointer;
     }
+    // Place both sets of feet once. Resist the urge to recenter a seated cat
+    // on every update. The normal duet solver can then idle and nap in place.
+    public void Pin(Vec center)
+    {
+        lane=center.X/unit < (left+right)*.5 ? 1 : -1;
+        double cx=Ease.Bound(center.X/unit-lane*Gap*.5,left+(lane<0?202:82),right-(lane>0?202:82));
+        double cy=Ease.Bound(center.Y/unit+44,top+138,bottom-23);
+        Cat.StartTogether(cx,cy,lane);
+        restPoint=wanted=new Vec(cx+lane*Gap,cy-7);
+        resting=true;
+        scene.Actor(0).Reset(wanted*unit);
+        scene.SetTarget(wanted*unit);
+    }
+
     public void React(Cue reaction)
     {
         cue = reaction;
@@ -188,7 +202,7 @@ internal sealed class Together
         restPoint = new Vec((left+right)*.5+lane*57,top+(bottom-top)*.78-7);
         resting = true;
     }
-    public void Guide(double dt,Vec pointer,bool input)
+    public void Guide(double dt,Vec pointer,bool input,bool centered=false)
     {
         elapsed+=dt; cueTime+=dt;
         Jumper a=scene.Actor(0);
@@ -204,7 +218,7 @@ internal sealed class Together
                 // cursor may have stopped while the hop was in the air.
                 if(!stage && input)
                 {
-                    wanted=new Vec(pointer.X/unit-lane*61,pointer.Y/unit+37);
+                    wanted=new Vec(pointer.X/unit+lane*(centered?Gap*.5:-61),pointer.Y/unit+37);
                     lastInput=pointer;
                 }
             }
@@ -228,7 +242,7 @@ internal sealed class Together
             lastInput=pointer;
             double destX = pointer.X/unit, destY=pointer.Y/unit;
             // Keep the pointer free, avoiding a side change for a small hover.
-            if(!stage) destX-=lane*61;
+            if(!stage) destX+=lane*(centered?Gap*.5:-61);
             wanted = new Vec(destX,stage ? top+(bottom-top)*.77 : destY+37);
         }
         if(resting)wanted=restPoint;

@@ -89,6 +89,7 @@ namespace Pocket
         }
         public double Unit = 1;
         public double MaxRise = 62;
+        internal double TravelLimit;
         internal bool Vault; // one reserved flight over the kitten, never a group cue
         // Position of the highest safe *resting* foot in device coordinates.
         internal double Ceiling = Double.NegativeInfinity;
@@ -392,7 +393,9 @@ namespace Pocket
                 if (Phase == Stage.Gather)
                 {
                     double speed = MathEx.Lerp(740,2360,MathEx.Smooth(4,380,delta.Length/Unit));
-                    travel = duration*speed*Unit;
+                    double pace=speed*Unit;
+                    if(TravelLimit>0 && !Vault)pace=Math.Min(pace,TravelLimit);
+                    travel = duration*pace;
                     destination = localFoot + delta.Limit(travel);
                     Phase = Stage.Air;
                     if (Classic && jumpCue == Cue.Cheer && Playing == Cue.Cheer && queued == Cue.None)
