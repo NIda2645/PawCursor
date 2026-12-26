@@ -26,7 +26,6 @@ for file in PawCursor libPawApp.dylib libSkiaSharp.dylib; do
     lipo -info "$app/$binary"
 done
 sign_app "$app"
-test_app "$app" "$out/qa"
 name=PawCursor-2.0.0-macOS-Universal
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/$name.zip"
 ditto -x -k "$out/$name.zip" "$scratch/reopened"
@@ -38,13 +37,36 @@ hdiutil create -ov -volname PawCursor -srcfolder "$disk" -format UDZO -fs HFS+ "
 hdiutil verify "$out/$name.dmg"
 mount="$scratch/mounted"
 mkdir "$mount"
+# Treat the disk image like a user would: copy the app, unmount the
+# read-only volume, and only then start the installed copy. Running the
+# NativeAOT binary in place can leave the disk busy after the process exits.
+detach_image() {
+    local delay
+    for delay in 1 2 4 6; do
+        if hdiutil detach "$mount"; then return 0; fi
+        sleep "$delay"
+    done
+    # This mount is private to this job, read-only, and was created below.
+    if [[ "${GITHUB_ACTIONS:-}" == "true" && "$mount" == "$scratch/mounted" ]]; then
+        hdiutil detach -force "$mount"
+    else
+        hdiutil detach "$mount"
+    fi
+}
 hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" "$out/$name.dmg"
-trap 'hdiutil detach "$mount" >/dev/null' EXIT
+trap 'detach_image' EXIT
 codesign --verify --deep --strict --verbose=2 "$mount/PawCursor.app"
 test -L "$mount/Applications"
 test "$(readlink "$mount/Applications")" = /Applications
-"$mount/PawCursor.app/Contents/MacOS/PawCursor" --self-test
-hdiutil detach "$mount"
+installed="$scratch/Applications/PawCursor.app"
+mkdir -p "$scratch/Applications"
+ditto "$mount/PawCursor.app" "$installed"
+for file in PawCursor libPawApp.dylib libSkiaSharp.dylib; do
+    cmp "$app/Contents/MacOS/$file" "$installed/Contents/MacOS/$file"
+    cmp "$app/Contents/MacOS/$file" "$scratch/reopened/PawCursor.app/Contents/MacOS/$file"
+done
 trap - EXIT
+detach_image
+test_app "$installed" "$out/qa"
 (cd "$out" && shasum -a 256 "$name.dmg" "$name.zip" > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
 echo "Verified Universal app, ZIP and read-only DMG at $out"
