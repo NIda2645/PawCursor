@@ -83,7 +83,8 @@ void Studio::draw(GtkWidget* area,cairo_t* cr,bool small) {
 }
 void Studio::show_mini() {
     if(!mini) {
-        mini=css(gtk_application_window_new(a.application),"paw");
+        mini=gtk_application_window_new(a.application);
+        gtk_style_context_add_class(gtk_widget_get_style_context(mini),"paw");
         gtk_window_set_title(GTK_WINDOW(mini),"PawCursor");
         gtk_window_set_default_size(GTK_WINDOW(mini),370,290);
         gtk_window_set_keep_above(GTK_WINDOW(mini),TRUE);
@@ -103,6 +104,10 @@ void Studio::show_mini() {
             return TRUE;
         }),this);
     }
+    auto content=gtk_bin_get_child(GTK_BIN(mini));
+    auto children=gtk_container_get_children(GTK_CONTAINER(content));
+    gtk_button_set_label(GTK_BUTTON(g_list_last(children)->data),a.word("show"));
+    g_list_free(children);
     gtk_widget_show_all(mini);
 }
 void Studio::clear() {
