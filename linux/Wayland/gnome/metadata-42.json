@@ -1,0 +1,12 @@
+{
+  "uuid": "pawcursor@miniongk.github.io",
+  "name": "PawCursor pointer",
+  "description": "Send the pointer location and three mouse button states to the active PawCursor desktop companion on the local session bus.",
+  "url": "https://github.com/miniongk/PawCursor/tree/main/linux",
+  "shell-version": [
+    "42",
+    "43",
+    "44"
+  ],
+  "version": 1
+}
