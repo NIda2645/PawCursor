@@ -22,7 +22,8 @@ for file in PawCursor libPawApp.dylib libSkiaSharp.dylib; do
     binary="Contents/MacOS/$file"
     lipo -create "$arm/$binary" "$intel/$binary" -output "$app/$binary"
     chmod 755 "$app/$binary"
-    lipo -verify_arch arm64 x86_64 "$app/$binary"
+    lipo "$app/$binary" -verify_arch arm64 x86_64
+    lipo -info "$app/$binary"
 done
 sign_app "$app"
 test_app "$app" "$out/qa"
