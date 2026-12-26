@@ -91,6 +91,10 @@ GtkWidget* tile(GdkPixbuf* b,int size,const char* name,int chars,bool selected,F
     put(stack,thumb(b,size),true);
     auto t=put(stack,text(name,"tiny",.5));
     crop(t,chars);
+    gtk_label_set_line_wrap(GTK_LABEL(t),TRUE);
+    gtk_label_set_line_wrap_mode(GTK_LABEL(t),PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_lines(GTK_LABEL(t),2);
+    gtk_label_set_justify(GTK_LABEL(t),GTK_JUSTIFY_CENTER);
     gtk_widget_set_tooltip_text(w,name);
     gtk_widget_set_size_request(w,-1,size+29);
     picked(w,selected);
@@ -184,9 +188,12 @@ void Studio::build() {
     put(nav,text("PawCursor","brand"));
     put(nav,text("2.1","meta"));
     put(nav,box(),true);
-    auto previous=put(nav,button(a.word("back"),[this]{a.back();},"subtle"));
-    gtk_widget_set_sensitive(previous,a.prefs.has_previous);
-    if(a.prefs.has_previous)gtk_widget_set_tooltip_text(previous,a.name(a.prefs.previous));
+    if(a.prefs.has_previous) {
+        string caption=string(a.word("back"))+"  "+a.name(a.prefs.previous);
+        auto previous=put(nav,button(caption,[this]{a.back();},"subtle"));
+        crop(gtk_bin_get_child(GTK_BIN(previous)),23);
+        gtk_widget_set_tooltip_text(previous,caption.c_str());
+    }
     auto pause=put(nav,button("",[this]{a.pause(!a.prefs.paused);},"subtle"));
     pause_text=gtk_label_new("");
     gtk_container_add(GTK_CONTAINER(pause),pause_text);
@@ -337,9 +344,10 @@ void Studio::partners(GtkWidget* parent) {
         cell(gallery,b,i,across);
     }
     auto line=put(parent,box(true,8));
-    auto t=put(line,text(a.name(a.draft),"section"),true);
+    string counter=string(a.word("choose"))+"   "+to_string(a.draft.index+1)+" / "+to_string(count[kind]);
+    auto t=put(line,text(counter,"section"),true);
     crop(t,19);
-    if(a.draft.figure()) {
+    if(a.draft.figure() && !a.desk->mini()) {
         std::vector<string> labels;
         for(int i=0;i<6;++i)labels.emplace_back(a.word("places",i));
         auto choice=put(line,list(labels,a.draft.spot+1));
@@ -429,7 +437,7 @@ void Studio::settings(GtkWidget* parent) {
                        "移動できるミニウィンドウを使う","이동식 미니 창 사용");
     auto window=put(parent,check(title,forced || a.prefs.windowed,[this]{
         a.prefs.windowed=!a.prefs.windowed;
-        a.change();title_text();
+        a.change();view();
     }));
     gtk_widget_set_sensitive(window,!forced);
     if(a.desk->wayland)put(parent,note(a.local(
@@ -438,7 +446,7 @@ void Studio::settings(GtkWidget* parent) {
         "On Wayland, try the companion window or see the Linux guide for optional GNOME and KDE pointer integrations.",
         "Wayland ではミニウィンドウ、または Linux ガイドの GNOME / KDE 拡張をお試しください。",
         "Wayland에서는 미니 창을 사용하거나 Linux 안내서의 GNOME / KDE 확장을 참조하세요.")));
-    if(!a.draft.figure()) {
+    if(!a.draft.figure() || a.desk->mini()) {
         put(parent,note(a.word("volumeTip")));
         return;
     }

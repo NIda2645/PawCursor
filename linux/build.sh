@@ -67,4 +67,8 @@ Description: Offline animated desktop companions for X11 and Wayland
  or play inside the companion window. Includes a five-language studio.
 EOF
 dpkg-deb -Zxz -z6 --root-owner-group --build "$pkg" "$out/pawcursor_${version}_${debarch}.deb"
-(cd "$out" && sha256sum "$base.tar.gz" "pawcursor_${version}_${debarch}.deb" > "checksums-$arch.txt")
+rpmarch=$(uname -m)
+rpmfile=pawcursor-$version-1.$rpmarch.rpm
+rpmbuild -bb --define "_topdir $scratch/rpm" --define "layout $pkg" pawcursor.spec
+cp "$scratch/rpm/RPMS/$rpmarch/$rpmfile" "$out/"
+(cd "$out" && sha256sum "$base.tar.gz" "pawcursor_${version}_${debarch}.deb" "$rpmfile" > "checksums-$arch.txt")

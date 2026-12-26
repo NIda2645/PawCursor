@@ -203,7 +203,17 @@ void App::install_tray() {
     g_signal_connect(tray_menu,"unmap",G_CALLBACK(+[](GtkWidget*,gpointer p){
         static_cast<App*>(p)->menu_open=false;
     }),this);
-    for(const auto lib:{"libayatana-appindicator3.so.1","libappindicator3.so.1"}) {
+    // Some indicators emulate a GtkStatusIcon when no watcher is present.
+    // That XEmbed fallback cannot work on a native Wayland connection.
+    auto bus=g_application_get_dbus_connection(G_APPLICATION(application));
+    gboolean watcher=FALSE;
+    if(bus) {
+        auto owner=g_dbus_connection_call_sync(bus,"org.freedesktop.DBus","/org/freedesktop/DBus",
+            "org.freedesktop.DBus","NameHasOwner",g_variant_new("(s)","org.kde.StatusNotifierWatcher"),
+            G_VARIANT_TYPE("(b)"),G_DBUS_CALL_FLAGS_NO_AUTO_START,300,nullptr,nullptr);
+        if(owner){g_variant_get(owner,"(b)",&watcher);g_variant_unref(owner);}
+    }
+    if(watcher)for(const auto lib:{"libayatana-appindicator3.so.1","libappindicator3.so.1"}) {
         auto so=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
         if(!so)continue;
         auto create=reinterpret_cast<GObject*(*)(const char*,const char*,int)>(dlsym(so,"app_indicator_new"));

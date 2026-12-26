@@ -1,7 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-pulseaudio --start --exit-idle-time=-1
-trap 'pulseaudio --kill || true' EXIT
+pulseaudio --daemonize=no --exit-idle-time=-1 > "$PAW_QA_ROOT/audio.log" 2>&1 &
+audio=$!
+cleanup() {
+    for pid in "${app:-}" "${server:-}" "${nested:-}" "$audio"; do
+        [[ -n "$pid" ]] || continue
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    done
+}
+trap cleanup EXIT
+for _ in {1..50}; do
+    if pactl info >/dev/null 2>&1; then break; fi
+    sleep .1
+done
 pactl load-module module-null-sink sink_name=paw_test
 pactl set-default-sink paw_test
 pactl list short sinks
@@ -12,7 +24,11 @@ for desktop in weston sway; do
     echo "Checking native Wayland ($desktop)"
     export GDK_BACKEND=wayland PAW_QA_DIR="$PAW_QA_ROOT/$desktop"
     if [[ $desktop = weston ]]; then
-        weston --backend=headless-backend.so --socket=wayland-paw --width=1366 --height=900 --idle-time=0 \
+        # An X11-backed compositor gives GTK a real seat and pointer.
+        Xvfb -displayfd 8 -screen 0 1440x960x24 8>seat-display > "$PAW_QA_ROOT/seat.log" 2>&1 &
+        nested=$!
+        for _ in {1..50}; do [[ -s seat-display ]] && break; sleep .1; done
+        DISPLAY=":$(cat seat-display)" weston --backend=x11-backend.so --use-pixman --socket=wayland-paw --width=1366 --height=900 --idle-time=0 \
             > "$PAW_QA_ROOT/weston.log" 2>&1 &
         server=$!
         export WAYLAND_DISPLAY=wayland-paw
@@ -54,7 +70,10 @@ for desktop in weston sway; do
     fi
     "$PAW_BIN" --quit
     wait "$app"
+    app=
     kill "$server" || true
     wait "$server" || true
+    server=
+    if [[ -n ${nested:-} ]]; then kill "$nested"; wait "$nested" || true; nested=; fi
     unset WAYLAND_DISPLAY
 done

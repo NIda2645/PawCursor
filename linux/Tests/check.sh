@@ -6,7 +6,15 @@ dest=$(realpath "${1:-bin/packages}")
 qa=$(realpath -m "${2:-bin/qa}")
 mkdir -p "$qa"
 temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
+cleanup() {
+    # Session-bus helpers can still be flushing their own caches on exit.
+    for _ in {1..5}; do
+        if rm -rf "$temp" 2>/dev/null; then return; fi
+        sleep .2
+    done
+    rm -rf "$temp"
+}
+trap cleanup EXIT
 export XDG_RUNTIME_DIR="$temp/runtime" XDG_CONFIG_HOME="$temp/config" XDG_CACHE_HOME="$temp/cache"
 mkdir -m700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
 export NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory LIBGL_ALWAYS_SOFTWARE=1
@@ -23,6 +31,13 @@ sha256sum -c "checksums-$arch.txt"
 bundle=PawCursor-2.1.0-Linux-$arch
 tar -zxf "$bundle.tar.gz" -C "$temp"
 diff -qr "$temp/$bundle" "$temp/deb/opt/pawcursor"
+rpmfile=pawcursor-2.1.0-1.$(uname -m).rpm
+rpm -K "$rpmfile"
+rpm -qpR "$rpmfile"
+mkdir "$temp/rpm"
+rpm2cpio "$rpmfile" | (cd "$temp/rpm" && cpio -id --quiet)
+diff -qr --no-dereference "$temp/rpm" "$temp/deb"
+"$temp/rpm/opt/pawcursor/PawCursor" --version
 export PAW_QA_ROOT="$qa" PAW_BIN="$temp/$bundle/PawCursor" PAW_BASE="$base"
 test -x "$PAW_BIN"
 ldd "$PAW_BIN"

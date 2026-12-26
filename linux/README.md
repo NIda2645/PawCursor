@@ -2,12 +2,20 @@
 
 [简体中文](#开始使用) · [English](#linux-quick-start) · [GitHub 下载 / Downloads](https://github.com/miniongk/PawCursor/releases/tag/v2.1.0)
 
+| CPU | Linux 2.1.0 |
+| --- | --- |
+| x86_64 | [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.x86_64.rpm) |
+| aarch64 | [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.aarch64.rpm) |
+
+[SHA256SUMS-Linux.txt](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/SHA256SUMS-Linux.txt) · `sha256sum --check --ignore-missing SHA256SUMS-Linux.txt`
+
 ## 开始使用
 
 先用 `uname -m` 查看架构。`x86_64` 选 x64（amd64），`aarch64` 选 arm64。桌面版使用 GTK 3，自带动画引擎和所有素材。解压后无需安装 .NET，日常使用无需联网。
 
 - **Ubuntu、Debian 系**　用软件安装器打开对应的 `.deb`。也可以进入下载目录执行 `sudo apt install ./pawcursor_2.1.0_amd64.deb`，ARM64 改成 `arm64`。
-- **其他发行版**　把 `.tar.gz` 解压到可写目录，保留整个文件夹，进入后运行 `./PawCursor`。需要 glibc 2.35 或更高版本、GTK 3、X11、Xi、Xext、json-c 5、libpulse 和支持 PulseAudio 协议的音频服务。下文中的 `pawcursor` 换成 `./PawCursor` 即可。
+- **Fedora、openSUSE 系**　用软件安装器打开 `.rpm`，或用 `sudo dnf install ./pawcursor-2.1.0-1.x86_64.rpm`。openSUSE 将 `dnf` 换成 `zypper`，ARM64 将 `x86_64` 换成 `aarch64`。
+- **其他发行版**　把 `.tar.gz` 解压到可写目录，保留整个文件夹，进入后运行 `./PawCursor`。需要 glibc 2.35 或更高版本、GTK 3、X11、Xi、Xext、libjson-c.so.5、libpulse 和支持 PulseAudio 协议的音频服务。下文中的 `pawcursor` 换成 `./PawCursor` 即可。
 - **第一次打开**　点伙伴，在预览区移动和点击鼠标，试试「动作」和「指针」，最后点「换到桌面」。再次启动程序就能打开控制台。设置保存在 `~/.config/pawcursor` 或 `$XDG_CONFIG_HOME/pawcursor`。
 
 | 桌面 | 互动方式 |
@@ -53,7 +61,7 @@ pawcursor --quit        # 退出
 
 ## Linux quick start
 
-Use the amd64 / x64 download for `x86_64` and arm64 for `aarch64`. Install the matching Debian package or extract the whole portable archive and run `./PawCursor`. The native builds include the .NET runtime, Skia and all media. They need glibc 2.35+, GTK 3, X11, Xi, Xext, json-c 5 and the PulseAudio client library. Sound works through a PulseAudio-compatible server. Keep the executable next to its libraries and `resources` directory.
+Use the amd64 / x64 download for `x86_64` and arm64 for `aarch64`. Install the matching DEB or RPM or extract the whole portable archive and run `./PawCursor`. The native builds include the .NET runtime, Skia and all media. They need glibc 2.35+, GTK 3, X11, Xi, Xext, libjson-c.so.5 and the PulseAudio client library. Sound works through a PulseAudio-compatible server. Keep the executable next to its libraries and `resources` directory.
 
 Choose a partner, try an action and select **Use on desktop**. Launch the application again to reopen the studio. Bind `pawcursor --studio` to your preferred shortcut on desktops without a tray. `pawcursor --desktop` skips the studio. Settings are stored in `$XDG_CONFIG_HOME/pawcursor` or `~/.config/pawcursor`.
 
@@ -67,7 +75,7 @@ On Ubuntu 22.04 or newer with .NET SDK 10, install the native build dependencies
 
 ```sh
 sudo apt install clang g++ pkg-config zlib1g-dev libgtk-3-dev libxi-dev libx11-dev libxext-dev \
-  libpulse-dev libjson-c-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin zip
+  libpulse-dev libjson-c-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin zip rpm
 bash linux/build.sh
 ```
 

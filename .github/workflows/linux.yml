@@ -50,11 +50,11 @@ jobs:
             clang zlib1g-dev g++ pkg-config libgtk-3-dev libxi-dev libxext-dev libx11-dev \
             libpulse-dev libjson-c-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin \
             libayatana-appindicator3-1 desktop-file-utils zip unzip \
-            xvfb xauth xdotool xcompmgr dbus-x11 fonts-noto-cjk pulseaudio pulseaudio-utils \
-            weston sway
-      - name: Build NativeAOT, GTK, portable and Debian packages
+            xvfb xauth xdotool xcompmgr x11-utils dbus-x11 fonts-noto-cjk pulseaudio pulseaudio-utils \
+            weston sway rpm rpm2cpio cpio
+      - name: Build NativeAOT, GTK, portable, Debian and RPM packages
         run: bash linux/build.sh
-      - name: Verify both packages, playback, X11, Weston and Sway
+      - name: Verify all packages, playback, X11, Weston and Sway
         run: bash linux/Tests/check.sh
       - name: Collect native previews
         if: always()
