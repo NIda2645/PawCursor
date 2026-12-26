@@ -39,13 +39,17 @@ gnome-extensions install Wayland/pawcursor@miniongk.github.io.zip
 gnome-extensions enable pawcursor@miniongk.github.io
 ```
 
-**KDE Plasma 6 / 5.27**　Plasma 5.27 请将 `kpackagetool6` 换成 `kpackagetool5`。安装后到「系统设置 → KWin 脚本」启用 PawCursor pointer。它只提供坐标，不能转发全局点击或滚轮。
+**KDE Plasma 6 / 5.27**　如果提示找不到 `KWin/Script`，请确认桌面安装了 KWin 脚本组件（Ubuntu 上的 `kwin-common`）。Plasma 5.27 请将 `kpackagetool6` 换成 `kpackagetool5`。安装后到「系统设置 → KWin 脚本」启用 PawCursor pointer。它只提供坐标，不能转发全局点击或滚轮。
 
 ```sh
 kpackagetool6 --type KWin/Script --install Wayland/pawcursor.kwinscript
 ```
 
-桌面和扩展的版本会影响跟随效果。先让伙伴显示在桌面并移动鼠标，再用 `pawcursor --status` 查看。`bridge=1` 表示程序已收到坐标，`updates` 会随移动增加。若仍有问题，试试互动小窗。需要移除时，分别使用 `gnome-extensions uninstall pawcursor@miniongk.github.io` 或 `kpackagetool6 --type KWin/Script --remove pawcursor-pointer`。
+桌面和扩展的版本会影响跟随效果。先让伙伴显示在桌面并移动鼠标，再用 `pawcursor --status` 查看。`bridge=1` 表示程序已收到坐标，`updates` 会随移动增加。原生 Wayland 浮层依赖 `gtk-layer-shell`，GNOME 需要 XWayland。若无法跟随，请在「设置」选择互动小窗。需要移除时，分别使用 `gnome-extensions uninstall pawcursor@miniongk.github.io` 或 `kpackagetool6 --type KWin/Script --remove pawcursor-pointer`。
+
+### 卸载
+
+先在控制台退出或执行 `pawcursor --quit`。Debian 包使用 `sudo apt remove pawcursor`，RPM 包用 `sudo dnf remove pawcursor` 或 `sudo zypper remove pawcursor`。便携包可直接删除解压的文件夹。个人设置和自行安装的扩展会保留。
 
 ### 常用命令
 
@@ -67,7 +71,7 @@ Choose a partner, try an action and select **Use on desktop**. Launch the applic
 
 - **X11** supports desktop-wide motion, clicks, wheel reactions and Alt + P when available.
 - **Wayland** uses a transparent overlay on supported [Layer Shell desktops](https://github.com/wmww/gtk-layer-shell) or XWayland on GNOME. Native [Wayland pointer events](https://wayland.freedesktop.org/docs/book/Protocol.html) are surface-local. Without an integration, tracking may be limited to X11 windows or a stationary companion. Select the movable companion window in Settings for local interactions. It opens automatically when native placement is unavailable.
-- **Optional integrations** are in `Wayland/` inside the extracted folder or `/opt/pawcursor`. For GNOME Shell with XWayland, install `pawcursor@miniongk.github.io.zip` (45+) or `pawcursor-gnome42.zip` (42–44) with `gnome-extensions install`, log in again and enable `pawcursor@miniongk.github.io`. For Plasma 6 install the KWin package with `kpackagetool6 --type KWin/Script --install Wayland/pawcursor.kwinscript` and enable it in System Settings. On Plasma 5.27 substitute `kpackagetool5`. These integrations send pointer coordinates via the local session bus. GNOME includes three mouse button states. Neither sends keyboard contents or global wheel events. Check for `bridge=1` with `pawcursor --status` while following. They are optional and desktop-version dependent.
+- **Optional integrations** are in `Wayland/` inside the extracted folder or `/opt/pawcursor`. For GNOME Shell with XWayland, install `pawcursor@miniongk.github.io.zip` (45+) or `pawcursor-gnome42.zip` (42–44) with `gnome-extensions install`, log in again and enable `pawcursor@miniongk.github.io`. For Plasma 6 install the KWin package with `kpackagetool6 --type KWin/Script --install Wayland/pawcursor.kwinscript` and enable it in System Settings. On Plasma 5.27 substitute `kpackagetool5`. These integrations send pointer coordinates via the local session bus. GNOME includes three mouse button states. Neither sends keyboard contents or global wheel events. Check for `bridge=1` with `pawcursor --status` while following. They are optional and desktop-version dependent. If the script installer reports a missing `KWin/Script` package type, check the KWin script components (`kwin-common` on Ubuntu).
 
 ## Build from source
 

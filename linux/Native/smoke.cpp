@@ -8,11 +8,18 @@ void expect(App& a,bool ok,const char* what) {
 }
 void snapshot(App& a,GtkWidget* w,string name) {
     if(!w || !gtk_widget_get_mapped(w)){expect(a,false,"snapshot target not mapped");return;}
+    gtk_container_check_resize(GTK_CONTAINER(w));
     int width=gtk_widget_get_allocated_width(w),height=gtk_widget_get_allocated_height(w);
     cairo_surface_t* surface=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,width,height);
     auto cr=cairo_create(surface);
     gtk_widget_draw(w,cr);
     cairo_destroy(cr);
+    cairo_surface_flush(surface);
+    auto data=cairo_image_surface_get_data(surface);
+    int stride=cairo_image_surface_get_stride(surface),visible=0;
+    if(data)for(int y=0;y<height;y+=8)for(int x=0;x<width;x+=8)
+        if(data[y*stride+x*4+3]>96)++visible;
+    expect(a,visible>12,"preview image contains visible pixels");
     auto result=cairo_surface_write_to_png(surface,(a.qa+"/"+name+".png").c_str());
     cairo_surface_destroy(surface);
     expect(a,result==CAIRO_STATUS_SUCCESS,"write studio preview");
@@ -45,7 +52,7 @@ void run(App& a,int step) {
         break;
     case 1:
         // Also exercise a quiet interval after selecting the red panda.
-        for(int i=0;i<55;++i){a.last=now()-.05;a.advance(true);}
+        for(int i=0;i<43;++i){a.last=now()-.05;a.advance(true);}
         snapshot(a,ui.win,"studio");
         ui.page=1;ui.view();
         ui.pose(3);
@@ -72,7 +79,7 @@ void run(App& a,int step) {
         ui.select(Cats,cameo);
         break;
     case 4:
-        for(int i=0;i<55;++i){a.last=now()-.05;a.advance(true);}
+        for(int i=0;i<43;++i){a.last=now()-.05;a.advance(true);}
         snapshot(a,ui.win,"cameo");
         ui.select(Bubu,22);
         break;
@@ -160,9 +167,18 @@ void run(App& a,int step) {
         }
         g_print("Native check %s: x11=%d wayland=%d layer=%d frames=%d audio=%d/%d\n",
             a.failed?"FAILED":"passed",d.x11,d.wayland,d.layer,a.frames,a.audio.written(),a.audio.requests());
-        a.quit();
         break;
     }
+}
+// Schedule the next capture from the end of each step. A periodic timer
+// can be due again before GTK has allocated newly selected controls.
+gboolean next_capture(gpointer data) {
+    auto& a=*static_cast<App*>(data);
+    static int step=0;
+    run(a,step++);
+    if(a.failed || step>12)a.quit();
+    else g_timeout_add(360,next_capture,data);
+    return G_SOURCE_REMOVE;
 }
 }
 void App::smoke() {
@@ -170,12 +186,6 @@ void App::smoke() {
     prefs.lang=0;
     prefs.dir=qa+"/settings";
     open();
-    g_timeout_add(360,[](gpointer data)->gboolean {
-        auto& a=*static_cast<App*>(data);
-        static int step=0;
-        run(a,step++);
-        if(a.failed || step>12){a.quit();return G_SOURCE_REMOVE;}
-        return G_SOURCE_CONTINUE;
-    },this);
+    g_timeout_add(360,next_capture,this);
 }
 }

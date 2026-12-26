@@ -79,7 +79,17 @@ export WAYLAND_DISPLAY=wayland-paw
 [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]
 pawcursor --desktop > "$inside" 2>&1 &
 app=$!
-sleep 1
+# Allow a cold software compositor to allocate its first surfaces before
+# measuring input. A D-Bus response alone does not prove the scene is live.
+for i in {1..25}; do
+    sleep .5
+    kill -0 "$app"
+    status=$(pawcursor --status)
+    if grep -Eq 'frames=[1-9][0-9]+' <<< "$status"; then break; fi
+done
+echo "$status"
+grep -Eq 'frames=[1-9][0-9]+' <<< "$status"
+first=$(sed -E 's/.*frames=([0-9]+).*/\1/' <<< "$status")
 # Move the host pointer over the nested compositor. No client injects D-Bus
 # coordinates during this check. Only the desktop integration can supply them.
 for n in {1..10}; do
@@ -89,6 +99,8 @@ done
 status=$(pawcursor --status)
 echo "$status"
 grep -q "mode=$expected state=desktop.*bridge=1" <<< "$status"
+last=$(sed -E 's/.*frames=([0-9]+).*/\1/' <<< "$status")
+((last > first))
 grep -Eq "updates=([3-9]|[1-9][0-9]+)( |$)" <<< "$status"
 pawcursor --pause
 pawcursor --status | grep 'state=paused.*bridge=0'
