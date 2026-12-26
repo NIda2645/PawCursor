@@ -62,13 +62,14 @@ internal sealed class Words
     public string[] Keys {get{return Split("左键/右键/中键/滚轮/静置/试表情/移动鼠标|左鍵/右鍵/中鍵/滾輪/靜置/試表情/移動滑鼠|Left click/Right click/Middle click/Wheel/Idle/Expression/Move mouse|左クリック/右クリック/中クリック/ホイール/待機/表情/マウス移動|왼쪽/오른쪽/가운데/휠/대기/표정/마우스 이동");}}
     public string Pointer {get{return T("指针|游標|Cursor|カーソル|포인터");}}
     public string Normal {get{return T("日常|日常|Normal|通常|기본");}}
-    public string CatHint {get{return T("在这里点左键、右键或中键，试试拍爪|點左鍵、右鍵或中鍵，試試拍爪|Try a left, right or middle click for a swat.|左右と中クリックで猫パンチ|왼쪽, 오른쪽, 가운데 클릭으로 앞발 톡");}}
+    public string CatHint {get{return T("点击拍爪，绕着它画一圈，看看谁先晕|點擊拍爪，繞著牠畫一圈，看看誰先暈|Click to swat. Circle your pet to make it dizzy.|クリックで猫パンチ。周りを一周すると目が回るよ|클릭하면 앞발 톡! 한 바퀴 그리면 어질어질해요");}}
     public string Quick {get{return T("互动 0|互動 0|Play 0|遊び 0|놀이 0");}}
     public string Missing {get{return T("公仔资源无法读取，已保留猫咪模式|公仔資源無法讀取|Figure art unavailable · Cat mode|ネコのみ利用できます|캐릭터 파일 오류");}}
     public string OldHint {get{return T("旧版还在运行，可在顶部点按接管|舊版執行中，按上方切換|Use the top button to exit the old app.|上のボタンで旧版を終了|위에서 이전 앱을 닫으세요");}}
     public string AllFive {get{return T("五球同台|五球同台|All five|五人組|다섯 친구");}}
     public string Title {get{return T("选择造型|選擇造型|Choose a look|スタイル|모습 선택");}}
     public string Mouse {get{return T("鼠标互动|滑鼠互動|Mouse controls|操作|마우스 동작");}}
+    public string ChaseHint {get{return T("把鼠标快速甩远再停下，它就会追上来飞扑|把滑鼠快速移遠再停下，牠就會追上來飛撲|Flick the pointer away and stop for a pounce.|ポインタを遠くへサッと動かして止めると飛びつくよ|포인터를 멀리 휙 움직였다 멈추면 달려와 뛰어올라요");}}
     public string Gestures {get{return T("专属动作|專屬動作|More moves|ポーズ|특별한 동작");}}
     public string SoundTip {get{return T("每组伙伴单独记忆音量。全部静音不会更改各组音量。|各組分別記住音量。全部靜音不會變更音量。|Each group keeps its own volume, even when muted.|各グループの音量はミュート中も記憶されます。|그룹별로 음량을 기억합니다.");}}
     public string HideError {get{return T("系统未能启用截图隐身|系統未能啟用截圖隱身|Capture exclusion unavailable|キャプチャ非表示は未対応です|캡처 숨김을 지원하지 않습니다");}}

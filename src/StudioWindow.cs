@@ -93,6 +93,7 @@ sealed partial class StudioWindow : Form
     }
     Words words = new Words(0);
     readonly Kitten previewKitten = new Kitten();
+    readonly MousePlay stagePlay = new MousePlay();
     readonly List<HitZone> zones = new List<HitZone>();
     Cat previewCat;
     Bitmap customThumb;
@@ -261,6 +262,7 @@ sealed partial class StudioWindow : Form
     void ResetStage()
     {
         stageReset=true;
+        stagePlay.Clear();
         currentActionLabel=queuedPreviewDemo="";
         activeExpression=10;
         places=inside=false;pinAt=0;
@@ -298,22 +300,34 @@ sealed partial class StudioWindow : Form
             currentActionLabel=""; activeExpression=10;
             Invalidate();
         }
+        Vec point=new Vec(stagePointer.X,stagePointer.Y);
+        bool hand=inside && !stageReset && !current.Reduce && !current.Paused &&
+            String.IsNullOrEmpty(queuedPreviewDemo);
         if(family==0)
         {
+            // Use the visible feet and unbounded stage pointer. Projection
+            // and edge clamps on the follow goal would flatten a real loop.
+            Vec feet=StageFoot();
+            bool dizzy=stagePlay.Push(point,feet,KittenZoom,1,now,hand && previewKitten.CanWatchMouse);
             var f = new FrameInput{
                 time=now,dt=dt,x=inside?Math.Max(83,Math.Min(277,stagePointer.X)):Stage.Width*.5-29.55*KittenZoom,
                 y=inside?Math.Max(171,Math.Min(235,stagePointer.Y)):Stage.Height*.791+11.07*KittenZoom,
                 width=Stage.Width,height=Stage.Height,unit=KittenZoom,
+                gazeX=previewKitten.x+point.X-feet.X,gazeY=previewKitten.y+point.Y-feet.Y,
+                onStage=true,fastPull=stagePlay.Flick,
                 toy=current.CursorToy,toyReaction=current.ToyReaction,
                 demo=queuedPreviewDemo,reset=stageReset
             };
             queuedPreviewDemo="";
+            if(dizzy || stagePlay.Watching)previewKitten.WatchMouse(ref f,dizzy);
+            if(dizzy)Badge(PetAction(9),3.6);
+            string before=previewKitten.state;
             previewKitten.Step(f);
+            if(before!="pounce" && previewKitten.state=="pounce")Badge(PetAction(2),1.1);
             if(PreviewSound!=null)PreviewSound(previewKitten,Selection.Id);
         }
         else
         {
-            var point=new Vec(stagePointer.X,stagePointer.Y);
             if(stageReset)
             {
                 try{cast.Start(Selection,new RectangleF(0,0,Stage.Width,Stage.Height),1,point,true);}
@@ -325,6 +339,9 @@ sealed partial class StudioWindow : Form
                     return;
                 }
             }
+            bool tumbling=cast.Duet.Tumble;
+            cast.WatchCat(stagePlay,point,1,now,hand);
+            if(Selection.Duo && !tumbling && cast.Duet.Tumble)Badge(PetAction(9),3.6);
             cast.Step(dt,point,inside);
         }
         stageReset=false;
@@ -338,7 +355,7 @@ sealed partial class StudioWindow : Form
     void DoCat(int i)
     {
         queuedPreviewDemo=i==12?"swats3":ActionKeys[i];
-        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
+        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==9?3.6:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
     }
     void DoFigure(int key)
     {

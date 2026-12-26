@@ -190,17 +190,20 @@ sealed partial class StudioWindow
         AddZone(close,"hide",0,words.ClosePanel);
     }
     float KittenZoom {get{return Selection.Size==0?1.16f:Selection.Size==1?1.38f:1.56f;}}
+    Vec StageFoot()
+    {
+        // Share this projection with pointer gestures near the stage edges.
+        return new Vec(Stage.Width*.5+64*Math.Tanh((previewKitten.x-Stage.Width*.5)/64),
+            Stage.Height*.791+8*Math.Tanh((previewKitten.y-Stage.Height*.791)/8));
+    }
     void PaintActors(Graphics g)
     {
         if(previewCat==null)previewCat=new Cat(3);
         if(family==0)
         {
             float u=KittenZoom;
-            // Keep true ground motion on the stage. Compress the very last
-            // few pixels of travel at the edges, never translate a seated pose.
-            float x=Stage.Width*.5f+(float)(64*Math.Tanh((previewKitten.x-Stage.Width*.5)/64));
-            float y=Stage.Height*.791f+(float)(8*Math.Tanh((previewKitten.y-Stage.Height*.791)/8));
-            g.TranslateTransform(x,y);
+            Vec feet=StageFoot();
+            g.TranslateTransform((float)feet.X,(float)feet.Y);
             g.ScaleTransform(u,u);
             previewCat.Draw(g,Selection.Id,previewKitten.pose,now);
         }

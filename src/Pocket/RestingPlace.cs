@@ -43,7 +43,7 @@ namespace Pocket
         readonly RectangleF work,caret;
         readonly Vec pointer,last;
         readonly double scale,half,head,sole,offset,inset,ceiling,floor,gap;
-        readonly bool hasLast,menu,preferAbove;
+        readonly bool hasLast,menu,preferAbove,preferLeft;
         readonly SpaceMap map;
         double best,geometry,texture;
         Vec winner,nearest;
@@ -55,6 +55,7 @@ namespace Pocket
             this.scale=scale;this.preferAbove=preferAbove;
             this.menu=menu;this.caret=caret;this.map=map;
             bool cat=role.Kind==Partner.Cat, duo=role.Duo;
+            preferLeft=cat && hasLast && last.X<mouse.X;
             half=(cat?64:duo?127:Wardrobe.Width(role.ArtId)*.5+7)*u;
             head=(cat?96:duo?105:Wardrobe.Height(role.ArtId)+6)*u;
             sole=(cat?13:duo?10:role.Group?14:7)*u;
@@ -119,7 +120,9 @@ namespace Pocket
         {
             // Keep the face just to one side, leaving the line under the
             // pointer legible. Favour a short step over changing sides.
-            double lean=Math.Min(half*.60,51*scale);
+            // When both sides are free, approach from the near side. That
+            // leaves the pointer in front of the paws after a running jump.
+            double lean=Math.Min(half*.60,51*scale)*(preferLeft?-1:1);
             for(int i=0;i<2;i++)
             {
                 bool high=i==0;

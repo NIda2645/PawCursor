@@ -17,7 +17,7 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
 #if PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview.3")]
 #else
 [assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
 #endif
@@ -144,8 +144,8 @@ partial class DesktopCat : Form
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
 #if PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.1  ·  Nearby 2";
-    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby2.", ProductLabel="PawCursor Nearby 2";
+    internal const string Edition="PawCursor   2.1  ·  Nearby 3";
+    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby3.", ProductLabel="PawCursor Nearby 3";
 #else
     internal const string Edition="PawCursor   2.1";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";

@@ -43,6 +43,18 @@ internal sealed class Companions
         }
         else if(!stage && role.Fixed)Actors.Pin(role.Station(bounds));
     }
+    public bool WatchCat(MousePlay play,Vec pointer,double dpi,double time,bool allowed)
+    {
+        if(!Role.Duo)return false;
+        bool fall=play.Push(pointer,Duet.CatFoot,Unit,dpi,time,allowed && Duet.CanCircle);
+        Duet.Watching=play.Watching;
+        if(fall)
+        {
+            Duet.Tumble=true;
+            if(Sound!=null)Sound(Cue.Dizzy);
+        }
+        return Duet.Watching || Duet.Tumble;
+    }
     public static Cue Gesture(int press,int wheel,int count)
     {
         if ((press&4) != 0) return count == 5 ? Cue.Wave : Cue.Cheer;

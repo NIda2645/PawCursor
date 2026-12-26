@@ -22,6 +22,17 @@ internal sealed partial class Kitten
         restRight = side < 0;
     }
 
+    // Pair coordinates are already in model units. Use the solo tumble
+    // and recovery on the same planted feet, then resume the duet gait.
+    public void TumbleTogether(double dt)
+    {
+        pairVelocity=new V();
+        var f=new FrameInput{dt=dt,time=step+dt,unit=1,gazeX=x,gazeY=y};
+        Change("spinFall",.19);
+        WatchMouse(ref f,false);
+        Step(f);
+    }
+
     public void FollowFriend(double dt, Vec target, Vec foot, int side, bool holdPosition,
                              double rise, double tick, Cue cue, bool asleep)
     {
@@ -138,6 +149,8 @@ internal sealed class Together
 {
     public readonly Kitten Cat = new Kitten();
     public bool Crossing { get { return vault; } }
+    public bool CanCircle { get { return !vault && !preparing && rehearsal<=0 && Cat.CanWatchMouse; } }
+    public bool Watching, Tumble;
     public int Lane { get { return lane; } }
     public Vec CatFoot { get { return new Vec(Cat.x * unit, Cat.y * unit); } }
     const double Gap = 121, Stand = 128;
@@ -155,7 +168,7 @@ internal sealed class Together
         elapsed = cueTime = rehearsal = 0;
         lastVault = -2;
         cue = Cue.None;
-        vault = preparing = resting = false;
+        vault = preparing = resting = Watching = Tumble = false;
         double mid = (left + right) * .5;
         lane = !stage && pointer.X / unit < left + 240 ? -1 : 1;
         double cx = stage ? mid-55 : pointer.X / unit - lane*181;
@@ -224,6 +237,12 @@ internal sealed class Together
             }
             else { scene.SetTarget(fixedPass*unit); return; }
         }
+        if(Watching || Tumble)
+        {
+            // Keep the other partner on its own side while the cat plays.
+            scene.SetTarget(new Vec(cx+lane*Gap,cy-7)*unit);
+            return;
+        }
         if (stage && rehearsal>0)
         {
             rehearsal+=dt;
@@ -279,6 +298,12 @@ internal sealed class Together
     double passY;
     public void Step(double dt)
     {
+        if(Tumble)
+        {
+            Cat.TumbleTogether(dt);
+            Tumble=Cat.state=="spinFall";
+            return;
+        }
         Jumper a=scene.Actor(0);
         Vec b=a.Foot*(1/unit);
         double aimX=b.X-lane*Gap;
@@ -293,6 +318,6 @@ internal sealed class Together
         // Reserve enough room for a full turn, a raised tail and each paw.
         aimX=Ease.Bound(aimX,left+(lane<0?202:82),right-(lane>0?202:82));
         double aimY=Ease.Bound((preparing?passY:b.Y)+7,top+109,bottom-22);
-        Cat.FollowFriend(dt,new Vec(aimX,aimY),b,lane,vault,a.Rise,cueTime,cue,a.Sleep>.65);
+        Cat.FollowFriend(dt,new Vec(aimX,aimY),b,lane,vault || Watching,a.Rise,cueTime,cue,a.Sleep>.65);
     }
 }

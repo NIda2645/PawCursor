@@ -187,6 +187,7 @@ sealed partial class StudioWindow
             GestureCard(g,i,title,key,184,60);
         }
         Write(g,words.Gestures,R(Rx,327,Rw,32),14,ink,true,true);
+        if(family==0)Write(g,words.ChaseHint,R(Rx+126,327,Rw-126,32),12,muted,false,true);
         if(family==0)
         {
             int[] moves={0,1,2,3,8,9,10,11,12};

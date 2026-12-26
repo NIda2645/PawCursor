@@ -41,6 +41,11 @@ namespace Pocket
                     using(var studio=new StudioWindow())studio.Comfort();
                 if(args.Length==0 || args[0]=="steady")SteadyChecks.Run();
                 if(args.Length==0 || args[0]=="interactions")SteadyChecks.Interactions();
+                if(args.Length==0 || args[0]=="mouse")
+                {
+                    SteadyChecks.MouseActions();
+                    using(var studio=new StudioWindow())studio.MouseActions();
+                }
                 if(args.Length==0 || args[0]=="space")SpaceChecks.Run();
                 if(args.Length>0 && args[0]=="bench")SpaceChecks.Benchmark();
                 if(args.Length==0 || args[0]=="pair") DuetTrials.Run();

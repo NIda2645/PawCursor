@@ -12,7 +12,8 @@ namespace Pocket
         bool started, above, smart, quiet, unavailable, protective, touching;
         double dt, scale, speed, settled, slow, pause, pressure, sinceMove, menuTime;
         double approach, contact, wheelPause;
-        bool waitingForUp;
+        bool waitingForUp, playAllowed;
+        readonly MousePlay play=new MousePlay();
         Vec downPoint;
         public int Distance { get; set; }
         SpaceMap pendingSpace;
@@ -61,6 +62,8 @@ namespace Pocket
             if(selecting)pause=.42;
             if(f.scroll!=0)pause=Math.Max(pause,.32);
             protective=unavailable || (quiet && (pause>0 || menuTime>0 || f.leftHeld));
+            playAllowed=!f.reset && !disabled && !selecting && !f.menu && menuTime<=0 &&
+                pause<=0 && !f.leftHeld && !f.busy && f.press==0 && f.scroll==0 && f.volume==0;
             bool canTouch=!protective && !f.reduced && !f.reset && f.press==0 && f.scroll==0;
             slow=canTouch && speed<460 ? slow+dt : 0;
             touching=slow>.095 && settled<.15;
@@ -114,8 +117,15 @@ namespace Pocket
         // scratch its head must be able to reach it before it walks away.
         bool Stroke(Vec foot, double unit, bool resting)
         {
-            if(!touching || (!resting && contact<=0))return false;
+            if(!resting && contact<=0)return false;
             Vec delta=pointer-(foot-new Vec(0,44*unit));
+            // Don't step away during the few frames needed to distinguish
+            // the start of a slow circle from a stroke across the forehead.
+            if(!touching)
+            {
+                if(slow>0 && slow<=.095 && delta.Length<80*unit)approach=.14;
+                return false;
+            }
             if(delta.Length<136*unit+34*scale && speed>2)approach=.26;
             if(Math.Abs(delta.X)>53*unit || Math.Abs(delta.Y)>58*unit)return false;
             contact=.44;
@@ -138,7 +148,7 @@ namespace Pocket
                 (menuTime>0 && x<235 && foot.Y+bottom>pointer.Y && foot.Y-height<pointer.Y+214*scale);
         }
 
-        Vec Destination(Partner role, RectangleF work, double unit, bool reset, bool reduced)
+        Vec Destination(Partner role, RectangleF work, double unit, bool reset, bool reduced, bool chase=false)
         {
             if(Nearby!=null)
             {
@@ -151,12 +161,16 @@ namespace Pocket
             if(reset || protective || reduced || expires<=0 ||
                 (pendingSpace!=null && (sampledAt-pointer).Length>10*scale))pendingSpace=null;
             double drift=(pointer-anchor).Length/scale;
+            // A final short diagonal can put a formerly safe landing right
+            // under the pointer. Refresh that goal before takeoff, even if the
+            // last few pixels are inside the normal follow dead zone.
+            bool finish=chase && !protective && speed<145 && drift>2.5;
             bool yieldSpace=pressure>.14 && sinceMove>.36;
             bool fresh=pendingSpace!=null;
             if(!reset)
             {
                 if(approach>0 || contact>0)return goal;
-                if(!yieldSpace && !fresh)
+                if(!yieldSpace && !fresh && !finish)
                 {
                     if(protective || sinceMove<.09)return goal;
                     if(reduced && (settled<.30 || drift<320))return goal;
@@ -169,7 +183,7 @@ namespace Pocket
                 above,menuTime>0,caret,pendingSpace);
             pendingSpace=null;
             Vec next=places.Find();
-            if(!reset && (next-goal).Length<17*scale)
+            if(!reset && (next-goal).Length<((yieldSpace || finish) ? .5 : 17)*scale)
             {
                 pressure=0;
                 anchor=pointer;
@@ -196,9 +210,13 @@ namespace Pocket
             Begin(role,work,dpi,ref f);
             double u=f.unit;
             Vec oldFoot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
+            bool fall=play.Push(pointer,oldFoot,u,scale,f.time,playAllowed && f.press==0 &&
+                kitten.CanWatchMouse);
+            bool circle=play.Watching || fall;
+            f.fastPull=play.Flick && !circle;
             bool resting=kitten.state=="sit" || kitten.state=="idle" || kitten.state=="pet" ||
                 kitten.state=="sleep" || kitten.state=="lieDown";
-            bool pet=Stroke(oldFoot,u,resting);
+            bool pet=!circle && Stroke(oldFoot,u,resting);
             Vec target=pointer;
             if(role.Fixed)
             {
@@ -208,7 +226,7 @@ namespace Pocket
                 V face=Pursuit.Forward(-Math.PI/4)*Pursuit.Radius;
                 target=new Vec(cx+face.x*u,cy+face.z*u*Axes.Below);
             }
-            else if(smart)target=Destination(role,work,u,f.reset,f.reduced);
+            else if(smart && !circle)target=Destination(role,work,u,f.reset,f.reduced,f.fastPull);
             f.guided=quiet;
             f.anchored=role.Fixed;
             f.allowPet=pet;
@@ -217,11 +235,12 @@ namespace Pocket
             f.gazeY=pointer.Y-work.Top;
             f.width=work.Width;f.height=work.Height;
             f.x=target.X-work.Left;f.y=target.Y-work.Top;
+            if(circle)kitten.WatchMouse(ref f,fall);
             kitten.Step(f);
             Vec foot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
             double rise=Math.Max(0,kitten.pose.offset.y)*u;
             Footprint=Box(foot,76*u,98*u+rise,15*u);
-            End(Blocked(foot,70*u,98*u+rise,12*u));
+            End(!circle && Blocked(foot,70*u,98*u+rise,12*u));
         }
 
         public void Cast(Companions cast,Partner role,RectangleF work,float dpi,FrameInput f)
@@ -231,17 +250,18 @@ namespace Pocket
             double u=cast.Unit;
             Scene actors=cast.Actors;
             actors.TravelLimit(smart?(f.reduced?875:1290)*scale:0);
+            bool circle=cast.WatchCat(play,pointer,scale,f.time,playAllowed && f.press==0);
             bool pet=false;
-            if(touching)
+            if(touching && !circle)
                 for(int i=0;i<actors.Count;i++)pet|=Stroke(actors.Actor(i).Foot,u,actors.Still);
-            Vec target=smart?Destination(role,work,u,f.reset,f.reduced):pointer;
+            Vec target=smart && !circle?Destination(role,work,u,f.reset,f.reduced):pointer;
             if(smart && f.reset)
             {
                 if(role.Duo)cast.Duet.Pin(target);
                 else actors.Pin(target-new Vec(0,(Wardrobe.Height(role.ArtId)*.5)*u));
             }
             if(f.press!=0 || f.scroll!=0)cast.React(f.press,f.scroll,pointer);
-            cast.Advance(dt,pointer,target,smart || !protective,smart,!protective && (!quiet || pet));
+            cast.Advance(dt,pointer,target,smart || !protective,smart,!circle && !protective && (!quiet || pet));
             Footprint=role.Duo ? Box(cast.Duet.CatFoot,77*u,102*u,15*u) : RectangleF.Empty;
             bool risk=role.Duo && Blocked(cast.Duet.CatFoot,73*u,100*u,12*u);
             for(int i=0;i<actors.Count;i++)
@@ -254,7 +274,7 @@ namespace Pocket
                 Footprint=Footprint.IsEmpty?box:RectangleF.Union(Footprint,box);
                 risk|=Blocked(frame.Foot,(w+8)*u,(h+frame.Height+8)*u,8*u);
             }
-            End(risk);
+            End(!circle && risk);
         }
     }
 }

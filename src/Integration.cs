@@ -16,6 +16,7 @@ partial class DesktopCat
     readonly string[] predecessors={
 #if PAWCURSOR_PREVIEW
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit", @"Local\PawCursor.Nearby.Exit",
+        @"Local\PawCursor.Nearby2.Exit",
 #endif
         @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
     EventWaitHandle openRequested, desktopRequested;
