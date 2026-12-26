@@ -80,6 +80,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - shell: GNOME42
+            runner: ubuntu-22.04
+          - shell: KWin5
+            runner: ubuntu-24.04
           - shell: GNOME
             runner: ubuntu-24.04
           - shell: KWin
@@ -114,8 +118,10 @@ jobs:
               test ! -e /usr/bin/pawcursor
             '
           else
-            if [[ $DESKTOP == GNOME ]]; then
+            if [[ $DESKTOP == GNOME* ]]; then
               extra=(gnome-shell gsettings-desktop-schemas gnome-session-bin)
+            elif [[ $DESKTOP == KWin5 ]]; then
+              extra=(kwin-wayland kwin-common kpackagetool5)
             else
               extra=(kwin-wayland kwin-common kpackagetool6)
             fi

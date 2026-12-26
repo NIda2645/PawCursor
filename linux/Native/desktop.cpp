@@ -197,6 +197,10 @@ void Desktop::present() {
             shell.set_exclusive_zone(w,-1);
             transparent(sheet);
             draw_window(sheet,this,-1);
+            // A hot-unplug can close a layer surface before our next tick.
+            g_signal_connect(sheet,"destroy",G_CALLBACK(+[](GtkWidget*,gpointer data) {
+                static_cast<Desktop*>(data)->sheet=nullptr;
+            }),this);
             mapped_monitor=monitor;
         }
         if(!gtk_widget_get_visible(sheet))gtk_widget_show(sheet);

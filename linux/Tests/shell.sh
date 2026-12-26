@@ -25,10 +25,12 @@ finish() {
 trap finish EXIT
 cd /opt/pawcursor
 case "$DESKTOP" in
-    GNOME)
+    GNOME|GNOME42)
         export XDG_CURRENT_DESKTOP=GNOME
         gnome-shell --version
-        gnome-extensions install Wayland/pawcursor@miniongk.github.io.zip
+        extension=pawcursor@miniongk.github.io.zip
+        if [[ $DESKTOP == GNOME42 ]]; then extension=pawcursor-gnome42.zip; fi
+        gnome-extensions install "Wayland/$extension"
         gsettings set org.gnome.shell enabled-extensions "['pawcursor@miniongk.github.io']"
         gsettings set org.gnome.shell disable-user-extensions false
         gsettings set org.gnome.desktop.session idle-delay 0
@@ -54,10 +56,12 @@ case "$DESKTOP" in
         xdpyinfo | grep 'dimensions:'
         expected=xwayland
         ;;
-    KWin)
+    KWin|KWin5)
         export XDG_CURRENT_DESKTOP=KDE
         kwin_wayland --version
-        kpackagetool6 --type KWin/Script --install Wayland/pawcursor.kwinscript
+        tool=kpackagetool6
+        if [[ $DESKTOP == KWin5 ]]; then tool=kpackagetool5; fi
+        "$tool" --type KWin/Script --install Wayland/pawcursor.kwinscript
         # Enable the installed package in this test user's disposable home.
         printf '[Plugins]\npawcursor-pointerEnabled=true\n' > "$XDG_CONFIG_HOME/kwinrc"
         kwin_wayland --x11-display="$DISPLAY" --width 1280 --height 800 \
@@ -85,6 +89,7 @@ done
 status=$(pawcursor --status)
 echo "$status"
 grep -q "mode=$expected state=desktop.*bridge=1" <<< "$status"
+grep -Eq "updates=([3-9]|[1-9][0-9]+)( |$)" <<< "$status"
 pawcursor --pause
 pawcursor --status | grep 'state=paused.*bridge=0'
 pawcursor --quit

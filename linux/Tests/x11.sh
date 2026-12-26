@@ -1,5 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Read only this test session's virtual null sink. A silent stream keeps
+# sample timing steady even if no companion effect is playing.
+probe_output() {
+    local state=$1 target="$XDG_RUNTIME_DIR/$1.pcm"
+    pacat --playback --device=paw_test --raw --rate=24000 --format=s16le --channels=1 \
+        --latency-msec=30 < /dev/zero &
+    local silence=$!
+    parec --device=paw_test.monitor --raw --format=s16le --rate=24000 --channels=1 \
+        --latency-msec=20 > "$target" &
+    local capture=$!
+    sleep .32
+    xdotool click 1
+    sleep .35
+    xdotool click 3
+    sleep .60
+    kill "$capture" "$silence"
+    wait "$capture" || true
+    wait "$silence" || true
+    python3 - "$state" "$target" <<'PY'
+import array, sys
+from pathlib import Path
+
+pcm = array.array('h', Path(sys.argv[2]).read_bytes())
+assert len(pcm) >= 12000, len(pcm)
+peak = max(map(abs, pcm))
+print('Null sink monitor', sys.argv[1], 'samples', len(pcm), 'peak', peak)
+if sys.argv[1] == 'muted':
+    assert peak <= 1, peak
+else:
+    assert peak > 30, peak
+PY
+}
+
 export GDK_BACKEND=x11
 xdotool mousemove 1250 825
 export PAW_QA_DIR="$PAW_QA_ROOT/x11"
@@ -31,8 +64,12 @@ xdotool key alt+p
 sleep .6
 "$PAW_BIN" --status | grep 'state=studio'
 "$PAW_BIN" --desktop
+sleep .6
+probe_output audible
 "$PAW_BIN" --mute
 "$PAW_BIN" --status | grep 'state=desktop.*muted=1'
+sleep .3
+probe_output muted
 "$PAW_BIN" --mute
 "$PAW_BIN" --pause
 "$PAW_BIN" --status | grep 'state=paused'

@@ -102,7 +102,7 @@ void Desktop::track(bool enable) {
         if(bus_name)g_bus_unown_name(bus_name);
         if(conn && bridge_id)g_dbus_connection_unregister_object(conn,bridge_id);
         bus_name=bridge_id=0;
-        bridge=false;bridge_mask=0;bridge_time=0;
+        bridge=false;bridge_mask=0;bridge_time=0;bridge_updates=0;
     } else if(conn) {
         if(!iface)iface=g_dbus_node_info_new_for_xml(tracking_xml,nullptr);
         bridge_id=g_dbus_connection_register_object(conn,tracking_path,iface->interfaces[0],
@@ -123,6 +123,7 @@ void Desktop::signal(const char* data) {
     } else bridge_mask=-1;
     bridge_pos={double(x),double(y)};
     bridge_time=now();
+    ++bridge_updates;
 }
 bool Desktop::sample(Pick p,Point& local,int& buttons,int& display) {
     auto d=gdk_display_get_default();

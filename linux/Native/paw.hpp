@@ -175,6 +175,7 @@ struct Desktop {
     GdkMonitor* monitor=nullptr;
     GdkRectangle bounds{};
     int scale=1,bridge_mask=0;
+    unsigned bridge_updates=0;
     double prev_time=0,bridge_time=0;
     Point pos{},bridge_pos{},toy_pos{};
     int toy=0;

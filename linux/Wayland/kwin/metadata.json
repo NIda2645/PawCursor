@@ -14,5 +14,8 @@
   },
   "X-Plasma-API": "javascript",
   "X-Plasma-MainScript": "code/main.js",
-  "KPackageStructure": "KWin/Script"
+  "KPackageStructure": "KWin/Script",
+  "X-KDE-ServiceTypes": [
+    "KWin/Script"
+  ]
 }

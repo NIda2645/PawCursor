@@ -70,7 +70,7 @@ bool App::advance(bool force) {
         if(min(w,h)<80)return false;
         // A maximised companion window still uses a bounded Skia surface.
         int factor=max(1,int(ceil(max(w/1500.0,h/1200.0))));
-        w/=factor; h/=factor;
+        w=max(80,w/factor); h=max(80,h/factor);
         xy.x/=factor; xy.y/=factor;
         scale=clamp(scale,1,w*h>990000?1:2);
     } else {
@@ -166,6 +166,7 @@ void App::back() {
     close();
 }
 void App::quit() {
+    if(started)desk->hide();
     g_application_quit(G_APPLICATION(application));
 }
 void App::menu() {
@@ -279,9 +280,9 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
-            "PawCursor 2.1.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d\n",
+            "PawCursor 2.1.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u\n",
             mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
-            frames,prefs.muted,desk->bridge,has_hotkey,audio.written());
+            frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates);
     } else if(cmd=="studio")open();
     else if(cmd=="desktop") {
         prefs.paused=false;

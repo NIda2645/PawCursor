@@ -446,6 +446,22 @@ void Studio::settings(GtkWidget* parent) {
         "On Wayland, try the companion window or see the Linux guide for optional GNOME and KDE pointer integrations.",
         "Wayland ではミニウィンドウ、または Linux ガイドの GNOME / KDE 拡張をお試しください。",
         "Wayland에서는 미니 창을 사용하거나 Linux 안내서의 GNOME / KDE 확장을 참조하세요.")));
+    if(a.desk->wayland) {
+        auto links=put(parent,box(true,8));
+        auto resource=[this](const char* path) {
+            auto file=take(g_canonicalize_filename((a.res.root+"../"+path).c_str(),nullptr));
+            auto uri=take(g_filename_to_uri(file.c_str(),nullptr,nullptr));
+            if(uri.empty() || !gtk_show_uri_on_window(GTK_WINDOW(win),uri.c_str(),gtk_get_current_event_time(),nullptr)) {
+                auto info=gtk_message_dialog_new(GTK_WINDOW(win),GTK_DIALOG_MODAL,GTK_MESSAGE_INFO,
+                                                  GTK_BUTTONS_CLOSE,"%s",file.c_str());
+                gtk_dialog_run(GTK_DIALOG(info));gtk_widget_destroy(info);
+            }
+        };
+        put(links,button(a.local("打开扩展文件夹","開啟擴充功能資料夾","Open add-ons folder",
+            "拡張フォルダーを開く","확장 폴더 열기"),[resource]{resource("Wayland");},"compact"));
+        put(links,button(a.local("Linux 使用说明","Linux 使用說明","Linux guide","Linux ガイド","Linux 안내서"),
+            [resource]{resource("README.md");},"compact"));
+    }
     if(!a.draft.figure() || a.desk->mini()) {
         put(parent,note(a.word("volumeTip")));
         return;

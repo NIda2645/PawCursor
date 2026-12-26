@@ -46,7 +46,8 @@ if grep -q 'not found' "$qa/native-libraries.txt"; then exit 1; fi
 "$PAW_BIN" --stress-test
 "$temp/deb/opt/pawcursor/PawCursor" --version
 if "$PAW_BIN" --studio; then echo "No-display startup must fail gracefully"; exit 1; fi
-node --input-type=module --check < "$base/Wayland/gnome/extension.js"
+unzip -p "$temp/$bundle/Wayland/pawcursor@miniongk.github.io.zip" extension.js | node --input-type=module --check
+unzip -p "$temp/$bundle/Wayland/pawcursor-gnome42.zip" extension.js | node --check
 node --check "$base/Wayland/kwin/contents/code/main.js"
 unzip -t "$temp/$bundle/Wayland/pawcursor@miniongk.github.io.zip"
 unzip -t "$temp/$bundle/Wayland/pawcursor.kwinscript"

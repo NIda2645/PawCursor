@@ -19,6 +19,9 @@ pactl set-default-sink paw_test
 pactl list short sinks
 export PAW_REQUIRE_SOUND=1
 xvfb-run -a -s "-noreset -screen 0 1366x900x24" bash "$PAW_BASE/Tests/x11.sh"
+echo 'Checking HiDPI drawing, input shapes and preview at 2x scale'
+xvfb-run -a -s "-screen 0 2560x1600x24" env GDK_BACKEND=x11 GDK_SCALE=2 PAW_REQUIRE_HIDPI=1 \
+    PAW_QA_DIR="$PAW_QA_ROOT/hidpi" timeout 75 "$PAW_BIN" --smoke-test
 unset DISPLAY
 for desktop in weston sway; do
     echo "Checking native Wayland ($desktop)"

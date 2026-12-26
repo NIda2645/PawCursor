@@ -39,9 +39,13 @@ void run(App& a,int step) {
     switch(step) {
     case 0:
         expect(a,a.preview && a.frames>0 && has_pixels(a.picture.front),"first native preview");
+        if(env("PAW_REQUIRE_HIDPI"))
+            expect(a,a.request.scale==2 && a.picture.front.w==2*a.request.width,"HiDPI preview");
         ui.select(Cats,panda);
         break;
     case 1:
+        // Also exercise a quiet interval after selecting the red panda.
+        for(int i=0;i<55;++i){a.last=now()-.05;a.advance(true);}
         snapshot(a,ui.win,"studio");
         ui.page=1;ui.view();
         ui.pose(3);
@@ -68,6 +72,7 @@ void run(App& a,int step) {
         ui.select(Cats,cameo);
         break;
     case 4:
+        for(int i=0;i<55;++i){a.last=now()-.05;a.advance(true);}
         snapshot(a,ui.win,"cameo");
         ui.select(Bubu,22);
         break;
@@ -97,6 +102,8 @@ void run(App& a,int step) {
             expect(a,!d.watching,"window only input");
         } else {
             expect(a,has_pixels(a.picture.back),"two independent desktop planes");
+            if(env("PAW_REQUIRE_HIDPI"))
+                expect(a,a.request.scale==2 && a.picture.back.w==int(2*a.picture.back.width),"HiDPI desktop");
             if(d.x11) {
                 expect(a,transparent_to_input(d.planes[1]) && transparent_to_input(d.planes[0]),
                        "empty X input shapes for BOTH partners");

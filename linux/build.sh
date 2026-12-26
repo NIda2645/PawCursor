@@ -39,7 +39,15 @@ cp "$skia/THIRD-PARTY-NOTICES.txt" "$bundle/licenses/SkiaSharp-NOTICES.txt"
 dotnet_root=$(dirname "$(readlink -f "$(command -v dotnet)")")
 cp "$dotnet_root/LICENSE.txt" "$bundle/licenses/dotnet.txt"
 cp "$dotnet_root/ThirdPartyNotices.txt" "$bundle/licenses/dotnet-NOTICES.txt"
-(cd Wayland/gnome && zip -q -X "$bundle/Wayland/pawcursor@miniongk.github.io.zip" metadata.json extension.js)
+gnome_package() {
+    local target="$scratch/gnome-$1"
+    mkdir -p "$target"
+    cp "Wayland/gnome/$2" "$target/metadata.json"
+    cat "Wayland/gnome/$1.js" Wayland/gnome/relay.js > "$target/extension.js"
+    (cd "$target" && zip -q -X "$bundle/Wayland/$3.zip" metadata.json extension.js)
+}
+gnome_package extension metadata.json pawcursor@miniongk.github.io
+gnome_package legacy metadata-42.json pawcursor-gnome42
 (cd Wayland/kwin && zip -q -X -r "$bundle/Wayland/pawcursor.kwinscript" metadata.json contents)
 
 tar -czf "$out/$base.tar.gz" --owner=0 --group=0 -C "$scratch" "$base"
