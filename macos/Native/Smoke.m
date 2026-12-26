@@ -71,6 +71,7 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     };
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameAqua];
     step(15);
+    check(PCSnapshot(ui.stage,@"00-stage.png"),@"standalone live stage");
     snap(@"01-cats");
     PCChoice *coat=button(root,NSSelectorFromString(@"pick:"),3);
     check(coat!=nil,@"cat click target");
@@ -88,6 +89,7 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     [ui family:PCBalls]; [self playAction:5]; step(18);
     snap(@"04-balls");
     [ui family:PCDuo]; [self playAction:9]; step(22);
+    check(PCSnapshot(ui.stage,@"00-duo.png"),@"standalone duo stage");
     snap(@"05-duo");
     [ui family:PCCat]; [ui page:2]; step(3);
     snap(@"06-toys");

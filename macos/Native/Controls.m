@@ -7,16 +7,20 @@ BOOL PCDark(NSView *view) {
 }
 
 @implementation PCPage
+- (instancetype)initWithFrame:(NSRect)frame {
+    if ((self=[super initWithFrame:frame])) self.clipsToBounds=YES;
+    return self;
+}
 - (BOOL)isFlipped { return YES; }
 - (void)drawRect:(NSRect)r {
     if (_paper) {
         [[NSColor colorWithWhite:PCDark(self)?.143:1 alpha:1] setFill];
-        NSRectFill(r);
+        NSRectFill(NSIntersectionRect(self.bounds,r));
         [NSColor.separatorColor setFill];
-        NSRectFill(NSMakeRect(0,0,1,self.bounds.size.height));
+        NSRectFillUsingOperation(NSMakeRect(0,0,1,self.bounds.size.height),NSCompositingOperationSourceOver);
     } else {
         [[NSColor colorWithWhite:PCDark(self)?.109:.974 alpha:1] setFill];
-        NSRectFill(r);
+        NSRectFill(NSIntersectionRect(self.bounds,r));
     }
 }
 - (void)viewDidChangeEffectiveAppearance {

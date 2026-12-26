@@ -58,7 +58,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         window.contentView=_root;
         _stage=[[PCCanvas alloc] initWithFrame:R(20,20,356,287)];
         _stage.stage=YES;
-        _stage.wantsLayer=YES;
+        _stage.clipsToBounds=YES;
         __weak PCStudio *weak=self;
         _stage.input=^(NSInteger buttons, NSInteger scroll){ [weak.host react:buttons scroll:scroll]; };
         _fresh=YES;

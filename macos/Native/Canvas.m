@@ -132,7 +132,8 @@ static void shine(CGFloat x, CGFloat y, CGFloat size, NSColor *color) {
     return _background;
 }
 - (void)drawRect:(NSRect)dirty {
-    CGContextClearRect(NSGraphicsContext.currentContext.CGContext,NSRectToCGRect(dirty));
+    CGContextClearRect(NSGraphicsContext.currentContext.CGContext,
+        NSRectToCGRect(NSIntersectionRect(self.bounds,dirty)));
     NSRect r=self.bounds;
     if (_stage) {
         [[self backdrop] drawInRect:r fromRect:NSZeroRect operation:NSCompositingOperationSourceOver
