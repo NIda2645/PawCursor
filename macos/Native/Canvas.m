@@ -47,6 +47,7 @@ static void shine(CGFloat x, CGFloat y, CGFloat size, NSColor *color) {
     NSImage *_background;
 }
 - (BOOL)isFlipped { return YES; }
+- (BOOL)mouseDownCanMoveWindow { return NO; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)event { return _stage; }
 - (void)mouseDown:(NSEvent *)e { if (_input) _input(PCButtons(1,e.modifierFlags),0); }
 - (void)rightMouseDown:(NSEvent *)e { if (_input) _input(2,0); }
@@ -80,7 +81,7 @@ static void shine(CGFloat x, CGFloat y, CGFloat size, NSColor *color) {
     _background=nil;
     self.needsDisplay=YES;
 }
-- (void)paint:(DisplayFrame)f {
+- (void)paint:(ImagePlane)f {
     // A queued AppKit redraw must not outlive the engine's recycled buffer.
     @autoreleasepool {
         NSData *copy=[NSData dataWithBytes:f.pixels length:(NSUInteger)f.stride*f.pixelHeight];
@@ -132,7 +133,9 @@ static void shine(CGFloat x, CGFloat y, CGFloat size, NSColor *color) {
     return _background;
 }
 - (void)drawRect:(NSRect)dirty {
-    CGContextClearRect(NSGraphicsContext.currentContext.CGContext,
+    // Only desktop panels need to erase old pixels. Clearing a composited
+    // preview would also erase the parent background at its four corners.
+    if (!_stage) CGContextClearRect(NSGraphicsContext.currentContext.CGContext,
         NSRectToCGRect(NSIntersectionRect(self.bounds,dirty)));
     NSRect r=self.bounds;
     if (_stage) {

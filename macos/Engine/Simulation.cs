@@ -16,11 +16,54 @@ internal struct Tick
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct DisplayFrame
+internal struct ImagePlane
 {
     public nint Pixels;
-    public double Left, Top, Width, Height, Alpha;
-    public int PixelWidth, PixelHeight, Stride, Sounds, Rest, Holding;
+    public double Left, Top, Width, Height;
+    public int PixelWidth, PixelHeight, Stride;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct DisplayFrame
+{
+    public ImagePlane Front, Back;
+    public double Alpha;
+    public int Sounds, Rest, Holding;
+}
+
+// Each moving panel owns one recycled backing store, independent of the
+// distance between the two partners. The studio uses a single composited view.
+internal sealed class SceneBuffer : IDisposable
+{
+    Bitmap bitmap;
+    Graphics graphics;
+    public void Dispose()
+    {
+        graphics?.Dispose(); bitmap?.Dispose();
+        graphics=null; bitmap=null;
+    }
+    public Graphics Begin(RectangleF box, double scale, out ImagePlane plane)
+    {
+        int w=(int)Math.Ceiling(box.Width*scale), h=(int)Math.Ceiling(box.Height*scale);
+        if (w<=0 || h<=0 || w>4096 || h>4096 || (long)w*h>4000000)
+            throw new InvalidOperationException("Render bounds out of range");
+        if (bitmap==null || bitmap.Width!=w || bitmap.Height!=h)
+        {
+            Dispose();
+            bitmap=new Bitmap(w,h);
+            graphics=Graphics.FromImage(bitmap);
+            PenKit.Quality(graphics);
+        }
+        graphics.Clear(Color.Transparent);
+        graphics.ResetTransform();
+        graphics.ScaleTransform((float)scale,(float)scale);
+        graphics.TranslateTransform(-box.X,-box.Y);
+        plane=new ImagePlane {
+            Pixels=bitmap.Pixels, Left=box.Left, Top=box.Top, Width=w/scale, Height=h/scale,
+            PixelWidth=w, PixelHeight=h, Stride=bitmap.Native.RowBytes
+        };
+        return graphics;
+    }
 }
 
 internal sealed class Simulation : IDisposable
@@ -33,8 +76,7 @@ internal sealed class Simulation : IDisposable
     readonly Companions cast = new();
     Kitten kitten = new();
     Cat model;
-    Bitmap frame;
-    Graphics surface;
+    readonly SceneBuffer front = new(), back = new();
     Partner role;
     double time, sw, sh;
     int density;
@@ -47,27 +89,16 @@ internal sealed class Simulation : IDisposable
 
     public void Dispose()
     {
-        surface?.Dispose(); frame?.Dispose(); model?.Dispose(); audio.Dispose();
+        front.Dispose(); back.Dispose(); model?.Dispose(); audio.Dispose();
     }
-    void Prepare(int w, int h, int n)
+    void Prepare(int n)
     {
-        if (w <= 0 || h <= 0 || w > 8192 || h > 8192 || (long)w*h > 10000000)
-            throw new InvalidOperationException("Render bounds out of range");
-        if (frame == null || frame.Width != w || frame.Height != h)
-        {
-            surface?.Dispose();
-            frame?.Dispose();
-            frame = new Bitmap(w, h);
-            surface = Graphics.FromImage(frame);
-            PenKit.Quality(surface);
-        }
-        if ((role.Kind == 0 || role.Duo) && (density != n || model == null))
+        if ((role.Kind==0 || role.Duo) && (density!=n || model==null))
         {
             model?.Dispose();
             model = new Cat(n);
             density = n;
         }
-        surface.Clear(Color.Transparent);
     }
 
     static Partner Selection(in Tick q)
@@ -155,13 +186,11 @@ internal sealed class Simulation : IDisposable
                 t=Math.Min(t,foot.Y); b=Math.Max(b,foot.Y);
             }
             l-=102*u; r+=102*u; t-=(role.Duo?300:216)*u; b+=43*u;
-            if (role.Duo)
-            {
-                Vec cat=cast.Duet.CatFoot;
-                l=Math.Min(l,cat.X-116*u); r=Math.Max(r,cat.X+116*u);
-                t=Math.Min(t,cat.Y-165*u); b=Math.Max(b,cat.Y+68*u);
-            }
         }
+        return RoundedBox(l,t,r,b,scale);
+    }
+    static RectangleF RoundedBox(double l,double t,double r,double b,double scale)
+    {
         // Quantize span, never origin. Reuse buffers during walks and jumps.
         int width = 32*(int)Math.Ceiling((r-l+8)/32);
         int height = 32*(int)Math.Ceiling((b-t+8)/32);
@@ -171,16 +200,13 @@ internal sealed class Simulation : IDisposable
     public DisplayFrame Render(in Tick q)
     {
         double scale = Math.Clamp(q.Scale, 1, 2);
-        var rect = Box(scale);
-        int pw = (int)Math.Ceiling(rect.Width*scale), ph = (int)Math.Ceiling(rect.Height*scale);
-        int sample = (stage || scale*Zoom>1.74) ? 3 : 2;
-        Prepare(pw, ph, sample);
+        bool split = !stage && role.Duo;
+        Prepare((stage || scale*Zoom>1.74) ? 3 : 2);
+        var result = new DisplayFrame { Alpha=1 };
+        var surface = front.Begin(Box(scale),scale,out result.Front);
         int state=surface.Save();
-        double alpha=1;
         try
         {
-            surface.ScaleTransform((float)scale,(float)scale);
-            surface.TranslateTransform(-rect.X,-rect.Y);
             if (role.Kind==0)
             {
                 float u=(float)Zoom;
@@ -194,22 +220,36 @@ internal sealed class Simulation : IDisposable
                 surface.ScaleTransform(u,u);
                 model.Draw(surface, role.Id, kitten.pose, time);
             }
-            else
+            else if (split)
             {
-                cast.Draw(surface, model);
-                if (!stage) alpha=cast.OpacityAt(cursor,Math.Clamp(q.Delta,.001,.06))/255.0;
+                // The same paint order as Companions.Draw: rear kitten, then
+                // Bubu. Avoid allocating the (often empty) area between them.
+                Vec pos=cast.Duet.CatFoot;
+                float u=(float)cast.Unit;
+                var box=RoundedBox(pos.X-116*u,pos.Y-165*u,pos.X+116*u,pos.Y+68*u,scale);
+                var rear=back.Begin(box,scale,out result.Back);
+                int saved=rear.Save();
+                try
+                {
+                    rear.TranslateTransform((float)pos.X,(float)pos.Y);
+                    rear.ScaleTransform(u,u);
+                    model.Draw(rear,6,cast.Duet.Cat.pose,cast.Actors.Time);
+                }
+                finally { rear.Restore(saved); }
+                PenKit.Quality(surface);
+                Art.DrawScene(surface,cast.Actors);
             }
+            else cast.Draw(surface,model);
         }
         finally { surface.Restore(state); }
+        if (!split) back.Dispose();
         bool cat = role.Kind==0;
+        if (!stage && !cat) result.Alpha=cast.OpacityAt(cursor,Math.Clamp(q.Delta,.001,.06))/255.0;
         bool sleep = cat ? kitten.state=="sleep" : cast.Actors.Sleeping && !role.Duo;
         bool calm = cat ? kitten.state is "sit" or "idle" or "lieDown" : cast.Calm;
-        return new DisplayFrame {
-            Pixels=frame.Pixels, Left=rect.Left, Top=rect.Top,
-            Width=pw/scale, Height=ph/scale, Alpha=alpha, PixelWidth=pw, PixelHeight=ph,
-            Stride=frame.Native.RowBytes, Sounds=audio.Take(),
-            Rest=sleep?2:calm?1:0, Holding=cat && kitten.ball?1:0
-        };
+        result.Sounds=audio.Take();
+        result.Rest=sleep?2:calm?1:0;
+        result.Holding=cat && kitten.ball?1:0;
+        return result;
     }
-    public Bitmap Picture => frame;
 }

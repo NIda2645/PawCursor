@@ -19,7 +19,8 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     uint32_t _display;
     NSInteger _buttons, _wheel, _action, _rest;
     NSUInteger _down;
-    BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen;
+    BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen, _manualTest;
+    NSInteger _menuLanguage;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
@@ -30,6 +31,8 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     }
     _sound=[[PCSound alloc] initWithNames:_model.data[@"sounds"]];
     _pet=[PCOverlay new];
+    _rear=[PCOverlay new];
+    _rear.level=_pet.level-1;
     _accessory=[PCOverlay new];
     _accessory.level=_pet.level+1;
     _studio=[[PCStudio alloc] initWithModel:_model];
@@ -54,8 +57,12 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     }
     if (_testing || _model.firstLaunch) [self open];
     if (_testing) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,250*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+        // Let the ordinary run-loop timer present the studio before switching
+        // to deterministic steps for actions and screenshots.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,600*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
             @autoreleasepool {
+                self->_manualTest=YES;
+                [self->_timer invalidate]; self->_timer=nil;
                 @try { [self smoke]; }
                 @catch (NSException *e) { NSLog(@"Smoke test failed: %@",e); [self finishTest:4]; }
             }
@@ -146,11 +153,12 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 }
 - (void)hidePet {
     if (_pet.visible) [_pet orderOut:nil];
+    if (_rear.visible) [_rear orderOut:nil];
     if (_accessory.visible) [_accessory orderOut:nil];
     [_sound stop];
 }
 - (void)timer {
-    if (_testing) return;
+    if (_manualTest) return;
     BOOL shouldRun=!_asleep && !_suspended && (!_model.paused || self.onStage);
     if (!shouldRun) { [_timer invalidate]; _timer=nil; [self hidePet]; return; }
     if (_timer) return;
@@ -163,6 +171,7 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 }
 - (void)changed {
     [_model save];
+    if (_menuLanguage!=_model.language) [self applicationMenu];
     [self registerShortcut];
     [self configureMenu];
     [self timer];
@@ -214,11 +223,13 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 - (void)switchMenu:(NSMenuItem *)sender { [self apply:_model.slots[sender.tag]]; }
 - (void)dismissMenu:(id)sender { [self dismiss]; }
 - (void)applicationMenu {
+    _menuLanguage=_model.language;
     NSMenu *bar=[NSMenu new];
     NSMenuItem *top=[NSMenuItem new];
     [bar addItem:top];
     top.submenu=[[NSMenu alloc] initWithTitle:@"PawCursor"];
-    NSMenuItem *close=[top.submenu addItemWithTitle:_model.words[@"show"] action:@selector(dismissMenu:) keyEquivalent:@"w"];
+    NSString *hide=[_model local:@"收起控制台|收起控制台|Close Studio|パネルを閉じる|패널 닫기"];
+    NSMenuItem *close=[top.submenu addItemWithTitle:hide action:@selector(dismissMenu:) keyEquivalent:@"w"];
     close.target=self;
     [top.submenu addItemWithTitle:_model.words[@"quit"] action:@selector(terminate:) keyEquivalent:@"q"];
     NSApp.mainMenu=bar;
@@ -260,6 +271,15 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     [menu addItem:NSMenuItem.separatorItem];
     NSMenuItem *quit=[menu addItemWithTitle:w[@"quit"] action:@selector(terminate:) keyEquivalent:@"q"];
     quit.target=NSApp;
+}
+static BOOL validImage(ImagePlane plane) {
+    return plane.pixels && plane.pixelWidth>0 && plane.pixelHeight>0 &&
+        plane.stride>=plane.pixelWidth*4 && plane.width>0 && plane.height>0;
+}
+static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double alpha) {
+    NSRect r=NSMakeRect(NSMinX(screen)+plane.left,NSMaxY(screen)-plane.top-plane.height,plane.width,plane.height);
+    [window.canvas paint:plane];
+    [window displayAt:r opacity:alpha];
 }
 - (void)drawAt:(CFTimeInterval)now {
     BOOL stage=self.onStage;
@@ -317,7 +337,8 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     request.volume=(int)[_model gain:pick.kind];
     _reset=NO; _buttons=_wheel=_action=0;
     DisplayFrame f={0};
-    if (_next(&request,&f)!=0 || !f.pixels || f.stride<f.pixelWidth*4 || f.pixelHeight<1) {
+    if (_next(&request,&f)!=0 || !validImage(f.front) ||
+        (!stage && pick.kind==PCDuo && !validImage(f.back))) {
         [self hidePet];
         if (_testing) [NSException raise:@"PawFrameError" format:@"invalid frame"];
         _model.paused=YES;
@@ -337,12 +358,12 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
         v.toy=inside ? image : nil;
         v.showTrail=trail;
         v.cursor=NSMakePoint(p.x+offset.x,p.y+offset.y);
-        [v paint:f];
+        [v paint:f.front];
         return;
     }
-    NSRect r=NSMakeRect(NSMinX(bounds)+f.left,NSMaxY(bounds)-f.top-f.height,f.width,f.height);
-    [_pet.canvas paint:f];
-    [_pet displayAt:r opacity:f.alpha];
+    if (f.back.pixels) showLayer(_rear,f.back,bounds,f.alpha);
+    else if (_rear.visible) [_rear orderOut:nil];
+    showLayer(_pet,f.front,bounds,f.alpha);
     if (!image || _menuOpen) {
         if (_accessory.visible) [_accessory orderOut:nil];
         [_accessory.canvas clearTrail];

@@ -7,7 +7,7 @@
 @property (nonatomic, readonly) PCModel *model;
 @property (nonatomic, readonly) PCSound *sound;
 @property (nonatomic, readonly) PCStudio *studio;
-@property (nonatomic, readonly) PCOverlay *pet, *accessory;
+@property (nonatomic, readonly) PCOverlay *pet, *rear, *accessory;
 @property (nonatomic, readonly) NSStatusItem *item;
 @property (nonatomic, readonly) NSInteger frames;
 - (void)open;

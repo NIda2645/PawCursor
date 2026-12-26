@@ -36,11 +36,12 @@ internal static unsafe class Program
                 Catalog.Write(args[1]);
                 return 0;
             }
-            if (args.Length == 1 && args[0] == "--self-test")
+            if (args.Length == 1 && args[0] is "--self-test" or "--stress-test")
             {
                 Locale.VerifyAll(12, 12);
                 MotionChecks.Verify();
                 FusionChecks.Verify();
+                MacChecks.Verify(args[0] == "--stress-test");
                 Console.WriteLine("All coats, gallery entries, 30/60/120 Hz action, sound and Duo checks passed.");
                 return 0;
             }

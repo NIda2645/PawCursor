@@ -49,6 +49,6 @@ sdk="$(dirname "$(python3 -c 'import os,shutil;print(os.path.realpath(shutil.whi
 cp "$sdk/LICENSE.txt" "$res/Notices/dotnet-LICENSE.txt"
 cp "$sdk/ThirdPartyNotices.txt" "$res/Notices/dotnet-ThirdParty.txt"
 sign_app "$app"
-test_app "$app" "$out/qa"
+test_app "$app" "$out/qa" --stress-test
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/PawCursor-$rid.zip"
 echo "Built $out/PawCursor-$rid.zip"

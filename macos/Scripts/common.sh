@@ -22,7 +22,7 @@ test_app() {
         xcrun vtool -show-build "$binary" | grep -E 'minos|platform' || true
     done
     codesign --verify --deep --strict --verbose=2 "$app"
-    "$exe" --self-test
+    "$exe" "${3:---self-test}"
     PAW_QA_DIR="$qa" python3 - "$exe" <<'PY'
 import subprocess, sys
 subprocess.run([sys.argv[1], "--smoke-test"], timeout=90, check=True)

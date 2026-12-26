@@ -59,6 +59,10 @@ static NSInteger defaultLanguage(void) {
     NSData *_userPNG;
 }
 - (instancetype)initForTest:(BOOL)testing {
+    NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
+    return [self initForTest:testing values:v];
+}
+- (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)v {
     if ((self=[super init])) {
         _testing=testing;
         NSURL *file=[NSBundle.mainBundle URLForResource:@"Catalog" withExtension:@"json"];
@@ -66,7 +70,6 @@ static NSInteger defaultLanguage(void) {
         _data=raw ? [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil] : nil;
         if ([_data[@"locales"] count]!=5 || [_data[@"sounds"] count]!=16) return nil;
         _images=[NSMutableDictionary dictionary];
-        NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
         _firstLaunch=!v;
         _language=integer(v[@"language"],0,4,testing ? 0 : defaultLanguage());
         _active=integer(v[@"active"],0,3,0);
@@ -99,8 +102,7 @@ static NSInteger defaultLanguage(void) {
     }
     return self;
 }
-- (void)save {
-    if (_testing) return;
+- (NSDictionary *)values {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
         @"shortcut":@(_shortcut)} mutableCopy];
@@ -110,7 +112,10 @@ static NSInteger defaultLanguage(void) {
     }
     if (_previous) v[@"last"]=_previous.values;
     if (_userPNG) v[@"png"]=_userPNG;
-    [NSUserDefaults.standardUserDefaults setObject:v forKey:@"Studio1"];
+    return v;
+}
+- (void)save {
+    if (!_testing) [NSUserDefaults.standardUserDefaults setObject:self.values forKey:@"Studio1"];
 }
 - (PCPick *)live { return _slots[_active]; }
 - (void)select:(PCPick *)pick {

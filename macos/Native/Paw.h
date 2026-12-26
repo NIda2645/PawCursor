@@ -10,8 +10,14 @@ typedef struct {
 
 typedef struct {
     const void *pixels;
-    double left, top, width, height, alpha;
-    int32_t pixelWidth, pixelHeight, stride, sounds, rest, holding;
+    double left, top, width, height;
+    int32_t pixelWidth, pixelHeight, stride;
+} ImagePlane;
+
+typedef struct {
+    ImagePlane front, back;
+    double alpha;
+    int32_t sounds, rest, holding;
 } DisplayFrame;
 
 enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16 };
@@ -39,6 +45,8 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) NSInteger language, toy;
 @property (nonatomic) NSImage *custom;
 - (instancetype)initForTest:(BOOL)testing;
+- (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values;
+- (NSDictionary *)values;
 - (void)save;
 - (void)select:(PCPick *)pick;
 - (NSString *)local:(NSString *)pipe;
@@ -64,7 +72,7 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) BOOL stage, showTrail;
 @property (nonatomic) NSInteger kind;
 @property (nonatomic, copy) void (^input)(NSInteger press, NSInteger scroll);
-- (void)paint:(DisplayFrame)frame;
+- (void)paint:(ImagePlane)frame;
 - (void)clearTrail;
 - (void)shiftTrail:(NSPoint)offset;
 @end

@@ -15,6 +15,25 @@ BOOL PCSnapshot(NSView *view, NSString *filename) {
     NSBitmapImageRep *bitmap=[view bitmapImageRepForCachingDisplayInRect:view.bounds];
     if (!bitmap) return NO;
     [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
+    // An unrelated right-hand pane once cleared the live preview when
+    // AppKit handed it a dirty rect larger than its bounds. Check the actual
+    // composited pixels, not just whether a stage image was supplied.
+    if (NSWidth(view.bounds)==936 && NSHeight(view.bounds)==578) {
+        CGFloat ratio=bitmap.pixelsWide/NSWidth(view.bounds);
+        NSColor *(^sample)(int,int)=^NSColor *(int x,int y) {
+            return [[bitmap colorAtX:round(x*ratio) y:round(y*ratio)]
+                colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+        };
+        BOOL colored=NO;
+        for (int y=50;y<520;y+=50) {
+            NSColor *p=sample(81,y);
+            if (fmax(p.redComponent,p.blueComponent)-fmin(p.redComponent,p.blueComponent)>.055) colored=YES;
+        }
+        check(colored,@"studio preview is hidden");
+        check(sample(21,21).alphaComponent>.99 && sample(21,556).alphaComponent>.99 &&
+              sample(374,21).alphaComponent>.99 && sample(374,556).alphaComponent>.99,
+              @"missing background behind the rounded preview");
+    }
     NSData *data=[bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
     return data.length>1000 && [data writeToFile:[out stringByAppendingPathComponent:filename] atomically:YES];
 }
@@ -38,6 +57,10 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     PCModel *model=self.model;
     NSView *root=window.contentView;
     check(window.visible && !self.pet.visible,@"studio launch");
+    check(self.frames>=2 && ui.stage.picture.valid,@"main run-loop animation timer");
+    NSPoint target=[ui.stage convertPoint:NSMakePoint(144,166) toView:root.superview];
+    check([root hitTest:target]==ui.stage,@"live preview mouse target");
+    check(!ui.stage.mouseDownCanMoveWindow,@"dragging the kitten must not drag Studio");
     check(self.sound.loaded==16,@"decode 16 offline audio clips");
     check(self.item.menu!=nil && self.item.button!=nil,@"status bar");
     [self menuNeedsUpdate:self.item.menu];
@@ -73,6 +96,11 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     step(15);
     check(PCSnapshot(ui.stage,@"00-stage.png"),@"standalone live stage");
     snap(@"01-cats");
+    NSEvent *optionClick=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
+        location:[ui.stage convertPoint:NSMakePoint(171,195) toView:nil]
+        modifierFlags:NSEventModifierFlagOption timestamp:time windowNumber:window.windowNumber
+        context:nil eventNumber:1 clickCount:1 pressure:1];
+    [ui.stage mouseDown:optionClick]; step(15);
     PCChoice *coat=button(root,NSSelectorFromString(@"pick:"),3);
     check(coat!=nil,@"cat click target");
     [coat performClick:nil];
@@ -99,6 +127,8 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     [ui page:3]; [ui refresh];
     snap(@"07-settings-en-dark");
+    [ui page:0]; [ui family:PCBubu]; [ui look:14]; step(18);
+    snap(@"07-bubu-en-dark");
     for (int lang=1;lang<5;lang++) {
         model.language=lang;
         [ui refresh];
@@ -127,14 +157,19 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
         [self apply:model.slots[k]]; step(2);
         [self react:4 scroll:0]; step(6);
         check(self.pet.visible && self.pet.canvas.picture.valid,@"desktop gallery");
+        check(self.rear.visible==(k==PCDuo) && self.rear.ignoresMouseEvents,@"duo layering");
+        if (k==PCDuo) check(self.rear.canvas.picture.valid && self.rear.level<self.pet.level,@"cat behind Bubu");
     }
     [self apply:model.previous]; step(1);
-    check(model.live.kind==PCBalls && model.previous.kind==PCDuo,@"restore previous");
+    check(model.live.kind==PCBalls && model.previous.kind==PCDuo && !self.rear.visible,@"restore previous");
     model.levels[PCBalls]=@61;
     model.muted=YES; step(1);
     check([model gain:PCBalls]==0,@"mute");
     model.muted=NO;
     check([model gain:PCBalls]==61 && [model gain:PCCat]==35,@"independent gain");
+    PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
+    check([restored.values isEqual:model.values] && restored.custom.valid &&
+        restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");
     fprintf(stdout,"AppKit OK: %ld frames, %lu WAVs decoded, %lu play calls accepted, 5 languages, 4 roles, apply/back, pause and mouse passthrough.\n",
         (long)self.frames,(unsigned long)self.sound.loaded,(unsigned long)self.sound.triggered);
     fflush(stdout);
