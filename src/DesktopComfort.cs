@@ -8,7 +8,10 @@ partial class DesktopCat
     // User pause, automatic fullscreen suspension and the five-second desktop
     // preview have separate lifetimes. Closing a movie must never undo Pause.
     bool pauseRegistered, middleShortcut, reducedMotion, fullscreen, systemMenu;
-    bool studioShortcut=true, hideFullscreen;
+    bool studioShortcut=true, hideFullscreen, findSpace;
+    readonly SpaceProbe probe=new SpaceProbe();
+    IntPtr foreground;
+    double menuUntil;
     Point lastPointer;
     bool havePointer;
     int pauseKey=1;
@@ -84,6 +87,7 @@ partial class DesktopCat
         if(now>=inspectAt)
         {
             inspectAt=now+.07;
+            if(findSpace)foreground=GetForegroundWindow();
             var state=new GuiState{size=Marshal.SizeOf(typeof(GuiState))};
             bool ok=GetGUIThreadInfo(0,ref state);
             systemMenu=ok && (state.flags&0x1e)!=0;
@@ -96,6 +100,25 @@ partial class DesktopCat
             }
         }
         return false;
+    }
+    void ObserveBackground(Input input, Partner role, bool reset)
+    {
+        guide.Nearby=null;
+        if(reset){probe.Stop();menuUntil=0;}
+        if(!findSpace || test || studio.Visible || role.Spot!=Partner.Smart || reducedMotion ||
+            paused || fullscreen || shuttingDown || !pocketArea.Contains(input.pointer))
+        {
+            probe.Stop();
+            return;
+        }
+        if((input.raw&2)!=0)menuUntil=input.time+1.8;
+        bool busy=input.noPointer || input.menu || input.dragging || input.precision || input.busy ||
+            input.time<menuUntil || priorButtons!=0 || input.scroll!=0;
+        // Ignore our own position on hosts that composite layered windows
+        // into the desktop. No temporary hiding or capture exclusion switch.
+        RectangleF mask=reset || (hideFromCapture && privacyReady)?RectangleF.Empty:guide.Footprint;
+        guide.Nearby=probe.Update(input.time,input.pointer,pocketArea,dpi,role,busy,
+            input.scroll!=0,foreground,mask);
     }
     void ClearShortcuts()
     {
@@ -126,6 +149,8 @@ partial class DesktopCat
         if(option=="studioKey")studioShortcut=!studioShortcut;
         if(option=="middleKey")middleShortcut=!middleShortcut;
         if(option=="reduce")reducedMotion=!reducedMotion;
+        if(option=="distance" && id>=0 && id<3)guide.Distance=id;
+        if(option=="findSpace"){findSpace=!findSpace;probe.Stop();inspectAt=0;}
         if(option=="fullscreen"){hideFullscreen=!hideFullscreen;checkScreenAt=0;}
         if(keys)RegisterShortcut();
         SaveOptions(); SyncStudio();

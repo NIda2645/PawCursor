@@ -7,11 +7,24 @@ internal sealed class Words
     public Words(int langId){lang=langId;}
     string T(string text){return text.Split('|')[lang];}
     public string[] Split(string list){return T(list).Split('/');}
+    public string FollowSpace {get{return T("跟随距离|跟隨距離|Following distance|ついてくる距離|따라오는 거리");}}
+    public string FindSpace {get{return T("就近找空白  ·  实验功能|就近找空白  ·  實驗功能|Prefer clear areas nearby  ·  Experimental|近くの余白を探す  ·  試験機能|주변 빈 곳 찾기  ·  실험 기능");}}
+    public string ShapeOnly {get{return T("仅按距离跟随，未读取屏幕颜色|僅依距離跟隨，未讀取螢幕顏色|Distance only · Screen sampling is off|距離のみ使用。画面の色は読み取りません|거리만 사용하며 화면 색을 읽지 않아요");}}
+    public string ShapeHint {get{return T("只影响「智能陪伴」，鼠标靠近时仍可摸摸它|只影響「智慧陪伴」，滑鼠靠近時仍可摸摸牠|For Smart mode only. Move slowly to pet your companion.|おまかせモードで有効。ゆっくり近づくとなでられます|스마트 모드에서만 적용돼요. 천천히 다가가 쓰다듬어 보세요");}}
+    public string SampleHint {get{return T("鼠标停稳后，读取附近一小块画面的颜色，每秒最多一次。|滑鼠停穩後，讀取附近一小塊畫面的顏色，每秒最多一次。|Samples the area around a still pointer at most once per second.|停止したポインタの周囲の色を毎秒最大1回読み取ります。|포인터가 멈추면 주변의 좁은 영역만 초당 최대 한 번 읽어요.");}}
+    public string LocalHint {get{return T("只在本机分析颜色和边缘，不存图、不上传。|只在本機分析顏色和邊緣，不存圖、不上傳。|Colors and edges stay on this PC. No images saved or sent.|端末内で色や輪郭を判定し、画像を保存・送信しません。|이 기기에서만 색과 윤곽을 분석하며 이미지를 저장하거나 전송하지 않아요.");}}
+    public string LimitHint {get{return T("遇到卡顿会自动降低频率，必要时只按距离跟随。|遇到延遲會自動降低頻率，必要時只依距離跟隨。|Slow samples trigger a cooldown. Distance tracking continues.|負荷が高いときは頻度を下げ、距離だけで追います。|부하가 크면 색상 확인 빈도를 줄이고 거리만 사용해요.");}}
+    public string SampleFailed {get{return T("上次取色未成功，暂时按距离跟随|上次取色未成功，暫時依距離跟隨|Last sample unavailable · Using distance only|前回の読み取りに失敗。距離のみ使用します|마지막 확인에 실패해 잠시 거리만 사용해요");}}
+    public string SampleReady {get{return T("已开启，回到桌面后等待鼠标停稳|已開啟，回到桌面後等待滑鼠停穩|Ready · Waiting for the pointer to settle on the desktop|オン · デスクトップでポインタの停止を待っています|켜짐 · 바탕 화면에서 포인터가 멈추기를 기다려요");}}
+    public string SampleCount {get{return T("本次取色 {0} 次    上次 {1} ms|本次取色 {0} 次    上次 {1} ms|{0} samples this session    Last {1} ms|今回 {0} 回    直近 {1} ms|이번 세션 {0}회    최근 {1} ms");}}
+    public string SampleCool {get{return T("已降频|已降頻|Cooling down|負荷軽減中|빈도 줄임");}}
+    public string SampleIdle {get{return T("已待命，使用智能陪伴并关闭「减少动作」后生效|已待命，使用智慧陪伴並關閉「減少動作」後生效|Standing by · Use Smart mode with reduced motion off|待機中 · おまかせで動きの軽減をオフにすると有効|대기 중 · 스마트 모드에서 동작 줄이기를 꺼 주세요");}}
+    public string[] Distances {get{return Split("近一点/适中/多留空间|近一點/適中/多留空間|Close/Medium/Extra space|近め/ふつう/広め|가까이/보통/넉넉하게");}}
     public string Mode {get{return T("陪伴方式|陪伴方式|Mode|モード|동행 모드");}}
     public string Smart {get{return T("智能陪伴|智慧陪伴|Smart|おまかせ|스마트");}}
     public string Play {get{return T("贴身互动|貼身互動|Playful|いっしょに遊ぶ|가까이 놀기");}}
     public string Park {get{return T("靠边休息|靠邊休息|Rest in place|指定位置で休む|자리 고정");}}
-    public string SmartTip {get{return T("保持距离，拖选时停下来等你|保持距離，拖選時停下來等你|Keep some space and wait while you drag|距離をとり、ドラッグ中は待ちます|거리를 두고 드래그할 때 기다려요");}}
+    public string SmartTip {get{return T("跟在身边，拖选时等你。距离和找空白可在设置中调整|跟在身邊，拖選時等你。距離和找空白可在設定中調整|Adjust distance and clear areas in Settings|距離や余白の検索は設定で調整できます|설정에서 거리와 빈 곳 찾기를 조절해요");}}
     public string PlayTip {get{return T("跟紧鼠标，点击和滚轮会触发动作|跟緊滑鼠，點擊和滾輪會觸發動作|Stay close and react to clicks and scrolls|ポインタを追い、クリックやスクロールに反応|포인터를 따라 클릭과 스크롤에 반응해요");}}
     public string ParkTip {get{return T("留在选定位置，偶尔眨眼、打盹|留在選定位置，偶爾眨眼、打盹|Stay in place, blink and nap|指定した場所でまばたきやお昼寝|고른 자리에서 눈을 깜빡이고 낮잠을 자요");}}
     public string PinLater {get{return T("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정");}}

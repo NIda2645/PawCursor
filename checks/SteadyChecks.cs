@@ -61,15 +61,20 @@ namespace Pocket
             {
                 for(int i=0;i<(int)Math.Round(sec*Hz);i++)Step(p);
             }
+            public bool Clear(Vec p)
+            {
+                return !Guide.Footprint.IntersectsWith(new RectangleF((float)p.X-16*Scale,(float)p.Y-16*Scale,32*Scale,32*Scale));
+            }
             public void Assert(bool ok,string why)
             {
                 if(!ok)throw new Exception(why+" role "+Role.Serialize()+" @"+Scale+" "+Hz+" Hz frame "+Time);
             }
         }
 
-        static void Office(Partner role,float scale,int hz)
+        static void Office(Partner role,float scale,int hz,int distance)
         {
             var t=new Trial(role,scale,hz);
+            t.Guide.Distance=distance;
             Vec p=t.At(861,430);
             t.Wait(p,3.5);
             Vec seat=t.Here,friend=t.Friend;
@@ -91,10 +96,12 @@ namespace Pocket
             Vec away=t.At(120,170);
             t.Wait(away,5);
             t.Assert((t.Here-seat).Length>260*scale,"did not resume following");
-            t.Assert((t.Here-away).Length>84*scale && (t.Friend-away).Length>84*scale,"covered click");
+            t.Assert(t.Clear(away),"covered click "+t.Guide.Footprint+" at "+away.X+","+away.Y);
+            if(distance==2)t.Assert((t.Here-away).Length>84*scale && (t.Friend-away).Length>84*scale,"lost wide clearance");
             Vec under=t.Here-new Vec(0,32*scale);
             t.Wait(under,5);
-            t.Assert((t.Here-under).Length>86*scale && (t.Friend-under).Length>86*scale,"did not step away");
+            t.Assert(t.Clear(under),"did not step away "+t.Guide.Footprint+" at "+under.X+","+under.Y);
+            if(distance==2)t.Assert((t.Here-under).Length>86*scale && (t.Friend-under).Length>86*scale,"wide clearance after yielding");
             t.Wait(under,2.2);
         }
 
@@ -157,7 +164,7 @@ namespace Pocket
                     for(int size=0;size<3;size++)
                     {
                         Partner role=pick;role.Size=size;
-                        Office(role,scale,size==0?30:size==1?60:100);
+                        for(int distance=0;distance<3;distance++)Office(role,scale,size==0?30:size==1?60:100,distance);
                     }
             }
             Pet(Roles[0]);Pet(Roles[1]);

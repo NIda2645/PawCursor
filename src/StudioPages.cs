@@ -223,9 +223,28 @@ sealed partial class StudioWindow
         Divider(g,Rx,582,Rx+Rw);
         Write(g,words.StageOnly,R(Rx,593,Rw,31),12.5f,muted,false,true);
     }
+    void PlaceOptions(Graphics g)
+    {
+        Write(g,words.FollowSpace,R(Rx,194,Rw,31),15,ink,true,true);
+        Bar(g,R(Rx,234,Rw,41),words.Distances,current.Distance,"distance",13);
+        Write(g,words.ShapeHint,R(Rx,282,Rw,29),12.5f,muted,false,true);
+        Flag(g,327,words.FindSpace,"findSpace",current.FindSpace);
+        Write(g,words.SampleHint,R(Rx,386,Rw,26),12.5f,ink,false,true);
+        Write(g,words.LocalHint,R(Rx,413,Rw,26),12.5f,muted,false,true);
+        Write(g,words.LimitHint,R(Rx,440,Rw,26),12.5f,muted,false,true);
+        bool waiting=current.Reduce || Book.Current.Spot!=Partner.Smart || current.Paused;
+        bool on=current.FindSpace && !waiting;
+        string status=!current.FindSpace?words.ShapeOnly:current.Paused?words.Paused:waiting?words.SampleIdle:
+            current.SampleCount==0?words.SampleReady:current.SampleFailed?words.SampleFailed:
+            String.Format(words.SampleCount,current.SampleCount,current.SampleMs.ToString("F2"))+
+                (current.Cooling?"   ·   "+words.SampleCool:"");
+        FillRound(g,R(Rx,483,Rw,44),10,on?peach:soft,Color.Transparent,0);
+        Dot(g,Rx+17,505,3.8f,on?(current.Cooling?accent:green):muted);
+        Write(g,status,R(Rx+30,484,Rw-40,42),12.5f,on?accentInk:muted,true,true);
+    }
     void Options(Graphics g)
     {
-        Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus},settingsTab,"preferences",13);
+        Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus,words.Smart},settingsTab,"preferences",13);
         if(settingsTab==0)
         {
             Write(g,words.Audio+"   ·   "+words.Families[family],R(Rx,190,Rw-185,35),15,ink,true,true);
@@ -240,6 +259,7 @@ sealed partial class StudioWindow
             Bar(g,R(Rx,447,Rw,41),Locale.NativeNames,current.Lang,"lang",12.5f);
             Write(g,words.AutoApply+"    ·    "+words.TrayTip,R(Rx,499,Rw,34),12.5f,muted,false,true);
         }
+        else if(settingsTab==2)PlaceOptions(g);
         else
         {
             Flag(g,194,words.Reduce,"reduce",current.Reduce);

@@ -37,15 +37,19 @@ sealed partial class StudioWindow
                 Verify.Check(state.Book.Current.Spot==-1,"draft escaped");
                 Dispatch("spot",Partner.Smart);
             }
-            for(int view=0;view<6;view++)
+            for(int view=0;view<10;view++)
             {
-                activeTab=view>=2 && view<=4?3:0;
-                settingsTab=view==3?1:0;
+                activeTab=(view>=2 && view<=4) || view>=6?3:0;
+                settingsTab=view>=6?2:view==3?1:0;
+                current.Distance=view==8?2:0;
+                current.FindSpace=view>=7;
+                current.Cooling=view==8;current.SampleFailed=view==9;
+                current.SampleCount=24;current.SampleMs=9.478;
                 places=view==1;
                 current.HasPause=view!=3 || lang==0;
                 current.Paused=view==4;
                 state.Book.Muted=view==5;
-                using(var bmp=Frame(1,view==3 || view==5))
+                using(var bmp=Frame(1,view==3 || view==5 || view==8))
                 {
                     if(!String.IsNullOrEmpty(path) && Directory.Exists(path))
                         bmp.Save(Path.Combine(path,"comfort-"+lang+"-"+view+".png"),ImageFormat.Png);

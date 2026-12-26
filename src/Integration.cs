@@ -15,7 +15,7 @@ partial class DesktopCat
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
     readonly string[] predecessors={
 #if PAWCURSOR_PREVIEW
-        @"Local\PawCursor.Fusion.Exit",
+        @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit",
 #endif
         @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
     EventWaitHandle openRequested, desktopRequested;
@@ -162,6 +162,7 @@ partial class DesktopCat
     }
     void Withdraw()
     {
+        probe.Stop();
         ready=false;
         if(Visible)Hide();
         if(overlay.Visible)overlay.Hide();
@@ -272,6 +273,7 @@ partial class DesktopCat
             dragging=input.dragging,precision=input.precision,menu=input.menu,
             noPointer=!visible,reduced=reducedMotion,caret=caret
         };
+        ObserveBackground(input,role,reset);
         guide.Cast(companions,role,pocketArea,dpi,sample);
         if(reset && role.Duo)CreateSurface();
         if(!guide.Audible || studio.Visible)effects.Stop();

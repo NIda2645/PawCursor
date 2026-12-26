@@ -422,7 +422,8 @@ internal sealed partial class Kitten
             (inPetZone&&path.screenSpeed<560)||
             (contact&&hoverY<26&&hoverY>-49&&Math.Abs(hoverX)<40&&path.screenSpeed<420)||
             (visibleGap<path.RestRadius+16&&restMove<15&&path.screenSpeed<180));
-        bool sitWatch=!f.fastRest&&(action=="sit"||action=="loading")&&!eventNow&&!idleQuirkPlaying&&visibleGap<96;
+        double stepThreshold=f.guided && !f.anchored ? 20 : 96;
+        bool sitWatch=!f.fastRest&&(action=="sit"||action=="loading")&&!eventNow&&!idleQuirkPlaying&&visibleGap<stepThreshold;
         bool moved=f.fastRest?restMove>2.5:(restingSleep?(!inPetZone&&restMove>34):(!sitWatch&&!inDeadzone&&restMove>2.5));
         // Tiny accidental mouse nudge while sleeping triggers a lazy ear-twitch & eye-slit peek without yanking awake!
         if(!f.fastRest&&restingSleep&&!eventNow&&restMove>2.5&&restMove<=34&&path.screenSpeed>12)
@@ -663,7 +664,7 @@ internal sealed partial class Kitten
         // Start a chase from planted paws. Bringing the hips up takes a few
         // frames; allowing Follow to accelerate through them drags a seated cat.
         bool lowRest=action=="sit"||action=="loading"||action=="idle";
-        if(!f.fastRest && manual=="" && visibleGap>=96 && !willHold && lowRest && body.hips.y<23)
+        if(!f.fastRest && manual=="" && visibleGap>=stepThreshold && !willHold && lowRest && body.hips.y<23)
         {
             pause=0;
             path.pivoting=false;
@@ -695,6 +696,8 @@ internal sealed partial class Kitten
         {
             standing=true;
             double goal=path.RestDirection(0,f.width/f.unit,0,f.height/f.unit/Axes.Below);
+            if(f.guided && Math.Abs(f.gazeX-curCatX)>16*f.unit)
+                goal=f.gazeX<curCatX?-.76:.76;
             if(Math.Abs(Ease.Delta(path.yaw-goal))>.18)path.Pivot(goal,95/Pursuit.Radius);
         }
         if(action=="spinFall")
@@ -1043,6 +1046,13 @@ internal sealed partial class Kitten
         if(!initialized||f.reset)
         {
             Reset(point,pixels,f.time);
+            if(f.guided && !f.anchored)
+            {
+                // The smart goal already includes clearance. The normal
+                // chase radius would add a second, direction-dependent gap.
+                path.RestRadius=9;
+                path.LandAt(point-Pursuit.Forward(path.yaw)*path.RestRadius,path.yaw,new V());
+            }
             dt=.016;
         }
         step+=dt;

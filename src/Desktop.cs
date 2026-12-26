@@ -17,7 +17,7 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
 
 #if PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-steady-preview")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview")]
 #else
 [assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
 #endif
@@ -144,8 +144,8 @@ partial class DesktopCat : Form
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
 #if PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.1  ·  Preview";
-    const string Profile="PawCursorFusion-Preview", Channel=@"Local\PawCursor.Preview.", ProductLabel="PawCursor Preview";
+    internal const string Edition="PawCursor   2.1  ·  Nearby";
+    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby.", ProductLabel="PawCursor Nearby";
 #else
     internal const string Edition="PawCursor   2.1";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
@@ -155,7 +155,11 @@ partial class DesktopCat : Form
     {
 #if PAWCURSOR_PREVIEW
         if(!File.Exists(local))
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursorFusion", Path.GetFileName(local));
+        {
+            string baseDir=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string previous=Path.Combine(baseDir,"PawCursorFusion-Preview",Path.GetFileName(local));
+            return File.Exists(previous)?previous:Path.Combine(baseDir,"PawCursorFusion",Path.GetFileName(local));
+        }
 #endif
         return local;
     }
@@ -191,6 +195,9 @@ partial class DesktopCat : Form
             Book = roster, Legacy = legacy, HasKey = hotkeyRegistered, Saved = saved,
             PauseKey=pauseKey, HasPause=pauseRegistered, StudioKey=studioShortcut, MiddleKey=middleShortcut,
             Reduce=reducedMotion, Fullscreen=hideFullscreen,
+            FindSpace=findSpace, Distance=guide.Distance, SampleCount=probe.Gate.Count,
+            SampleMs=probe.Gate.LastMs, Cooling=probe.Gate.Cooling(clock.Elapsed.TotalSeconds),
+            SampleFailed=probe.Gate.Failed,
             ArtReady = artReady, PrivacyReady = privacyReady,
             Coat = coat,
             Size = selected,
@@ -292,7 +299,7 @@ partial class DesktopCat : Form
         try
         {
             saved = false;
-            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 1);
+            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -352,6 +359,12 @@ partial class DesktopCat : Form
                             // enabled it without asking, including for maximized windows.
                             hideFullscreen=values.Length>=15 && values[12]!=0;
                             studioShortcut=values[13]!=0;
+                            if(values.Length>=17 && values[14]==2)
+                            {
+                                if(values[15]>=0 && values[15]<=2)guide.Distance=values[15];
+                                // Permission to inspect pixels belongs to this profile only.
+                                findSpace=source==config && values[16]==1;
+                            }
                         }
                     }
                     if (Path.GetFileName(source) == "settings.txt" && lines.Length >= 2)
@@ -515,6 +528,7 @@ partial class DesktopCat : Form
                 hotkeyRegistered = false;
             }
             shuttingDown=true;
+            probe.Stop();
             timer.Dispose();
             effects.Dispose();
             tray.Visible = false;
@@ -691,6 +705,7 @@ partial class DesktopCat : Form
                 return;
             }
             input.reset |= RefreshWorkArea(role,input.pointer);
+            ObserveBackground(input,role,input.reset);
             area=pocketArea;
             if(input.reset)CreateSurface();
             Pose pose = await Render(input);

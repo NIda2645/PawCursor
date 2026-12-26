@@ -12,6 +12,12 @@ namespace Pocket
         bool started, above, smart, quiet, unavailable, protective, touching;
         double dt, scale, speed, settled, slow, pause, pressure, sinceMove, menuTime;
         double approach, contact;
+        public int Distance { get; set; }
+        SpaceMap pendingSpace;
+        Vec sampledAt;
+        double expires;
+        public SpaceMap Nearby { private get; set; }
+        public RectangleF Footprint { get; private set; }
         public byte Alpha { get { return 255; } }
         public bool Audible { get; private set; }
 
@@ -90,78 +96,56 @@ namespace Pocket
             if(unavailable)return false;
             double x=(Math.Abs(foot.X-pointer.X)-halfWidth)/scale;
             double y=(Math.Max(foot.Y-pointer.Y-height,pointer.Y-foot.Y-bottom))/scale;
-            return (x<242 && y<22) || (x<143 && y<66) ||
+            return (x<180 && y<16) || (x<22 && y<19) ||
                 (menuTime>0 && x<235 && foot.Y+bottom>pointer.Y && foot.Y-height<pointer.Y+214*scale);
         }
 
         Vec Destination(Partner role, RectangleF work, double unit, bool reset, bool reduced)
         {
+            if(Nearby!=null)
+            {
+                pendingSpace=Nearby;
+                Nearby=null;
+                sampledAt=pointer;
+                expires=.55;
+            }
+            expires-=dt;
+            if(reset || protective || reduced || expires<=0 ||
+                (pendingSpace!=null && (sampledAt-pointer).Length>10*scale))pendingSpace=null;
             double drift=(pointer-anchor).Length/scale;
-            // Work inside a generous dead zone. A fly-by or a tiny selection
-            // should move only the eyes. Relocate once if a target stays covered.
             bool yieldSpace=pressure>.14 && sinceMove>.36;
+            bool fresh=pendingSpace!=null;
             if(!reset)
             {
                 if(approach>0 || contact>0)return goal;
-                if(!yieldSpace)
+                if(!yieldSpace && !fresh)
                 {
-                    if(protective || sinceMove<.10)return goal;
+                    if(protective || sinceMove<.09)return goal;
                     if(reduced && (settled<.30 || drift<320))return goal;
-                    if(drift<128 || (drift<245 && settled<.12))return goal;
+                    double threshold=Distance==0?70:Distance==1?96:128;
+                    if(drift<threshold || (drift<threshold*1.95 && settled<.105))return goal;
                 }
             }
 
-            bool cat=role.Kind==Partner.Cat, pair=role.Duo;
-            double h=cat?133:pair?138:role.Group?116:Wardrobe.Height(role.ArtId)+34;
-            double rawWidth=cat?128:pair?146:role.Group?198:Wardrobe.Width(role.ArtId)*.5+13;
-            double half=rawWidth*unit;
-            double top=work.Top+h*unit, bottom=work.Bottom-(cat?55:pair?30:28)*unit;
-            double pad=105*scale;
-            double high=pointer.Y-pad-(cat?52:pair?24:role.Group?26:17)*unit;
-            double low=pointer.Y+pad+h*unit;
-            double x=Fit(pointer.X+(cat?-44:0)*unit,work.Left+half,work.Right-half);
-            double highY=Fit(high,top,bottom), lowY=Fit(low,top,bottom);
-            // Prefer the same side on successive moves. If it no longer
-            // fits, pick the closer safe berth without crossing back and forth.
-            double a=Math.Max(0,top-high), b=Math.Max(0,low-bottom);
-            double tail=(cat?48:27)*unit;
-            if(CoversCaret(x-half,highY-h*unit,x+half,highY+tail))a+=330*scale;
-            if(CoversCaret(x-half,lowY-h*unit,x+half,lowY+tail))b+=330*scale;
-            if(menuTime>0)b+=145*scale;
-            // Common menus open below the click. Prefer the upper berth
-            // on first placement, even near the right-hand screen edge.
-            if(reset && a>0 && b==0)above=false;
-            if(a+20*scale<b)above=true;
-            if(b+20*scale<a)above=false;
-            double y=above?highY:lowY;
-
-            // On a shallow monitor, beside a menu, or near a large IME caret,
-            // there may be no vertical berth. Use available horizontal space.
-            if(Math.Min(a,b)>42*scale)
+            var places=new RestingPlace(role,work,pointer,goal,!reset,scale,unit,Distance,
+                above,menuTime>0,caret,pendingSpace);
+            pendingSpace=null;
+            Vec next=places.Find();
+            if(!reset && (next-goal).Length<17*scale)
             {
-                double gap=half+268*scale;
-                double xl=pointer.X-gap, xr=pointer.X+gap;
-                bool left=xl>=work.Left+half, right=xr<=work.Right-half;
-                if(left || right)
-                {
-                    x=left && (!right || (!reset && goal.X<pointer.X))?xl:xr;
-                    y=Fit(pointer.Y+39*unit,top,bottom);
-                    if(caret.Height>0 && CoversCaret(x-half,y-h*unit,x+half,y+tail))
-                    {
-                        if(left && right)x=x==xl?xr:xl;
-                        else y=above?highY:lowY;
-                    }
-                }
+                pressure=0;
+                anchor=pointer;
+                return goal;
             }
-
-            // The duet's virtual handle is at its centre. Both characters
-            // continue to use their own contact, braking and landing solvers.
-            if(pair)y-=44*unit;
-            Vec next=new Vec(x,y);
-            if(!reset && (next-goal).Length<17*scale)return goal;
+            above=places.Body(next).Bottom<=pointer.Y;
             anchor=pointer;
             pressure=sinceMove=0;
             return goal=next;
+        }
+
+        static RectangleF Box(Vec foot,double half,double h,double down)
+        {
+            return new RectangleF((float)(foot.X-half),(float)(foot.Y-h),(float)(2*half),(float)(h+down));
         }
 
         void End(bool blocked)
@@ -198,7 +182,8 @@ namespace Pocket
             kitten.Step(f);
             Vec foot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
             double rise=Math.Max(0,kitten.pose.offset.y)*u;
-            End(Blocked(foot,83*u,103*u+rise,19*u));
+            Footprint=Box(foot,76*u,98*u+rise,15*u);
+            End(Blocked(foot,70*u,98*u+rise,12*u));
         }
 
         public void Cast(Companions cast,Partner role,RectangleF work,float dpi,FrameInput f)
@@ -219,14 +204,17 @@ namespace Pocket
             }
             if(f.press!=0 || f.scroll!=0)cast.React(f.press,f.scroll,pointer);
             cast.Advance(dt,pointer,target,smart || !protective,smart,!protective && (!quiet || pet));
-            bool risk=role.Duo && Blocked(cast.Duet.CatFoot,83*u,103*u,19*u);
+            Footprint=role.Duo ? Box(cast.Duet.CatFoot,77*u,102*u,15*u) : RectangleF.Empty;
+            bool risk=role.Duo && Blocked(cast.Duet.CatFoot,73*u,100*u,12*u);
             for(int i=0;i<actors.Count;i++)
             {
                 Frame frame=actors.Actor(i).Read();
                 int id=actors.Model(i);
                 double h=Wardrobe.Height(id)*frame.ScaleY;
                 double w=Wardrobe.Width(id)*frame.ScaleX*.5;
-                risk|=Blocked(frame.Foot,(w+8)*u,(h+frame.Height+8)*u,10*u);
+                var box=Box(frame.Foot,(w+6)*u,(h+frame.Height+6)*u,8*u);
+                Footprint=Footprint.IsEmpty?box:RectangleF.Union(Footprint,box);
+                risk|=Blocked(frame.Foot,(w+8)*u,(h+frame.Height+8)*u,8*u);
             }
             End(risk);
         }
