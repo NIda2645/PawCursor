@@ -6,6 +6,17 @@
 
 namespace paw {
 namespace {
+constexpr const char* app_id="io.github.miniongk.PawCursor";
+bool has_owner(GDBusConnection* bus,const char* name) {
+    gboolean active=FALSE;
+    if(bus) {
+        auto owner=g_dbus_connection_call_sync(bus,"org.freedesktop.DBus","/org/freedesktop/DBus",
+            "org.freedesktop.DBus","NameHasOwner",g_variant_new("(s)",name),
+            G_VARIANT_TYPE("(b)"),G_DBUS_CALL_FLAGS_NO_AUTO_START,300,nullptr,nullptr);
+        if(owner){g_variant_get(owner,"(b)",&active);g_variant_unref(owner);}
+    }
+    return active;
+}
 constexpr const char* help=
     "PawCursor 2.1.0\n"
     "  pawcursor [--studio | --desktop | --previous | --pause | --resume |\n"
@@ -207,13 +218,7 @@ void App::install_tray() {
     // Some indicators emulate a GtkStatusIcon when no watcher is present.
     // That XEmbed fallback cannot work on a native Wayland connection.
     auto bus=g_application_get_dbus_connection(G_APPLICATION(application));
-    gboolean watcher=FALSE;
-    if(bus) {
-        auto owner=g_dbus_connection_call_sync(bus,"org.freedesktop.DBus","/org/freedesktop/DBus",
-            "org.freedesktop.DBus","NameHasOwner",g_variant_new("(s)","org.kde.StatusNotifierWatcher"),
-            G_VARIANT_TYPE("(b)"),G_DBUS_CALL_FLAGS_NO_AUTO_START,300,nullptr,nullptr);
-        if(owner){g_variant_get(owner,"(b)",&watcher);g_variant_unref(owner);}
-    }
+    bool watcher=has_owner(bus,"org.kde.StatusNotifierWatcher");
     if(watcher)for(const auto lib:{"libayatana-appindicator3.so.1","libappindicator3.so.1"}) {
         auto so=dlopen(lib,RTLD_NOW|RTLD_LOCAL);
         if(!so)continue;
@@ -309,6 +314,17 @@ int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv) {
     if(argc>2 || !known){g_printerr("%s",help);return 2;}
     g_set_prgname("pawcursor");
     g_set_application_name("PawCursor");
+    // A read-only query must not claim the application ID during startup.
+    // In particular a second process must never displace the real launcher.
+    if(cmd=="--status" || cmd=="--quit") {
+        auto bus=g_bus_get_sync(G_BUS_TYPE_SESSION,nullptr,nullptr);
+        bool running=has_owner(bus,app_id);
+        g_clear_object(&bus);
+        if(!running) {
+            g_print("PawCursor stopped\n");
+            return cmd=="--status"?3:0;
+        }
+    }
     preferred_backend();
     if(!gtk_init_check(nullptr,nullptr)){
         g_printerr("PawCursor needs a graphical session. Check DISPLAY or WAYLAND_DISPLAY.\n");
@@ -323,7 +339,7 @@ int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv) {
     app.desk=&desk;
     auto flags=GApplicationFlags(G_APPLICATION_HANDLES_COMMAND_LINE |
         (app.testing?G_APPLICATION_NON_UNIQUE:0));
-    app.application=gtk_application_new("io.github.miniongk.PawCursor",flags);
+    app.application=gtk_application_new(app_id,flags);
     g_signal_connect(app.application,"command-line",G_CALLBACK(+[](GApplication*,GApplicationCommandLine* line,gpointer data)->int{
         int count=0;
         auto args=g_application_command_line_get_arguments(line,&count);

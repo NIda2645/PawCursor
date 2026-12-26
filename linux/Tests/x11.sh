@@ -35,6 +35,9 @@ PY
 
 export GDK_BACKEND=x11
 xdotool mousemove 1250 825
+# The read-only CLI must not start an application or claim an idle bus name.
+"$PAW_BIN" --status && exit 1 || test "$?" -eq 3
+"$PAW_BIN" --quit
 export PAW_QA_DIR="$PAW_QA_ROOT/x11"
 echo "Checking classic X11 without compositing"
 timeout 55 "$PAW_BIN" --smoke-test
