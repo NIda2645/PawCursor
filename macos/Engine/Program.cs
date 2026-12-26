@@ -31,6 +31,11 @@ internal static unsafe class Program
     {
         try
         {
+            if (args.Length == 2 && args[0] == "--export-resources")
+            {
+                Catalog.Write(args[1]);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "--self-test")
             {
                 Locale.VerifyAll(12, 12);

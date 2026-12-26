@@ -1,0 +1,388 @@
+#import "App.h"
+#import <Carbon/Carbon.h>
+
+static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, void *data) {
+    EventHotKeyID key;
+    if (GetEventParameter(event,kEventParamDirectObject,typeEventHotKeyID,NULL,sizeof(key),NULL,&key)!=noErr ||
+        key.signature!='PCur' || key.id!=1) return eventNotHandledErr;
+    [(__bridge PCApp *)data flipStudio];
+    return noErr;
+}
+
+@implementation PCApp {
+    EventHotKeyRef _shortcut;
+    EventHandlerRef _handler;
+    id _monitor;
+    NSTimer *_timer;
+    CFTimeInterval _last, _lastScroll, _lastPress[3], _pressedAt;
+    NSPoint _cursor, _origin;
+    uint32_t _display;
+    NSInteger _buttons, _wheel, _action, _rest;
+    NSUInteger _down;
+    BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen;
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification *)note {
+    _model=[[PCModel alloc] initForTest:_testing];
+    if (!_model || NSScreen.screens.count==0) {
+        fprintf(stderr,"Missing catalog or WindowServer display\n");
+        [self finishTest:3]; return;
+    }
+    _sound=[[PCSound alloc] initWithNames:_model.data[@"sounds"]];
+    _pet=[PCOverlay new];
+    _accessory=[PCOverlay new];
+    _accessory.level=_pet.level+1;
+    _studio=[[PCStudio alloc] initWithModel:_model];
+    _studio.host=self;
+    _item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
+    _item.button.image=PCSymbol(@"pawprint.fill",16);
+    _item.button.image.template=YES;
+    if (!_item.button.image) _item.button.title=@"P";
+    _item.button.accessibilityLabel=@"PawCursor";
+    NSMenu *menu=[[NSMenu alloc] initWithTitle:@"PawCursor"];
+    menu.delegate=self;
+    menu.autoenablesItems=NO;
+    _item.menu=menu;
+    [self configureMenu];
+    [self applicationMenu];
+    [self resetInput];
+    if (!_testing) {
+        [self observers];
+        [self registerShortcut];
+        [self trackMouse];
+        [self timer];
+    }
+    if (_testing || _model.firstLaunch) [self open];
+    if (_testing) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,250*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            @autoreleasepool {
+                @try { [self smoke]; }
+                @catch (NSException *e) { NSLog(@"Smoke test failed: %@",e); [self finishTest:4]; }
+            }
+        });
+    }
+}
+- (void)observers {
+    NSNotificationCenter *workspace=NSWorkspace.sharedWorkspace.notificationCenter;
+    [workspace addObserver:self selector:@selector(slept:) name:NSWorkspaceScreensDidSleepNotification object:nil];
+    [workspace addObserver:self selector:@selector(woke:) name:NSWorkspaceScreensDidWakeNotification object:nil];
+    [workspace addObserver:self selector:@selector(inactive:) name:NSWorkspaceSessionDidResignActiveNotification object:nil];
+    [workspace addObserver:self selector:@selector(active:) name:NSWorkspaceSessionDidBecomeActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(layoutChanged:)
+        name:NSApplicationDidChangeScreenParametersNotification object:nil];
+}
+- (void)layoutChanged:(NSNotification *)n { [self resetInput]; }
+- (void)slept:(NSNotification *)n { _asleep=YES; [self hidePet]; [self timer]; }
+- (void)woke:(NSNotification *)n { _asleep=NO; [self resetInput]; [self timer]; }
+- (void)inactive:(NSNotification *)n { _suspended=YES; [self hidePet]; [self timer]; }
+- (void)active:(NSNotification *)n { _suspended=NO; [self resetInput]; [self timer]; }
+- (void)applicationWillTerminate:(NSNotification *)n {
+    [_model save]; [self cleanUp];
+}
+- (void)cleanUp {
+    [_timer invalidate]; _timer=nil;
+    if (_monitor) { [NSEvent removeMonitor:_monitor]; _monitor=nil; }
+    if (_shortcut) { UnregisterEventHotKey(_shortcut); _shortcut=NULL; }
+    if (_handler) { RemoveEventHandler(_handler); _handler=NULL; }
+    [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+    [_sound stop];
+    if (_item) [NSStatusBar.systemStatusBar removeStatusItem:_item];
+    _item=nil;
+}
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)flag {
+    [self open]; return YES;
+}
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app { return NO; }
+- (BOOL)onStage { return _studio.window.visible && !_studio.window.miniaturized; }
+- (void)registerShortcut {
+    if (_testing) return;
+    if (!_model.shortcut && _shortcut) {
+        UnregisterEventHotKey(_shortcut); _shortcut=NULL;
+    }
+    if (_model.shortcut && !_shortcut) {
+        if (!_handler) {
+            EventTypeSpec spec={ kEventClassKeyboard,kEventHotKeyPressed };
+            InstallEventHandler(GetApplicationEventTarget(),shortcutPressed,1,&spec,
+                (__bridge void *)self,&_handler);
+        }
+        EventHotKeyID key={'PCur',1};
+        if (_handler && RegisterEventHotKey(kVK_ANSI_P,optionKey,key,GetApplicationEventTarget(),0,&_shortcut)!=noErr)
+            _shortcut=NULL;
+    }
+    _model.hotkeyAvailable=_shortcut!=NULL;
+}
+- (void)trackMouse {
+    // Mouse events only. Sampling buttons as well covers a slow or unavailable
+    // global monitor. A short debounce merges the two reports of one press.
+    __weak PCApp *weak=self;
+    NSEventMask mask=NSEventMaskLeftMouseDown|NSEventMaskRightMouseDown|
+        NSEventMaskOtherMouseDown|NSEventMaskScrollWheel;
+    _monitor=[NSEvent addGlobalMonitorForEventsMatchingMask:mask handler:^(NSEvent *e) {
+        PCApp *s=weak;
+        if (!s || s.onStage || s.model.paused || s->_asleep || s->_suspended || s->_menuOpen) return;
+        if (e.type==NSEventTypeScrollWheel) {
+            if (e.momentumPhase!=NSEventPhaseNone) return;
+            double delta=e.scrollingDeltaY ?: e.scrollingDeltaX;
+            if (delta) [s react:0 scroll:delta>0 ? -120 : 120];
+        } else if (e.buttonNumber>=0 && e.buttonNumber<=2) {
+            [s react:PCButtons(1u<<e.buttonNumber,e.modifierFlags) scroll:0];
+        }
+    }];
+}
+- (void)react:(NSInteger)bits scroll:(NSInteger)scroll {
+    CFTimeInterval now=CACurrentMediaTime();
+    for (int i=0;i<3;i++) if ((bits & (1<<i)) && now-_lastPress[i]>.038) {
+        _buttons|=1<<i; _lastPress[i]=now;
+    }
+    if (scroll && now-_lastScroll>.044) { _wheel=scroll; _lastScroll=now; }
+}
+- (void)resetInput {
+    _reset=YES; _last=0; _buttons=_wheel=_action=_rest=0; _drag=NO;
+    _pressedAt=0;
+    _down=NSEvent.pressedMouseButtons&7;
+    _display=0;
+    [_sound stop]; [_accessory.canvas clearTrail]; [_studio.stage clearTrail];
+}
+- (void)hidePet {
+    if (_pet.visible) [_pet orderOut:nil];
+    if (_accessory.visible) [_accessory orderOut:nil];
+    [_sound stop];
+}
+- (void)timer {
+    if (_testing) return;
+    BOOL shouldRun=!_asleep && !_suspended && (!_model.paused || self.onStage);
+    if (!shouldRun) { [_timer invalidate]; _timer=nil; [self hidePet]; return; }
+    if (_timer) return;
+    __weak PCApp *weak=self;
+    _timer=[NSTimer timerWithTimeInterval:1./60 repeats:YES block:^(NSTimer *timer) {
+        @autoreleasepool { [weak drawAt:CACurrentMediaTime()]; }
+    }];
+    _timer.tolerance=.001;
+    [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
+}
+- (void)changed {
+    [_model save];
+    [self registerShortcut];
+    [self configureMenu];
+    [self timer];
+}
+- (void)configureMenu {
+    _item.button.appearsDisabled=_model.paused;
+    _item.button.toolTip=[NSString stringWithFormat:@"PawCursor  ·  %@",
+        _model.paused ? _model.words[@"paused"] : [_model name:_model.live]];
+}
+- (void)open {
+    [self hidePet];
+    [self resetInput];
+    [_studio show];
+    [self timer];
+}
+- (void)dismiss {
+    if (_studio.window.attachedSheet) return;
+    [_studio close];
+    [self resetInput];
+    [self timer];
+}
+- (void)flipStudio {
+    if (_studio.window.attachedSheet) return;
+    if (self.onStage && _studio.window.keyWindow) [self dismiss];
+    else [self open];
+}
+- (void)apply:(PCPick *)pick {
+    if (!pick || _studio.window.attachedSheet) return;
+    [_model select:pick];
+    [self dismiss];
+    [self configureMenu];
+}
+- (void)playAction:(NSInteger)action { _action=action; }
+- (void)togglePause {
+    _model.paused=!_model.paused;
+    [self resetInput]; [self hidePet];
+    if (self.onStage) [_studio refresh];
+    [self changed];
+}
+- (void)togglePauseMenu:(id)sender { [self togglePause]; }
+- (void)toggleMuteMenu:(id)sender {
+    _model.muted=!_model.muted;
+    if (_model.muted) [_sound stop];
+    if (self.onStage) [_studio refresh];
+    [self changed];
+}
+- (void)showMenu:(id)sender { [self open]; }
+- (void)backMenu:(id)sender { [self apply:_model.previous]; }
+- (void)switchMenu:(NSMenuItem *)sender { [self apply:_model.slots[sender.tag]]; }
+- (void)dismissMenu:(id)sender { [self dismiss]; }
+- (void)applicationMenu {
+    NSMenu *bar=[NSMenu new];
+    NSMenuItem *top=[NSMenuItem new];
+    [bar addItem:top];
+    top.submenu=[[NSMenu alloc] initWithTitle:@"PawCursor"];
+    NSMenuItem *close=[top.submenu addItemWithTitle:_model.words[@"show"] action:@selector(dismissMenu:) keyEquivalent:@"w"];
+    close.target=self;
+    [top.submenu addItemWithTitle:_model.words[@"quit"] action:@selector(terminate:) keyEquivalent:@"q"];
+    NSApp.mainMenu=bar;
+}
+- (void)menuWillOpen:(NSMenu *)menu { _menuOpen=YES; }
+- (void)menuDidClose:(NSMenu *)menu { _menuOpen=NO; _down=NSEvent.pressedMouseButtons&7; }
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+    [menu removeAllItems];
+    NSDictionary *w=_model.words;
+    NSMenuItem *(^row)(NSString *, NSString *, SEL)=^NSMenuItem *(NSString *title, NSString *icon, SEL sel) {
+        NSMenuItem *m=[menu addItemWithTitle:title action:sel keyEquivalent:@""];
+        m.target=self;
+        if (icon) m.image=PCSymbol(icon,14);
+        return m;
+    };
+    NSMenuItem *show=row(w[@"show"],@"macwindow",@selector(showMenu:));
+    if (_model.hotkeyAvailable) show.title=[show.title stringByAppendingString:@"     ⌥ P"];
+    if (_model.previous) {
+        row([NSString stringWithFormat:@"%@  %@",w[@"back"],[_model name:_model.previous]],
+            @"arrow.uturn.backward",@selector(backMenu:));
+    }
+    [menu addItem:NSMenuItem.separatorItem];
+    for (NSInteger k=0;k<4;k++) {
+        PCPick *p=_model.slots[k];
+        NSString *title=k==PCDuo ? [_model name:p] :
+            [NSString stringWithFormat:@"%@   ·   %@",w[@"family"][k],[_model name:p]];
+        NSMenuItem *m=row(title,nil,@selector(switchMenu:));
+        NSImage *img=[[_model thumb:p] copy];
+        img.size=NSMakeSize(23,23);
+        m.image=img;
+        m.tag=k;
+        m.state=k==_model.live.kind ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+    [menu addItem:NSMenuItem.separatorItem];
+    row(_model.paused ? w[@"resume"] : w[@"pause"],
+        _model.paused ? @"play.fill" : @"pause.fill",@selector(togglePauseMenu:));
+    NSMenuItem *mute=row(w[@"mute"],@"speaker.slash",@selector(toggleMuteMenu:));
+    mute.state=_model.muted ? NSControlStateValueOn : NSControlStateValueOff;
+    [menu addItem:NSMenuItem.separatorItem];
+    NSMenuItem *quit=[menu addItemWithTitle:w[@"quit"] action:@selector(terminate:) keyEquivalent:@"q"];
+    quit.target=NSApp;
+}
+- (void)drawAt:(CFTimeInterval)now {
+    BOOL stage=self.onStage;
+    if (_asleep || _suspended || (!stage && _model.paused)) return;
+    if (stage!=_lastStage) {
+        _lastStage=stage;
+        [self resetInput];
+        if (stage) [self hidePet];
+    }
+    PCPick *pick=stage ? _studio.draft : _model.live;
+    NSPoint global=NSEvent.mouseLocation;
+    BOOL fixed=pick.figure && pick.place>0 && !stage;
+    NSScreen *screen=stage ? _studio.window.screen : PCScreen(global,fixed ? pick.display : 0);
+    if (!screen) return;
+    uint32_t display=PCScreenID(screen);
+    NSRect bounds=stage ? _studio.stage.bounds : (fixed ? screen.visibleFrame : screen.frame);
+    if (NSWidth(bounds)<80 || NSHeight(bounds)<80) return;
+    NSPoint p=stage ? [_studio.stage convertPoint:[_studio.window convertPointFromScreen:global] fromView:nil] :
+        PCLocal(global,bounds);
+    BOOL inside=stage && NSPointInRect(p,bounds) && !_studio.window.attachedSheet;
+    if (_testing) {
+        // Make regression pictures deterministic. Do not move the user's pointer.
+        p=NSMakePoint(NSWidth(bounds)*.47,NSHeight(bounds)*.58);
+        inside=NO;
+    }
+    NSUInteger down=_testing ? 0 : NSEvent.pressedMouseButtons & 7;
+    NSUInteger edge=down & ~_down;
+    if (!stage && edge && !_menuOpen) [self react:PCButtons(edge,NSEvent.modifierFlags) scroll:0];
+    if ((edge&1) && (!stage || inside) && !_menuOpen) {
+        _pressedAt=now;
+        _origin=global;
+    }
+    if (!(down&1) || (stage && !inside) || _menuOpen) {
+        _drag=NO; _pressedAt=0;
+    } else if (_pressedAt>0 && now-_pressedAt>.10 && hypot(global.x-_origin.x,global.y-_origin.y)>5)
+        _drag=YES;
+    _down=down;
+    double dt=_last ? now-_last : 1./60;
+    BOOL moved=!NSEqualPoints(_cursor,p);
+    if (_display!=display) { _reset=YES; _display=display; }
+    if (!_testing && !_reset && !moved && !_buttons && !_wheel && !_action && !_drag &&
+        dt<(_rest==2 ? .060 : _rest==1 ? .030 : .009)) return;
+    _last=now; _cursor=p;
+    Tick request={0};
+    request.width=NSWidth(bounds); request.height=NSHeight(bounds);
+    request.scale=screen.backingScaleFactor;
+    request.x=p.x; request.y=p.y; request.delta=dt;
+    request.pinX=pick.pinX*request.width; request.pinY=pick.pinY*request.height;
+    request.kind=(int)pick.kind; request.model=(int)pick.model;
+    request.size=(int)pick.size; request.spot=stage ? -1 : (int)pick.place-1;
+    request.flags=(stage ? PCStage : 0) | (_reset ? PCReset : 0) | (inside ? PCInside : 0) |
+        ((_drag && _model.yarn) ? PCGrab : 0) | (_model.play ? PCPlay : 0);
+    request.buttons=(int)_buttons; request.scroll=(int)_wheel; request.action=(int)_action;
+    request.toy=pick.kind==PCCat ? (int)_model.toy : 0;
+    request.volume=(int)[_model gain:pick.kind];
+    _reset=NO; _buttons=_wheel=_action=0;
+    DisplayFrame f={0};
+    if (_next(&request,&f)!=0 || !f.pixels || f.stride<f.pixelWidth*4 || f.pixelHeight<1) {
+        [self hidePet];
+        if (_testing) [NSException raise:@"PawFrameError" format:@"invalid frame"];
+        _model.paused=YES;
+        [_timer invalidate]; _timer=nil;
+        [self configureMenu];
+        return;
+    }
+    _frames++;
+    _rest=f.rest;
+    [_sound play:(uint32_t)f.sounds gain:request.volume];
+    NSInteger toy=f.holding ? 3 : request.toy;
+    NSImage *image=toy>0 ? [_model toyImage:toy] : nil;
+    BOOL trail=(toy==1 && _model.trail);
+    NSPoint offset=toy==1 ? NSMakePoint(6,7) : NSMakePoint(16,17);
+    if (stage) {
+        PCCanvas *v=_studio.stage;
+        v.toy=inside ? image : nil;
+        v.showTrail=trail;
+        v.cursor=NSMakePoint(p.x+offset.x,p.y+offset.y);
+        [v paint:f];
+        return;
+    }
+    NSRect r=NSMakeRect(NSMinX(bounds)+f.left,NSMaxY(bounds)-f.top-f.height,f.width,f.height);
+    [_pet.canvas paint:f];
+    [_pet displayAt:r opacity:f.alpha];
+    if (!image || _menuOpen) {
+        if (_accessory.visible) [_accessory orderOut:nil];
+        [_accessory.canvas clearTrail];
+        return;
+    }
+    PCCanvas *v=_accessory.canvas;
+    CGFloat side=trail ? 216:40;
+    NSRect toyFrame=NSMakeRect(round(global.x+offset.x-side*.5),round(global.y-offset.y-side*.5),side,side);
+    [v shiftTrail:NSMakePoint(NSMinX(_accessory.frame)-NSMinX(toyFrame),NSMaxY(toyFrame)-NSMaxY(_accessory.frame))];
+    v.toy=image; v.showTrail=trail;
+    v.cursor=NSMakePoint(side*.5,side*.5);
+    [_accessory displayAt:toyFrame opacity:1];
+}
+
+- (void)finishTest:(int)result {
+    _result=result;
+    [self cleanUp];
+    [NSApp stop:nil];
+    [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined
+        location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil
+        subtype:0 data1:0 data2:0] atStart:NO];
+}
+@end
+
+__attribute__((visibility("default")))
+int PawLaunch(PawTick next, int tickSize, int frameSize, int smoke) {
+    @autoreleasepool {
+        if (!next || tickSize!=sizeof(Tick) || frameSize!=sizeof(DisplayFrame) || !NSThread.isMainThread) {
+            fprintf(stderr,"AppKit thread or native frame ABI mismatch (%d/%zu, %d/%zu)\n",
+                tickSize,sizeof(Tick),frameSize,sizeof(DisplayFrame));
+            return 2;
+        }
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        PCApp *delegate=[PCApp new];
+        delegate.next=next;
+        delegate.testing=smoke!=0;
+        delegate.result=smoke ? 5 : 0;
+        NSApp.delegate=delegate;
+        [NSApp run];
+        return delegate.result;
+    }
+}
