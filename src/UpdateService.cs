@@ -14,7 +14,7 @@ internal sealed class UpdatePack
     internal readonly string Key,Sha256,Chinese,English,Previous;
     internal readonly int Revision,Bytes;
     internal readonly Version Minimum;
-    internal bool New {get{return Previous==null;}}
+    internal bool New {get{return Previous==null && CompanionPack.Address(Key)<0;}}
     static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
 
     static void Require(bool valid)
@@ -65,7 +65,7 @@ internal sealed class UpdatePack
         PawCatalog.Snapshot snapshot,bool discover)
     {
         string[] rows=UpdateFeed.Authenticate(data);
-        Require(rows.Length>=2 && rows.Length<=2+PawCatalog.MaxExternal &&
+        Require(rows.Length>=2 && rows.Length<=2+PawCatalog.MaxExternal+CompanionPack.StockLimit &&
                 rows[0]=="PawCursor-Companions-1" && rows[1]==UpdateFeed.Channel);
         Version app=UpdateFeed.ReadVersion(current);
         var seen=new HashSet<string>(StringComparer.Ordinal);
@@ -75,16 +75,15 @@ internal sealed class UpdatePack
         {
             string[] fields=rows[i].Split('|');
             Require(fields.Length==7 && CompanionLibrary.ValidFileName(fields[0]) && seen.Add(fields[0]));
-            int slot;
-            var old=snapshot.Ids.TryGetValue(fields[0],out slot)?snapshot.Extras[slot-PawCatalog.BuiltInCount]:null;
+            var old=snapshot.Find(fields[0]);
             var item=new UpdatePack(fields,old==null?null:old.Digest);
             if(item.Minimum>app)continue;
-            if(old==null)
+            if(item.New)
             {
                 if(discover && additions.Count+snapshot.Extras.Length<PawCatalog.MaxExternal)
                     additions.Add(item);
             }
-            else if(item.Revision>old.Revision)updates.Add(item);
+            else if(item.Revision>(old==null?CompanionPack.BaseRevision:old.Revision))updates.Add(item);
         }
         // Do not make a requested upgrade conditional on accepting new pets.
         // Uninstalled companions only appear during explicit discovery.

@@ -458,6 +458,18 @@ void run(App& a,int step) {
 struct PackSmoke {
     App& a;
     const string fixtures,moon="paw.moon-fox",fennec="paw.fennec-dune";
+    const string black="stock.slot-0",shelf="stock.slot-256";
+    struct Portrait {
+        Look look;
+        string name,hash;
+        bool operator==(const Portrait& other) const {
+            return look==other.look && name==other.name && hash==other.hash;
+        }
+        bool revised(const Portrait& base) const {
+            return look[2]==2 && look!=base.look && name==base.name && hash!=base.hash;
+        }
+    };
+    Portrait cat_base{},bubu_base{},cat_hat{},bubu_hat{};
     string folder,first_voice,second_voice,first_name;
     int phase=0,waiting=-1;
     double deadline=now()+25;
@@ -465,9 +477,22 @@ struct PackSmoke {
     Settings offline;
     explicit PackSmoke(App& app):a(app),fixtures(g_getenv("PAWCURSOR_PACK_TEST_DIR")){}
     string path(const string& key) const {return folder+"/"+key+".paw";}
+    Portrait inspect(int kind) const {
+        Pick p{kind,0};
+        auto image=a.res.thumb(p);
+        auto bytes=gdk_pixbuf_read_pixels(image);
+        auto digest=g_checksum_new(G_CHECKSUM_SHA256);
+        int row=gdk_pixbuf_get_width(image)*gdk_pixbuf_get_n_channels(image);
+        for(int y=0;y<gdk_pixbuf_get_height(image);y++)
+            g_checksum_update(digest,bytes+y*gdk_pixbuf_get_rowstride(image),row);
+        string hash=g_checksum_get_string(digest);
+        g_checksum_free(digest);
+        return {a.res.styles.at(p.style_id()).original,a.name(p),hash};
+    }
     bool install(const string& key,bool second=false) {
         string error;
-        bool ok=a.import_pack(fixtures+(second?"/packs-v2/":"/packs/")+key+".paw",error);
+        auto group=key==black || key==shelf?"/stock/":second?"/packs-v2/":"/packs/";
+        bool ok=a.import_pack(fixtures+group+key+".paw",error);
         if(!ok)g_printerr("Import failed: %s\n",error.c_str());
         expect(a,ok && a.preview_key==key,"signed companion import");
         return !a.failed;
@@ -486,7 +511,7 @@ struct PackSmoke {
                 canvas && gtk_widget_get_mapped(canvas),canvas?gtk_widget_get_allocated_width(canvas):0,
                 canvas?gtk_widget_get_allocated_height(canvas):0,a.request.volume,a.picture.sounds,a.picture.wav_length);
     }
-    bool ready(int id) {
+    bool ready(int id,int kind=Cats) {
         // Publishing a catalog calls restart() and rebuilds the GTK canvas.
         // The 150 ms smoke timer can run before GTK allocates that new widget.
         // Wait for a real post-reset frame, never retry a click or an assertion.
@@ -496,8 +521,9 @@ struct PackSmoke {
             if(waiting!=phase){waiting=phase;report("waiting for preview",id);}
             return false;
         }
-        bool valid=a.preview && a.draft.kind==Cats && a.draft.index==id &&
-                   a.request.kind==Cats && a.request.id==id && (a.request.flags&Stage) && a.picture.front.pixels;
+        bool valid=a.preview && a.draft.kind==kind && a.draft.index==id &&
+                   a.request.kind==kind && a.request.id==Pick{kind,id}.art() &&
+                   (a.request.flags&Stage) && a.picture.front.pixels;
         if(!valid)report("wrong preview",id);
         expect(a,valid,"post-update frame has the selected companion");
         return valid;
@@ -608,6 +634,74 @@ struct PackSmoke {
             expect(a,prefs.has_previous && prefs.previous.index==m && prefs.looks.count(m) &&
                    prefs.looks.at(m)==moon_look,"restored previous companion and look");
             if(!a.failed)g_print("PASS native pack import, preview, pagination, reorder, clothes, hot WAV replacement and reinstall\n");
+            cat_base=inspect(Cats);bubu_base=inspect(Bubu);
+            expect(a,!prefs.looks.count(0) && !prefs.looks.count(256) &&
+                   !a.res.stock_views[0] && !a.res.stock_views[256],"unmodified stock presets");
+            if(a.failed || !install(black))return false;
+            break;
+        case 8:
+            if(!a.preview_key.empty() || !ready(0))return !a.failed;
+            cat_hat=inspect(Cats);
+            expect(a,a.res.stock_views[0] && cat_hat.revised(cat_base) && inspect(Bubu)==bubu_base &&
+                   ui.current_look()==cat_hat.look && !(a.request.flags&HasLook) && has_pixels(a.picture.front) &&
+                   f==89 && m==90 && a.res.size(Cats)==91 && prefs.current().index==f,
+                   "stock cat preview changed without occupying or switching slots");
+            if(a.failed)return false;
+            snapshot(a,ui.win,"stock-cat");
+            if(a.failed || !install(shelf))return false;
+            break;
+        case 9:
+            if(!a.preview_key.empty() || !ready(0,Bubu))return !a.failed;
+            bubu_hat=inspect(Bubu);
+            expect(a,a.res.stock_views[256] && bubu_hat.revised(bubu_base) && inspect(Cats)==cat_hat &&
+                   ui.current_look()==bubu_hat.look && !(a.request.flags&HasLook) && has_pixels(a.picture.front) &&
+                   a.res.size(Cats)==91 && prefs.selected_pack==fennec && prefs.current().index==f,
+                   "revised Bubu and cat coexist alongside external companions");
+            if(a.failed)return false;
+            snapshot(a,ui.win,"stock-bubu");
+            toggle(black,false);
+            break;
+        case 10:
+            if(a.res.stock_views[0] || !ready(0,Bubu))return !a.failed;
+            expect(a,inspect(Cats)==cat_base && inspect(Bubu)==bubu_hat &&
+                   !prefs.looks.count(0) && !prefs.looks.count(256),"selective stock thumbnail rollback");
+            if(a.failed)return false;
+            // Explicitly wear the same outfit as the next revision. Saving
+            // and reloading while it matches must preserve that choice.
+            ui.select(Cats,0);
+            ui.edit(cat_hat.look);
+            ui.select(Cats,f);
+            a.close(true);a.save();a.open();ui.select(Cats,0);
+            expect(a,prefs.looks.count(0) && prefs.looks.at(0)==cat_hat.look,"saved custom stock look");
+            toggle(black,true);
+            break;
+        case 11:
+            if(!a.res.stock_views[0] || !ready(0))return !a.failed;
+            a.save();offline.load(prefs.dir);a.res.bind(offline);
+            expect(a,inspect(Cats)==cat_hat && inspect(Bubu)==bubu_hat && offline.looks.count(0) &&
+                   offline.looks.at(0)==cat_hat.look && (a.request.flags&HasLook) && a.request.look[0]==cat_hat.look,
+                   "matching default did not erase a chosen outfit");
+            if(a.failed)return false;
+            toggle(black,false);toggle(shelf,false);
+            break;
+        case 12:
+            if(a.res.stock_views[0] || a.res.stock_views[256] || !ready(0))return !a.failed;
+            expect(a,inspect(Cats)==cat_base && inspect(Bubu)==bubu_base && ui.current_look()==cat_hat.look &&
+                   (a.request.flags&HasLook) && a.request.look[0]==cat_hat.look && prefs.selected_pack==fennec &&
+                   f==89 && m==90 && a.res.size(Cats)==91 && prefs.current().index==f,
+                   "restored base images and retained chosen stock outfit and external IDs");
+            if(a.failed)return false;
+            ui.edit(cat_base.look);
+            expect(a,!(a.request.flags&HasLook) && !a.fitting.count(0),"stock reset follows the current default");
+            ui.select(Cats,f);
+            break;
+        case 13:
+            if(!ready(f))return !a.failed;
+            if(!voice(f))return false;
+            expect(a,a.test_wave_hash==second_voice && ui.current_look()==dune_look &&
+                   prefs.has_previous && prefs.previous.index==m && prefs.looks.count(m) &&
+                   prefs.looks.at(m)==moon_look,"stock reload preserved external audio, outfits and history");
+            if(!a.failed)g_print("PASS stock cat and Bubu revisions, original thumbnail recovery and explicit outfits\n");
             return false;
         }
         ++phase;

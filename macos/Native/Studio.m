@@ -125,6 +125,10 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     [_window orderOut:nil];
     [_stage clearTrail];
     _stage.picture=nil;
+#ifdef PAW_PACKS
+    // Only visible gallery controls retain decoded pack images.
+    if (_model.catalog) _page.subviews=@[];
+#endif
 }
 - (void)refresh {
     [self closeWells];
@@ -300,20 +304,20 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     if (_draft.kind==PCCat) {
         if (_draft.packKey && !_draft.index) { _browse=YES; _editing=NO; _speciesPage=0; }
         else [self rememberPreset];
-        _stage.picture=nil;
     }
+    _stage.picture=nil;
     [self updateDraft];
     [self refreshPage];
 }
 - (BOOL)previewPack:(NSString *)key {
-    NSNumber *index=_model.catalog.ids[key];
-    if (!index || !_window.visible || self.catalogBusy) return NO;
+    PCPick *preview=[_model.catalog previewForKey:key];
+    if (!preview || !_window.visible || self.catalogBusy) return NO;
     _tab=0;
-    _draft=_drafts[PCCat];
+    _draft=_drafts[preview.kind];
     _editing=NO;
     _stage.picture=nil;
     [_stage clearTrail];
-    [self look:index.integerValue];
+    [self look:preview.index];
     return YES;
 }
 - (void)rememberAt:(NSString *)address {
@@ -513,6 +517,10 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 }
 - (void)pushLook:(NSArray *)look to:(NSMutableDictionary<NSString *,NSMutableArray *> *)history {
     NSString *key=_draft.styleKey;
+#ifdef PAW_PACKS
+    // A default is a reference, not a snapshot of a particular revision.
+    if (!_draft.packKey && !_pending[key]) look=@[];
+#endif
     if (!history[key]) history[key]=[NSMutableArray array];
     NSMutableArray *stack=history[key];
     if (stack.count>=64) [stack removeObjectAtIndex:0];
@@ -528,7 +536,12 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 }
 - (void)revise:(NSArray *)look refresh:(BOOL)refresh {
     NSArray *before=self.appearance;
-    if (!before || [before isEqual:look]) return;
+    BOOL same=[before isEqual:look];
+#ifdef PAW_PACKS
+    if (same && !_draft.packKey && _pending[_draft.styleKey] &&
+        look==[_model style:_draft][@"look"]) same=NO;
+#endif
+    if (!before || same) return;
     [self pushLook:before to:_undo];
     [_redo removeObjectForKey:_draft.styleKey];
     [self previewLook:look refresh:refresh];
@@ -540,6 +553,14 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     if (!look) return;
     [self pushLook:self.appearance to:undo ? _redo : _undo];
     [from removeLastObject];
+#ifdef PAW_PACKS
+    if (!_draft.packKey) {
+        if (look.count) _pending[_draft.styleKey]=look;
+        else [_pending removeObjectForKey:_draft.styleKey];
+        [self updateDraft]; [self refreshPage];
+        return;
+    }
+#endif
     [self previewLook:look refresh:YES];
 }
 - (void)resetLook:(id)sender { [self revise:[_model style:_draft][@"look"] refresh:YES]; }

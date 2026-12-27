@@ -50,7 +50,7 @@ internal sealed class UpdateOffer
 internal static class UpdateFeed
 {
     internal const int Gitee=1,GitHub=2;
-    const int FeedLimit=65536, PackageLimit=256*1024*1024;
+    const int FeedLimit=131072, PackageLimit=256*1024*1024;
     const string Project="/miniongk/PawCursor/";
 #if PAW_RELEASE_CHANNEL
     internal const string Channel="stable", Branch="main";

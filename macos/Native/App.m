@@ -69,10 +69,13 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     if (!catalog) return NO;
     [_model useCatalog:catalog];
     [_studio catalogChanged];
+    // The closed status menu can own copies of portraits from an older
+    // generation. Its delegate will rebuild the rows on the next opening.
+    [_item.menu removeAllItems];
     [self resetInput];
     [self configureMenu];
     if (_previewKey) {
-        if (_showImported && !self.onStage && catalog.ids[_previewKey]) [self open];
+        if (_showImported && !self.onStage && [catalog previewForKey:_previewKey]) [self open];
         if (self.onStage) [_studio previewPack:_previewKey];
         _previewKey=nil;
         _showImported=NO;
@@ -409,7 +412,14 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     NSApp.mainMenu=bar;
 }
 - (void)menuWillOpen:(NSMenu *)menu { _menuOpen=YES; }
-- (void)menuDidClose:(NSMenu *)menu { _menuOpen=NO; _down=NSEvent.pressedMouseButtons&7; }
+- (void)menuDidClose:(NSMenu *)menu {
+    _menuOpen=NO;
+    _down=NSEvent.pressedMouseButtons&7;
+#ifdef PAW_PACKS
+    if (_model.catalog) for (NSMenuItem *item in menu.itemArray)
+        if (item.action==@selector(switchMenu:)) item.image=nil;
+#endif
+}
 - (void)menuNeedsUpdate:(NSMenu *)menu {
     [menu removeAllItems];
     NSDictionary *w=_model.words;
@@ -549,8 +559,19 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
         (sample ? PCSample : 0) | (_model.outline ? 0 : PCHideOutline);
     if (pick.group) {
         NSDictionary *saved=stage ? _studio.draftOutfits : _model.outfits;
+#ifdef PAW_PACKS
+        // The bridge has one custom-look flag for all five actors. Supply
+        // defaults for the other four if just one ball has a custom outfit.
+        static NSString *const slots[]={@"281",@"282",@"283",@"284",@"285"};
+        BOOL custom=NO;
+        for (NSUInteger j=0;saved.count && j<5;j++) if (saved[slots[j]]) { custom=YES; break; }
+        for (NSUInteger j=0;custom && j<5;j++) {
+            NSString *key=slots[j];
+            NSArray<NSNumber *> *look=saved[key] ?: _model.data[@"styles"][key][@"look"];
+#else
         for (NSUInteger j=0;saved.count && j<5;j++) {
             NSArray<NSNumber *> *look=saved[@(256+25+j).stringValue];
+#endif
             if (look.count!=13) continue;
             request.flags|=PCHasLook;
             for (NSUInteger i=0;i<13;i++) request.look[13*j+i]=look[i].intValue;

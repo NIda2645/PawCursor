@@ -206,13 +206,17 @@ partial class DesktopCat
         if(catalog.Faults>0&&catalog.Diagnostic!=previousProblem)PackageError();
         previousProblem=catalog.Diagnostic;
         if(previewKey==null)return;
-        int id=PawCatalog.IdFor(previewKey);
+        var shown=PawCatalog.Current.Find(previewKey);
+        int id=shown!=null && shown.Target>=0?shown.Target:PawCatalog.IdFor(previewKey);
         previewKey=null;
         if(id<0){PackageError();return;}
         if(openOnImport && !studio.Visible && !legacy)ToggleStudio();
         openOnImport=false;
         if(studio.Visible)studio.PreviewPack(id);
-        PackNotice(new Words(lang).PackAdded+"  ·  "+Locale.Get(lang).Coats[id],false);
+        var words=new Words(lang);
+        string name=id<Outfits.Figure?Locale.Get(lang).Coats[id]:words.Name(Partner.New(
+            id-Outfits.Figure<25?Partner.Bubu:Partner.Balls,id-Outfits.Figure));
+        PackNotice(words.PackAdded+"  ·  "+name,false);
     }
     internal void CommitPackages(PawCatalog.Snapshot next)
     {

@@ -7,7 +7,7 @@
   <ItemGroup Condition="'$(RuntimeLab)'=='true'">
     <Compile Remove="../tools/animals/generated/AnimalBook.g.cs"/>
     <Compile Include="$(LabRoot)/obj/AnimalBook.g.cs;$(LabRoot)/obj/MediaIndex.g.cs"/>
-    <Compile Include="../src/CompanionLibrary.cs;../src/CompanionSeed.cs;../src/CompanionTrust.cs;../src/PawCatalog.cs;../src/MediaStore.cs;../src/PackRoster.cs;../src/RasterNative.cs"/>
+    <Compile Include="../src/CompanionLibrary.cs;../src/CompanionSeed.cs;../src/StockPatches.cs;../src/CompanionTrust.cs;../src/PawCatalog.cs;../src/MediaStore.cs;../src/PackRoster.cs;../src/RasterNative.cs"/>
     <Compile Include="../src/UpdateTrust.cs;../src/UpdateFeed.cs;../src/UpdateService.cs"/>
     <EmbeddedResource Remove="../assets/cat*.png;../assets/Shelf.png;../assets/Parts.bin;../sounds/*.wav;../tools/animals/sounds/pal-*.wav" />
   </ItemGroup>

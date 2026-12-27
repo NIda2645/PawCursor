@@ -276,6 +276,24 @@ partial class DesktopCat
         File.Copy(RuntimeChecks.v2,live);
         wait(()=>roster.Current.Id==id,"active key restored on return");
         check(effects.CheckLiveBank(id)==second,"restored voice");
+        var stock=Path.Combine(RuntimeChecks.fixtures,"stock");
+        int total=Cat.CoatCount;
+        var originalCat=Outfits.Saved[0];
+        var originalFigure=Outfits.Saved[256];
+        studio.TestOpen(BuildStudioState(1));
+        studio.PickPack(Path.Combine(stock,"stock.slot-0.paw"));
+        wait(()=>PawCatalog.Current.Stock.ContainsKey(0) && previewKey==null,"built-in animal preset");
+        check(studio.Selection.Kind==Partner.Cat && studio.Selection.Id==0 && Outfits.Saved[0].Hat==HatType.Beret,
+            "native animal slot preview");
+        studio.PickPack(Path.Combine(stock,"stock.slot-256.paw"));
+        wait(()=>PawCatalog.Current.Stock.ContainsKey(256) && previewKey==null,"built-in figure preset");
+        check(studio.Selection.Kind==Partner.Bubu && studio.Selection.Id==0 && Outfits.Saved[256].Hat==HatType.Beret,
+            "native figure slot preview");
+        check(Cat.CoatCount==total && roster.SelectedPack==key && roster.Current.Id==id,"external selection moved");
+        studio.HidePanel();
+        foreach(string f in Directory.GetFiles(library.Folder,"stock.slot-*.paw"))File.Delete(f);
+        wait(()=>PawCatalog.Current.Stock.Count==0,"stock restoration");
+        check(Outfits.Saved[0].Equals(originalCat)&&Outfits.Saved[256].Equals(originalFigure),"stock restore");
         check(Handle==hwnd&&Process.GetCurrentProcess().Id==pid,"runtime relaunched");
         Console.WriteLine("PASS same HWND, same process, real drag/drop, live directory watcher, silent audio banks");
     }

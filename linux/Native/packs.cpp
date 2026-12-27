@@ -1,15 +1,29 @@
 #ifdef PAW_PACKS
 #include "paw.hpp"
 #include <glib/gstdio.h>
+#include <cerrno>
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace paw {
+namespace {
+bool stock_pick(const string& key,Pick& result) {
+    if(key.rfind("stock.slot-",0)!=0)return false;
+    for(int k=Cats;k<=Balls;k++)for(int i=0;i<count[k];i++){
+        Pick p{k,i};
+        if(!p.band() && key=="stock.slot-"+to_string(p.style_id())){result=p;return true;}
+    }
+    return false;
+}
+}
 bool PackKeys::valid(const string& value) {
     auto segment=[](const string& s){
         return !s.empty() && s.size()<=24 && g_ascii_islower(s.front()) && s.back()!='-' &&
             std::all_of(s.begin(),s.end(),[](char c){return g_ascii_islower(c) || g_ascii_isdigit(c) || c=='-';});
     };
     auto dot=value.find('.');
-    if(dot==string::npos || value.size()>49)return false;
+    // Stock revisions are never external selections or saved pack outfits.
+    if(dot==string::npos || value.size()>49 || value.rfind("stock.slot-",0)==0)return false;
     auto first=value.substr(0,dot);
     return first!="base" && first!="builtin" && first!="core" && first!="system" &&
            segment(first) && segment(value.substr(dot+1));
@@ -92,7 +106,7 @@ void Settings::bind(const Resources& next) {
         int id=packs.id(it->first);
         auto found=next.styles.find(id);
         if(found==next.styles.end() || !found->second.valid(it->second)){++it;continue;}
-        if(it->second!=found->second.original)looks[id]=it->second;
+        looks[id]=it->second;
         it=unavailable.erase(it);
     }
     if(!selected_pack.empty())slots[Cats].index=max(0,packs.id(selected_pack));
@@ -103,30 +117,102 @@ void Settings::bind(const Resources& next) {
     }
 }
 
+namespace {
+struct File {
+    int fd;
+    explicit File(int value):fd(value){}
+    File(const File&)=delete;
+    File& operator=(const File&)=delete;
+    ~File(){if(fd>=0)close(fd);}
+};
+// Use the same descriptor for the size check and read. Only names generated
+// by the host reach openat, even if a staged catalog has been modified.
+bool read_file(int dir,const string& name,string& data) {
+    File file(openat(dir,name.c_str(),O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK));
+    struct stat info{};
+    if(file.fd<0 || fstat(file.fd,&info) || !S_ISREG(info.st_mode) ||
+       info.st_size<2 || info.st_size>8*1024*1024)return false;
+    data.resize(size_t(info.st_size));
+    for(size_t pos=0;pos<data.size();){
+        auto n=read(file.fd,data.data()+pos,data.size()-pos);
+        if(n<0 && errno==EINTR)continue;
+        if(n<=0)return false;
+        pos+=size_t(n);
+    }
+    return true;
+}
+string portrait(Pick p) {
+    return "partner-"+to_string(p.kind)+"-"+to_string(p.art())+".png";
+}
+GdkPixbuf* read_portrait(int dir,Pick p) {
+    string data;
+    if(!read_file(dir,portrait(p),data) || data.size()<33 ||
+       memcmp(data.data(),"\x89PNG\r\n\x1a\n\0\0\0\rIHDR",16))return nullptr;
+    for(int pos:{16,20}){
+        uint32_t side;
+        memcpy(&side,data.data()+pos,sizeof(side));
+        if(!side || GUINT32_FROM_BE(side)>4096)return nullptr;
+    }
+    auto stream=g_memory_input_stream_new_from_data(data.data(),gssize(data.size()),nullptr);
+    auto result=gdk_pixbuf_new_from_stream_at_scale(stream,152,152,TRUE,nullptr,nullptr);
+    g_object_unref(stream);
+    return result;
+}
+bool parse_views(Resources& next) {
+    next.stock_views.fill(false);
+    json_object* views=nullptr;
+    if(!json_object_object_get_ex(next.catalog,"stockViews",&views))return true;
+    if(!json_object_is_type(views,json_type_array) ||
+       json_object_array_length(views)>size_t(count[Cats]+count[Bubu]+count[Balls]))return false;
+    if(!items(views))return true;
+    std::map<string,int> allowed;
+    for(int k=Cats;k<=Balls;k++)for(int i=0;i<count[k];i++){
+        Pick p{k,i};
+        allowed.emplace(portrait(p),p.style_id());
+    }
+    for(int i=0;i<items(views);i++){
+        auto item=at(views,i);
+        if(!json_object_is_type(item,json_type_string))return false;
+        string name=str(item);
+        auto found=allowed.find(name);
+        if(int(name.size())!=json_object_get_string_len(item) || found==allowed.end() ||
+           next.stock_views[found->second])return false;
+        next.stock_views[found->second]=true;
+    }
+    return true;
+}
+}
 bool Resources::stage(const Resources& live,const string& dir,Settings& next) {
     if(!g_path_is_absolute(dir.c_str()))return false;
-    string path=dir+"/Catalog.json";
-    GStatBuf info{};
-    if(g_stat(path.c_str(),&info) || info.st_size<2 || info.st_size>8*1024*1024)return false;
-    catalog=json_object_from_file(path.c_str());
-    if(!catalog || !load_catalog(next))return false;
-    for(int id=0;id<size(Cats);id++){
-        if(id<count[Cats]){
-            // Older GLib uses typeof(obj) for g_object_ref. Copy the pointer
-            // out of the const vector so the cast cannot retain top-level const.
-            auto icon=live.thumbs[Cats][id];
-            thumbs[Cats].push_back(GDK_PIXBUF(g_object_ref(icon)));
-            continue;
+    constexpr int flags=O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW;
+    File staged(open(dir.c_str(),flags)),base(-1);
+    {
+        string data;
+        if(staged.fd<0 || !read_file(staged.fd,"Catalog.json",data) ||
+           !g_utf8_validate(data.data(),gssize(data.size()),nullptr))return false;
+        auto parser=json_tokener_new();
+        if(!parser)return false;
+        json_tokener_set_flags(parser,JSON_TOKENER_STRICT);
+        catalog=json_tokener_parse_ex(parser,data.c_str(),int(data.size()+1));
+        json_tokener_free(parser);
+    }
+    if(!catalog || !parse_views(*this) || !load_catalog(next))return false;
+    for(int k=Cats;k<=Balls;k++)for(int i=0;i<size(k);i++){
+        Pick p{k,i};
+        int id=p.style_id();
+        GdkPixbuf* icon=nullptr;
+        if(i>=count[k] || stock_views[id])icon=read_portrait(staged.fd,p);
+        else if(live.stock_views[id]){
+            // The new list is a complete snapshot. A missing old revision
+            // reverts directly to the bundled PNG, without a second cache.
+            if(base.fd<0)base.fd=open(live.root.c_str(),flags);
+            if(base.fd>=0)icon=read_portrait(base.fd,p);
+        }else{
+            icon=live.thumb(p);
+            g_object_ref(icon);
         }
-        path=dir+"/partner-0-"+to_string(id)+".png";
-        int w=0,h=0;
-        if(g_stat(path.c_str(),&info) || info.st_size<8 || info.st_size>8*1024*1024)return false;
-        auto format=gdk_pixbuf_get_file_info(path.c_str(),&w,&h);
-        if(!format || take(gdk_pixbuf_format_get_name(format))!="png" ||
-           w<1 || h<1 || w>4096 || h>4096)return false;
-        auto b=gdk_pixbuf_new_from_file_at_scale(path.c_str(),152,152,TRUE,nullptr);
-        if(!b)return false;
-        thumbs[Cats].push_back(b);
+        if(!icon){g_printerr("PawCursor: invalid preview %s\n",portrait(p).c_str());return false;}
+        thumbs[k].push_back(icon);
     }
     return true;
 }
@@ -137,7 +223,8 @@ void Resources::publish(Resources& next) {
     group_of.swap(next.group_of);
     line_of.swap(next.line_of);
     packs.keys.swap(next.packs.keys);
-    thumbs[Cats].swap(next.thumbs[Cats]);
+    stock_views.swap(next.stock_views);
+    for(int k=Cats;k<=Balls;k++)thumbs[k].swap(next.thumbs[k]);
 }
 
 int App::pack_call(int op,const string& path,string& out) {
@@ -176,18 +263,20 @@ int App::poll_packs() {
         preview_key.clear();
         return -1;
     }
-    if(preview && !preview_key.empty()){
-        int id=res.packs.id(preview_key);
-        if(id>=0){
-            preview_key.clear();
+    if(result==1 && preview && !preview_key.empty()){
+        Pick selected{Cats,res.packs.id(preview_key)};
+        if(stock_pick(preview_key,selected) && !res.stock_views[selected.style_id()])selected.index=-1;
+        preview_key.clear();
+        if(selected.index>=0){
             ui->page=ui->section=0;
-            ui->select(Cats,id);
+            ui->select(selected.kind,selected.index);
         }
     }
     return result;
 }
 bool App::import_pack(const string& path,string& error) {
-    if(pack_call(3,path,error)!=1 || !PackKeys::valid(error))return false;
+    Pick slot;
+    if(pack_call(3,path,error)!=1 || (!PackKeys::valid(error) && !stock_pick(error,slot)))return false;
     if(!preview)open();
     preview_key=error;
     error.clear();

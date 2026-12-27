@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference='Stop'
 $work=Join-Path $Build ('obj/setup-'+[guid]::NewGuid().ToString('N'))
 $root=Join-Path $work 'PawCursor'
-foreach($folder in @($OutDir,$work,$root,"$root/Content","$root/Examples/01-Dune","$root/Examples/02-Dusk","$root/Examples/03-Moon")){
+foreach($folder in @($OutDir,$work,$root,"$root/Content","$root/Examples/01-Dune","$root/Examples/02-Dusk","$root/Examples/03-Moon","$root/Examples/04-Stock")){
     [void][IO.Directory]::CreateDirectory($folder)
 }
 foreach($name in @('PawCursor.exe','paw_packs.dll','paw_raster.dll','LICENSE','NOTICE.txt','Rust-THIRD-PARTY.txt')){
@@ -23,6 +23,9 @@ Copy-Item -LiteralPath "$PSScriptRoot/QuickStart.zh.txt" -Destination "$root/Qui
 Copy-Item -LiteralPath "$Samples/packs/paw.fennec-dune.paw" -Destination "$root/Examples/01-Dune"
 Copy-Item -LiteralPath "$Samples/packs-v2/paw.fennec-dune.paw" -Destination "$root/Examples/02-Dusk"
 Copy-Item -LiteralPath "$Samples/packs/paw.moon-fox.paw" -Destination "$root/Examples/03-Moon"
+foreach($slot in @(0,16,256,281)){
+    Copy-Item -LiteralPath "$Samples/stock/stock.slot-$slot.paw" -Destination "$root/Examples/04-Stock"
+}
 $stub="PawCursor-Runtime-Preview-$Iteration-Windows-x64"
 $zip=Join-Path $OutDir "$stub-Portable.zip"
 $msi=Join-Path $OutDir "$stub.msi"
@@ -45,7 +48,8 @@ $rtf+='\par\par\f0\fs18 '+(ConvertTo-RtfText ([IO.File]::ReadAllText("$root/LICE
 [IO.File]::WriteAllText("$work/license.rtf",$rtf,[Text.Encoding]::ASCII)
 $templates=@(
     @('APPDIR','','0001'),@('CONTENT','Content','0002'),
-    @('DUNE','Examples\01-Dune','0003'),@('DUSK','Examples\02-Dusk','0004'),@('MOON','Examples\03-Moon','0005')
+    @('DUNE','Examples\01-Dune','0003'),@('DUSK','Examples\02-Dusk','0004'),@('MOON','Examples\03-Moon','0005'),
+    @('STOCK','Examples\04-Stock','0006')
 )
 $components=''
 $links=''
@@ -84,6 +88,7 @@ $wxs=@'
        <Directory Id="DUNE" Name="01-Dune"/>
        <Directory Id="DUSK" Name="02-Dusk"/>
        <Directory Id="MOON" Name="03-Moon"/>
+       <Directory Id="STOCK" Name="04-Stock"/>
       </Directory>
      </Directory>
    </Directory>

@@ -4,6 +4,11 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #ifdef PAW_PACKS
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 NSString *PCAppVersion(void) {
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
     return version.length ? version : @"2.3";
@@ -51,14 +56,128 @@ static BOOL storedLook(id entry) {
     return validAppearance(entry,@{@"patterns":@[@0,@1,@2,@3,@4,@6,@7,@8,@9,@10,@11,@12,@13,@14,@15,@16],
                                    @"hair":@YES});
 }
+static BOOL catalogStyle(NSDictionary *style) {
+    if (![style isKindOfClass:NSDictionary.class] ||
+        ![style[@"patterns"] isKindOfClass:NSArray.class] || [style[@"patterns"] count]>17 ||
+        ![style[@"palette"] isKindOfClass:NSArray.class] || [style[@"palette"] count]!=9 ||
+        ![style[@"parts"] isKindOfClass:NSArray.class] || ![style[@"parts"] count] || [style[@"parts"] count]>9 ||
+        !validAppearance(style[@"look"],style)) return NO;
+    for (id colour in style[@"palette"]) if (![colour isKindOfClass:NSNumber.class]) return NO;
+    for (id part in style[@"parts"]) if (integer(part,0,8,-1)<0) return NO;
+    for (id print in style[@"patterns"]) if (integer(print,0,16,-1)<0) return NO;
+    return YES;
+}
 static NSUserDefaults *labPreferences(void) {
     return [[NSUserDefaults alloc] initWithSuiteName:@"com.miniongk.pawcursor.lab"];
 }
 
-@implementation PCPackCatalog
+// The bridge keeps this private directory alive until the next successful
+// commit. Only fixed or locally generated single-component names reach openat.
+static NSData *readGenerated(NSString *root, NSString *file, NSUInteger limit) {
+    int dir=open(root.fileSystemRepresentation,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    if (dir<0) return nil;
+    int fd=openat(dir,file.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+    close(dir);
+    if (fd<0) return nil;
+    @try {
+        struct stat info;
+        if (fstat(fd,&info)!=0 || !S_ISREG(info.st_mode) || info.st_nlink!=1 ||
+            info.st_size<=0 || (uint64_t)info.st_size>limit) return nil;
+        NSMutableData *data=[NSMutableData dataWithLength:(NSUInteger)info.st_size];
+        uint8_t *bytes=data.mutableBytes;
+        for (NSUInteger offset=0;offset<data.length;) {
+            ssize_t n=read(fd,bytes+offset,data.length-offset);
+            if (n<0 && errno==EINTR) continue;
+            if (n<=0) return nil;
+            offset+=(NSUInteger)n;
+        }
+        return data;
+    } @finally { close(fd); }
+}
+static NSImage *readPortrait(NSString *folder, NSString *name) {
+    NSData *png=readGenerated(folder,name,2*1024*1024);
+    if (!png.length) return nil;
+    CGImageSourceRef src=CGImageSourceCreateWithData((__bridge CFDataRef)png,NULL);
+    if (!src) return nil;
+    @try {
+        CFStringRef type=CGImageSourceGetType(src);
+        if (!type || !CFEqual(type,(__bridge CFStringRef)UTTypePNG.identifier) ||
+            CGImageSourceGetCount(src)!=1) return nil;
+        NSDictionary *meta=(__bridge_transfer NSDictionary *)CGImageSourceCopyPropertiesAtIndex(src,0,NULL);
+        NSInteger width=integer(meta[(__bridge NSString *)kCGImagePropertyPixelWidth],1,1024,0);
+        NSInteger height=integer(meta[(__bridge NSString *)kCGImagePropertyPixelHeight],1,1024,0);
+        if (!width || !height) return nil;
+        CGImageRef frame=CGImageSourceCreateImageAtIndex(src,0,NULL);
+        if (!frame) return nil;
+        NSImage *image=nil;
+        if (CGImageSourceGetStatusAtIndex(src,0)==kCGImageStatusComplete)
+            image=[[NSImage alloc] initWithCGImage:frame size:NSMakeSize(width,height)];
+        CGImageRelease(frame);
+        return image.valid ? image : nil;
+    } @finally { CFRelease(src); }
+}
+static NSString *portraitName(NSInteger kind, NSInteger model) {
+    return [NSString stringWithFormat:@"partner-%ld-%ld",(long)kind,(long)model];
+}
+@implementation PCPackCatalog {
+    NSString *_folder;
+    NSDictionary<NSString *,NSString *> *_files;
+    NSDictionary<NSString *,PCPick *> *_stock;
+    NSMapTable<NSString *,NSImage *> *_visible;
+}
+- (NSUInteger)stockCount { return _stock.count; }
+- (NSImage *)thumbnail:(NSString *)name {
+    NSString *file=_files[name];
+    if (!file) return nil;
+    NSImage *image=[_visible objectForKey:name];
+    if (!image) {
+        image=readPortrait(_folder,file);
+        if (image) [_visible setObject:image forKey:name];
+    }
+    return image;
+}
+- (PCPick *)previewForKey:(NSString *)key {
+    if (!key.length) return nil;
+    NSNumber *index=_ids[key];
+    if (!index) return [_stock[key] copy];
+    PCPick *pick=[PCPick new];
+    pick.kind=PCCat; pick.index=index.integerValue; pick.packKey=key;
+    return pick;
+}
++ (NSDictionary *)stockIndex:(NSArray *)views styles:(NSDictionary *)styles files:(NSMutableDictionary *)files {
+    // Recreate the allowlist from real picker slots, including the gaps for
+    // Bubu expression plates. Untrusted strings are never used as paths.
+    if (![views isKindOfClass:NSArray.class] || views.count>(NSUInteger)(counts[0]+counts[1]+counts[2])) return nil;
+    NSMutableDictionary *stock=[NSMutableDictionary dictionary];
+    if (views.count) {
+        for (id entry in views) if (![entry isKindOfClass:NSString.class]) return nil;
+        NSSet *wanted=[NSSet setWithArray:views];
+        NSUInteger matched=0;
+        BOOL group=NO, member=NO;
+        for (NSInteger k=PCCat;k<=PCBalls;k++) {
+            PCPick *sample=[PCPick new];
+            sample.kind=k;
+            for (NSInteger i=0;i<counts[k];i++) {
+                sample.index=i;
+                NSString *name=portraitName(k,sample.model);
+                NSString *file=[name stringByAppendingString:@".png"];
+                if (![wanted containsObject:file]) continue;
+                matched++;
+                files[name]=file;
+                if (sample.group) { group=YES; continue; }
+                if (k==PCBalls && sample.model<30) member=YES;
+                if (!catalogStyle(styles[sample.styleKey])) return nil;
+                NSString *key=[@"stock.slot-" stringByAppendingString:sample.styleKey];
+                stock[key]=[sample copy];
+            }
+        }
+        if (matched!=views.count || group!=member) return nil;
+    }
+    return [stock copy];
+}
 + (instancetype)readDirectory:(NSString *)folder {
     if (!folder.isAbsolutePath) return nil;
-    NSData *json=[NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"Catalog.json"]];
+    NSData *json=readGenerated(folder,@"Catalog.json",16*1024*1024);
     if (!json.length) return nil;
     NSDictionary *data=[NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
     if (![data isKindOfClass:NSDictionary.class] || [data[@"locales"] count]!=5 ||
@@ -88,32 +207,36 @@ static NSUserDefaults *labPreferences(void) {
     }
     if (members.count!=count) return nil;
     NSMutableDictionary *styles=[data[@"styles"] mutableCopy];
-    NSMutableDictionary *ids=[NSMutableDictionary dictionary], *images=[NSMutableDictionary dictionary];
+    NSMutableDictionary *ids=[NSMutableDictionary dictionary], *files=[NSMutableDictionary dictionary];
     for (NSUInteger i=0;i<count;i++) {
         NSString *address=@(i).stringValue;
         NSDictionary *style=styles[address];
-        if (!validAppearance(style[@"look"],style) || [style[@"palette"] count]!=9 ||
-            ![style[@"parts"] count] || [style[@"parts"] count]>9) return nil;
-        for (NSNumber *part in style[@"parts"]) if (integer(part,0,8,-1)<0) return nil;
-        for (NSNumber *print in style[@"patterns"]) if (integer(print,0,16,-1)<0) return nil;
+        if (!catalogStyle(style)) return nil;
         if (i<PCFirstPack) continue;
         NSString *key=keys[address];
-        if (!packKey(key) || ids[key]) return nil;
-        NSString *image=[NSString stringWithFormat:@"partner-0-%lu.png",(unsigned long)i];
-        NSData *png=[NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:image]];
-        NSImage *portrait=png.length ? [[NSImage alloc] initWithData:png] : nil;
-        if (!portrait.valid) return nil;
-        images[@(i)]=portrait;
+        if (!packKey(key) || [key hasPrefix:@"stock.slot-"] || ids[key]) return nil;
+        NSString *name=portraitName(PCCat,(NSInteger)i);
+        files[name]=[name stringByAppendingString:@".png"];
         ids[key]=@(i);
         // Studio drafts and undo stacks use the same stable address as disk.
         styles[[@"@" stringByAppendingString:key]]=style;
+    }
+    NSDictionary *stock=[self stockIndex:data[@"stockViews"] ?: @[] styles:styles files:files];
+    if (!stock) return nil;
+    // Validate every generated thumbnail before the renderer commits. Keep
+    // paths and weak references only, never a permanent grid of decoded PNGs.
+    for (NSString *name in files) @autoreleasepool {
+        if (!readPortrait(folder,files[name])) return nil;
     }
     NSMutableDictionary *resolved=[data mutableCopy];
     resolved[@"styles"]=[styles copy];
     PCPackCatalog *catalog=[self new];
     catalog->_data=[resolved copy];
     catalog->_ids=[ids copy];
-    catalog->_images=[images copy];
+    catalog->_folder=[folder copy];
+    catalog->_files=[files copy];
+    catalog->_stock=stock;
+    catalog->_visible=[NSMapTable strongToWeakObjectsMapTable];
     return catalog;
 }
 @end
@@ -191,6 +314,7 @@ static NSInteger defaultLanguage(void) {
 #ifdef PAW_PACKS
     PCPick *_previous;
     NSDictionary *_offline;
+    BOOL _previousDefault;
 #endif
 }
 - (instancetype)initForTest:(BOOL)testing {
@@ -271,6 +395,24 @@ static NSInteger defaultLanguage(void) {
 #endif
             if (_previous && validAppearance(v[@"lastLook"],[self style:_previous]))
                 _previousLook=[v[@"lastLook"] copy];
+#ifdef PAW_PACKS
+            // Undoing a role change must follow a revised default, while an
+            // explicitly customized look keeps its own colours and accessories.
+            if (_previousLook && !_previous.packKey) {
+                NSArray *baseline=[self style:_previous][@"look"];
+                if (!v[@"lastDefault"] && _catalog.stockCount &&
+                    [_catalog previewForKey:[@"stock.slot-" stringByAppendingString:_previous.styleKey]]) {
+                    // Preferences written before stock revisions only stored
+                    // the resolved look. Compare it to the bundled default once.
+                    NSURL *url=[NSBundle.mainBundle URLForResource:@"Catalog" withExtension:@"json"];
+                    NSData *raw=url ? [NSData dataWithContentsOfURL:url] : nil;
+                    NSDictionary *base=raw ? [NSJSONSerialization JSONObjectWithData:raw options:0 error:NULL] : nil;
+                    baseline=base[@"styles"][_previous.styleKey][@"look"];
+                }
+                _previousDefault=integer(v[@"lastDefault"],0,1,[_previousLook isEqual:baseline]);
+                if (_previousDefault) _previousLook=[self style:_previous][@"look"];
+            }
+#endif
         }
         _muted=integer(v[@"mute"],0,1,0);
         _paused=integer(v[@"pause"],0,1,0);
@@ -344,6 +486,7 @@ static NSInteger defaultLanguage(void) {
     [self resolve:_slots[PCCat]];
     [self resolve:_previous];
     [self readOutfits:stored];
+    if (_previousDefault) _previousLook=[self style:_previous][@"look"];
 }
 #endif
 - (NSDictionary *)values {
@@ -356,6 +499,7 @@ static NSInteger defaultLanguage(void) {
     v[@"automaticUpdates"]=@(_automaticUpdates);
     v[@"updateSource"]=@(_updateSource);
     v[@"lastUpdateCheck"]=@(_lastUpdateCheck);
+    if (_previousLook && !_previous.packKey) v[@"lastDefault"]=@(_previousDefault);
 #endif
     for (NSUInteger k=0;k<4;k++) {
         v[[NSString stringWithFormat:@"slot%lu",(unsigned long)k]]=_slots[k].values;
@@ -385,7 +529,11 @@ static NSInteger defaultLanguage(void) {
     NSDictionary *next=_outfits;
     if (pick==_previous && _previousLook && validAppearance(_previousLook,[self style:pick])) {
         NSMutableDictionary *restored=[_outfits mutableCopy];
-        if ([_previousLook isEqual:[self style:pick][@"look"]]) [restored removeObjectForKey:pick.styleKey];
+        BOOL defaults=[_previousLook isEqual:[self style:pick][@"look"]];
+#ifdef PAW_PACKS
+        if (!pick.packKey) defaults=_previousDefault;
+#endif
+        if (defaults) [restored removeObjectForKey:pick.styleKey];
         else restored[pick.styleKey]=_previousLook;
         next=restored;
     }
@@ -394,7 +542,19 @@ static NSInteger defaultLanguage(void) {
 - (void)select:(PCPick *)pick outfits:(NSDictionary *)outfits {
     NSArray *before=[self appearance:self.live];
     NSArray *after=outfits[pick.styleKey] ?: [self style:pick][@"look"];
-    if (![pick.values isEqual:self.live.values] || (before!=after && ![before isEqual:after])) {
+    BOOL changed=before!=after && ![before isEqual:after];
+#ifdef PAW_PACKS
+    // A revised default can happen to match an existing custom outfit.
+    // Resetting this slot still changes what a future revision should do.
+    if (!self.live.packKey && (_outfits[self.live.styleKey]!=nil)!=(outfits[pick.styleKey]!=nil)) changed=YES;
+#endif
+    if (![pick.values isEqual:self.live.values] || changed) {
+#ifdef PAW_PACKS
+        _previousDefault=before && !self.live.packKey && !_outfits[self.live.styleKey];
+        // The fallback cat's look is never the absent companion's history.
+        if (self.live.packKey && !self.live.index)
+            before=_offline[[@"@" stringByAppendingString:self.live.packKey]];
+#endif
         _previousLook=before;
         _previous=[self.live copy];
         _active=pick.kind;
@@ -423,6 +583,10 @@ static NSInteger defaultLanguage(void) {
 }
 - (NSString *)name:(PCPick *)pick { return [self names:pick.kind][pick.index]; }
 - (NSImage *)image:(NSString *)name {
+#ifdef PAW_PACKS
+    NSImage *revised=[_catalog thumbnail:name];
+    if (revised) return revised;
+#endif
     NSImage *img=_images[name];
     if (!img) {
         NSURL *url=[NSBundle.mainBundle URLForResource:name withExtension:@"png"];
@@ -433,19 +597,27 @@ static NSInteger defaultLanguage(void) {
 }
 - (NSImage *)thumb:(PCPick *)pick {
 #ifdef PAW_PACKS
-    if (pick.kind==PCCat && pick.index>=PCFirstPack) return _catalog.images[@(pick.index)];
-#endif
+    NSString *key=portraitName(pick.kind,pick.model);
+#else
     NSString *key=[NSString stringWithFormat:@"partner-%ld-%ld",(long)pick.kind,(long)pick.model];
+#endif
     if (pick.kind!=PCDuo) return [self image:key];
-    if (!_images[key]) {
-        NSImage *cat=[self image:@"partner-0-6"], *bubu=[self image:@"partner-1-0"];
-        _images[key]=[NSImage imageWithSize:NSMakeSize(192,128) flipped:NO drawingHandler:^BOOL(NSRect r){
-            [cat drawInRect:NSMakeRect(0,0,128,128)];
-            [bubu drawInRect:NSMakeRect(93,0,99,99)];
-            return YES;
-        }];
-    }
-    return _images[key];
+    NSImage *cat=nil, *bubu=nil;
+#ifdef PAW_PACKS
+    cat=[_catalog thumbnail:@"partner-0-6"];
+    bubu=[_catalog thumbnail:@"partner-1-0"];
+#endif
+    BOOL transient=cat || bubu;
+    if (!transient && _images[key]) return _images[key];
+    if (!cat) cat=[self image:@"partner-0-6"];
+    if (!bubu) bubu=[self image:@"partner-1-0"];
+    NSImage *duo=[NSImage imageWithSize:NSMakeSize(192,128) flipped:NO drawingHandler:^BOOL(NSRect r){
+        [cat drawInRect:NSMakeRect(0,0,128,128)];
+        [bubu drawInRect:NSMakeRect(93,0,99,99)];
+        return YES;
+    }];
+    if (!transient) _images[key]=duo;
+    return duo;
 }
 - (NSImage *)toyImage:(NSInteger)index {
     if (index==6 && _custom) return _custom;

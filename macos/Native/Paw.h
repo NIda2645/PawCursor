@@ -47,11 +47,14 @@ NSString *PCAppVersion(void);
 enum { PCPoll, PCCommit, PCAbort, PCImport, PCFolder };
 enum { PCFirstPack=89, PCLimit=256 };
 
+@class PCPick;
 @interface PCPackCatalog : NSObject
 @property (nonatomic, readonly) NSDictionary *data;
 @property (nonatomic, readonly) NSDictionary<NSString *,NSNumber *> *ids;
-@property (nonatomic, readonly) NSDictionary<NSNumber *,NSImage *> *images;
+@property (nonatomic, readonly) NSUInteger stockCount;
 + (instancetype)readDirectory:(NSString *)folder;
+- (NSImage *)thumbnail:(NSString *)name;
+- (PCPick *)previewForKey:(NSString *)key;
 @end
 #endif
 enum { PCCat, PCBubu, PCBalls, PCDuo };

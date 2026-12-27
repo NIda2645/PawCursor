@@ -55,7 +55,8 @@ internal sealed class CompanionLibrary
     static void CheckRevision(CompanionPack prior,CompanionPack next)
     {
         if(prior==null)return;
-        Require(prior.Key==next.Key && prior.Model.Kind==next.Model.Kind && prior.Family==next.Family,
+        Require(prior.Key==next.Key && prior.Target==next.Target && prior.Family==next.Family &&
+                (prior.Target>=0 || prior.Model.Kind==next.Model.Kind),
             "An existing identity cannot switch species.");
         Require(next.Revision>prior.Revision || next.Digest==prior.Digest,"Stale or conflicting companion revision.");
     }
@@ -102,10 +103,9 @@ internal sealed class CompanionLibrary
             var item=CompanionPack.Parse(data);
             string path=Path.Combine(Folder,item.Key+".paw");
             var snapshot=Scan();
-            int existing;
-            if(snapshot.Ids.TryGetValue(item.Key,out existing))
-                CheckRevision(snapshot.Extras[existing-PawCatalog.BuiltInCount],item);
-            else Require(snapshot.Extras.Length<PawCatalog.MaxExternal,"Companion limit.");
+            var existing=snapshot.Find(item.Key);
+            CheckRevision(existing,item);
+            if(existing==null && item.Target<0)Require(snapshot.Extras.Length<PawCatalog.MaxExternal,"Companion limit.");
             string backup=Path.Combine(verified,item.Key+".verified");
             CompanionPack saved=null;
             try{saved=At(backup,item.Key);}catch(Exception e){if(!Expected(e))throw;}
@@ -120,7 +120,7 @@ internal sealed class CompanionLibrary
     // against fresh local state to avoid undoing a removal or a newer import.
     internal void InstallApproved(UpdatePack[] offers,byte[][] data,System.Threading.CancellationToken cancel)
     {
-        Require(offers.Length>0 && data.Length==offers.Length && data.Length<=PawCatalog.MaxExternal,"Empty batch.");
+        Require(offers.Length>0 && data.Length==offers.Length && data.Length<=PawCatalog.MaxExternal+CompanionPack.StockLimit,"Empty batch.");
         var incoming=new Dictionary<string,CompanionPack>(StringComparer.Ordinal);
         for(int i=0;i<data.Length;i++)
         {
@@ -128,7 +128,7 @@ internal sealed class CompanionLibrary
             var record=CompanionPack.Parse(data[i]);
             var offered=offers[i];
             Require(record.Key==offered.Key && record.Revision==offered.Revision &&
-                record.Model.Label==offered.Chinese && record.Model.English==offered.English,
+                record.DisplayZh==offered.Chinese && record.DisplayEn==offered.English,
                 "Companion identity mismatch.");
             incoming.Add(record.Key,record);
         }
@@ -138,7 +138,9 @@ internal sealed class CompanionLibrary
             var snapshot=Scan();
             var final=new List<CompanionPack>();
             foreach(var row in snapshot.Extras)if(!incoming.ContainsKey(row.Key))final.Add(row);
-            Require(final.Count+offers.Length<=PawCatalog.MaxExternal,"Companion limit.");
+            int adding=0;
+            foreach(var row in incoming.Values)if(row.Target<0)adding++;
+            Require(final.Count+adding<=PawCatalog.MaxExternal,"Companion limit.");
             var paths=new string[data.Length];
             var partial=new string[data.Length];
             var restore=new string[data.Length];
@@ -150,8 +152,7 @@ internal sealed class CompanionLibrary
                     cancel.ThrowIfCancellationRequested();
                     var offered=offers[i];
                     var item=incoming[offered.Key];
-                    int id;
-                    var old=snapshot.Ids.TryGetValue(item.Key,out id)?snapshot.Extras[id-PawCatalog.BuiltInCount]:null;
+                    var old=snapshot.Find(item.Key);
                     Require((old==null?null:old.Digest)==offered.Previous,"Companion changed since this offer.");
                     CheckRevision(old,item);
                     CheckRevision(At(Path.Combine(verified,item.Key+".verified"),item.Key),item);
@@ -217,14 +218,14 @@ internal sealed class CompanionLibrary
                 if(String.Equals(Path.GetExtension(f),".paw",StringComparison.OrdinalIgnoreCase))paths.Add(f);
             }
             paths.Sort(StringComparer.Ordinal);
-            int faults=0;
+            int faults=0,externalCount=0;
             string error=null;
             var rows=new List<CompanionPack>();
             var ids=new HashSet<string>(StringComparer.Ordinal);
             foreach(string file in paths)
             {
                 string key=Path.GetFileNameWithoutExtension(file);
-                if(!ValidFileName(key)||!ids.Add(key)||rows.Count>=PawCatalog.MaxExternal)
+                if(!ValidFileName(key)||!ids.Add(key)||(!key.StartsWith(CompanionPack.StockPrefix,StringComparison.Ordinal)&&externalCount>=PawCatalog.MaxExternal))
                 {
                     faults++;error="Check companion filenames and the collection limit.";continue;
                 }
@@ -240,6 +241,7 @@ internal sealed class CompanionLibrary
                     CheckGroup(item,rows);
                     if(old==null||item.Digest!=old.Digest)Write(cache,data);
                     rows.Add(item);
+                    if(item.Target<0)externalCount++;
                 }
                 catch(Exception e)
                 {
@@ -248,7 +250,7 @@ internal sealed class CompanionLibrary
                     error=key+" · "+e.Message;
                     if(old!=null)
                     {
-                        try{CheckGroup(old,rows);rows.Add(old);}
+                        try{CheckGroup(old,rows);rows.Add(old);if(old.Target<0)externalCount++;}
                         catch(InvalidDataException){/* Isolate a broken family, keep the rest. */}
                     }
                 }

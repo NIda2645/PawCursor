@@ -52,7 +52,7 @@ internal static class UpdateChecks
             if(key=="companions")
             {
                 if(scenario=="nopacks")throw new IOException("Unavailable pack index.");
-                if(scenario=="identity" || scenario=="conflict" || scenario=="future" ||
+                if(scenario=="stock" || scenario=="identity" || scenario=="conflict" || scenario=="future" ||
                     scenario=="falsename")data=Fixture(scenario);
             }
             else
@@ -64,7 +64,7 @@ internal static class UpdateChecks
                     data=Fixture("app");
             }
             if(scenario=="badindex" || (scenario=="badmirror" && gitee))data[0]^=1;
-            if(scenario=="large")Array.Resize(ref data,65537);
+            if(scenario=="large")Array.Resize(ref data,131073);
             return new MemoryStream(data,false);
         }
         Interlocked.Increment(ref Downloads);
@@ -72,7 +72,18 @@ internal static class UpdateChecks
         if(path.EndsWith(".paw",StringComparison.Ordinal))
         {
             Require(path.Contains("/updates/lab/packs/"),"Unexpected payload path");
-            file=File.ReadAllBytes(Path.Combine(root,"updates/lab/packs",Path.GetFileName(path)));
+            string fixture=Path.Combine(root,"updates/lab/packs",Path.GetFileName(path));
+            if(scenario=="stock")
+            {
+                foreach(var line in Encoding.ASCII.GetString(Fixture("stock")).Split('\n'))
+                {
+                    string[] fields=line.Split('|');
+                    if(fields.Length!=7 || !fields[0].StartsWith("stock.slot-",StringComparison.Ordinal) ||
+                        fields[4]!=Path.GetFileNameWithoutExtension(path))continue;
+                    fixture=Path.Combine(root,"tools/runtime/fixtures/stock",fields[0]+".paw");
+                }
+            }
+            file=File.ReadAllBytes(fixture);
             if(scenario=="tamper" || scenario=="onebad" && file.Length<2000 ||
                 scenario=="retry-file" && gitee)file[file.Length/2]^=8;
         }
@@ -247,6 +258,57 @@ internal static class UpdateChecks
         Reset(root,"nopacks");
         Require(!service.Check(6,App,Current,2,None).Available,"Pack failure blocked the app");
     }
+    static void CheckStock(string tmp)
+    {
+        Reset(root,"stock");
+        var known=Path.Combine(root,"tools/runtime/fixtures/stock");
+        var library=new CompanionLibrary(Path.Combine(tmp,"BuiltIn"));
+        var service=new UpdateService(library);
+        foreach(string bad in new[]{"invalid-hat","invalid-slot","old"})
+            Reject(()=>library.Import(Path.Combine(known,bad+".paw")));
+        foreach(string invalid in new[]{"stock.slot-258","stock.slot-259","stock.slot-296","stock.slot-89",
+                "stock.slot-00","stock.slot--1"})Reject(()=>CompanionPack.Address(invalid));
+        int supported=0;
+        for(int i=0;i<Outfits.Figure+Pocket.Shelf.Count;i++)if(CompanionPack.StockIndex(i))supported++;
+        Require(supported==127 && supported==CompanionPack.StockLimit,"Missing editable companion");
+        Require(library.Scan().Stock.Count==0 && Cat.CoatCount==89,"Dirty stock test");
+        var baseCat=PetLook.Original(0);
+        var baseFigure=PetLook.Original(256);
+        var oldFox=AnimalBook.Get(16);
+        Outfits.Load(tmp);
+        // A deliberate custom choice that happens to match a future default.
+        var personal=(PetLook[])Outfits.Saved.Clone();
+        var chosen=CompanionPack.Parse(File.ReadAllBytes(Path.Combine(known,"stock.slot-0.paw"))).Look.Value;
+        personal[0]=chosen;
+        Require(Outfits.Save(personal),"Save personal style");
+        var offers=service.Check(1,App,Current,1,None);
+        Require(offers.IsCompanion && offers.Count==4 && offers.NewCount==0 && Downloads==0,"Default pack upgrades");
+        service.Apply(offers,tmp,null,None);
+        Require(Downloads==4 && Cat.CoatCount==89 && PetLook.Original(0).Equals(baseCat),"Update bypassed UI gate");
+        Action refresh=delegate{Outfits.RefreshCatalog(PawCatalog.Publish(library.Scan()));};
+        refresh();
+        Require(PawCatalog.Current.Extras.Length==0 && PawCatalog.Current.Stock.Count==4 &&
+            PawCatalog.Current.Ids.Count==0 && Cat.CoatCount==89,"Stock update consumed slots");
+        Require(PetLook.Original(0).Equals(chosen) && Outfits.Saved[0].Equals(chosen) &&
+            Outfits.Saved[256].Hat==HatType.Beret && PetLook.Original(281).Hat==HatType.Beret,"Stock preset not visible");
+        Require(AnimalBook.Get(16)!=oldFox && AnimalBook.Get(16).Kind==oldFox.Kind &&
+            AnimalBook.Get(16).Coat!=oldFox.Coat,"In-place model patch");
+        Require(Outfits.Save((PetLook[])Outfits.Saved.Clone()),"Resave unchanged look");
+        Outfits.Load(tmp);
+        Require(!service.Check(1,App,Current,2,None).Available && service.Check(5,App,Current,2,None).NewCount==2,
+            "Stock revision and manual companion discovery mixed");
+        library.Import(Path.Combine(known,"v3.paw"));
+        refresh();
+        Require(PetLook.Original(0).Hat==HatType.Knit && Outfits.Saved[0].Equals(chosen),"Lost saved choice on v3");
+        Reject(()=>library.Import(Path.Combine(known,"stock.slot-0.paw")));
+        foreach(string f in Directory.GetFiles(library.Folder,"*.paw"))File.Delete(f);
+        refresh();
+        Require(PawCatalog.Current.Stock.Count==0 && PetLook.Original(0).Equals(baseCat) &&
+            Outfits.Saved[0].Equals(chosen) && Outfits.Saved[256].Equals(baseFigure) &&
+            AnimalBook.Get(16)==oldFox,"Restore original after removal");
+        Outfits.Load(tmp);
+        Require(Outfits.Saved[0].Equals(chosen),"Lost custom stock look after restart");
+    }
     static int Main(string[] args)
     {
         if(args.Length!=1)throw new ArgumentException("Expected repository path.");
@@ -258,6 +320,7 @@ internal static class UpdateChecks
             CheckFeeds(library);
             CheckInstaller(library,Path.Combine(scratch,"Cache"));
             CheckUpdates(library,scratch);
+            CheckStock(scratch);
             Console.WriteLine("PASS "+assertions+" offline assertions for update consent, signatures, mirrors and atomic hot reload.");
             return 0;
         }

@@ -251,7 +251,13 @@ void Resources::bind(Settings& s) const {
     // the renderer as an unchecked pattern, part, or transparent colour.
     for(auto it=s.looks.begin();it!=s.looks.end();){
         auto style=styles.find(it->first);
-        if(style==styles.end() || !style->second.valid(it->second) || it->second==style->second.original)
+        // An explicit outfit can coincide with a newly published default.
+        // Keep the user's choice when a later revision changes it again.
+        bool discard=style==styles.end() || !style->second.valid(it->second);
+#ifndef PAW_PACKS
+        discard=discard || it->second==style->second.original;
+#endif
+        if(discard)
             it=s.looks.erase(it);
         else ++it;
     }

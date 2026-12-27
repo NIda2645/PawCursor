@@ -68,6 +68,10 @@ internal struct PetLook : IEquatable<PetLook>
         }
     }
     internal static PetLook Original(int id){
+#if PAW_PACKS
+        var revised=PawCatalog.DefaultOverride(id);
+        if(revised.HasValue)return revised.Value;
+#endif
         var v=new PetLook();
         var a=AnimalBook.Get(id);
         if(a!=null){
@@ -120,6 +124,12 @@ internal static class Outfits
         return id<Cat.CoatCount?Array.IndexOf(AnimalBook.Patterns(id),print)>=0:id>=Figure && id<Figure+Shelf.Count && Array.IndexOf(Stickers,print)>=0;
     }
     internal static PetLook[] Saved=Originals();
+#if PAW_PACKS
+    // A saved edit remains explicit even if an update happens to ship the
+    // same colours. Dropping a patch must not silently drop that choice.
+    static bool[] customStock=new bool[Figure+Shelf.Count];
+    static PetLook[] previousDefaults=(PetLook[])Saved.Clone();
+#endif
     internal static PetLook[] Fitting;
     internal static string PathName;
     static PetLook[] Originals(){
@@ -131,6 +141,8 @@ internal static class Outfits
         PathName=Path.Combine(folder,"outfits-v1.txt");
         Saved=Originals();Fitting=null;
 #if PAW_PACKS
+        Array.Clear(customStock,0,customStock.Length);
+        previousDefaults=(PetLook[])Saved.Clone();
         LoadPacks(folder);
 #endif
         if(!File.Exists(PathName))return;
@@ -142,7 +154,12 @@ internal static class Outfits
 #if PAW_PACKS
                 if(id>=PawCatalog.BuiltInCount && id<Figure)continue;
 #endif
-                if(PetLook.Read(id,record.Substring(k+1),out item))Saved[id]=item;
+                if(PetLook.Read(id,record.Substring(k+1),out item)){
+                    Saved[id]=item;
+#if PAW_PACKS
+                    customStock[id]=true;
+#endif
+                }
             }
         }catch(IOException){}catch(UnauthorizedAccessException){}
     }
@@ -173,8 +190,12 @@ internal static class Outfits
         // Start from the new defaults so a replaced pack can change its
         // unedited appearance without changing an existing customization.
         var next=Originals();
-        for(int i=0;i<PawCatalog.BuiltInCount;i++)next[map[i]]=Saved[i];
-        Array.Copy(Saved,Figure,next,Figure,Shelf.Count);
+        var defaults=(PetLook[])next.Clone();
+        for(int i=0;i<next.Length;i++){
+            if(i>=PawCatalog.BuiltInCount && i<Figure)continue;
+            if(customStock[i] || !Saved[i].Equals(previousDefaults[i]))next[i]=Saved[i];
+        }
+        previousDefaults=defaults;
         RestorePacks(next);
         Saved=next;
     }
@@ -210,6 +231,12 @@ internal static class Outfits
     internal static bool Save(PetLook[] looks){
 #if PAW_PACKS
         var packs=EditedPacks(looks);
+        var keep=(bool[])customStock.Clone();
+        for(int i=0;i<looks.Length;i++){
+            if(i>=PawCatalog.BuiltInCount && i<Figure)continue;
+            if(!looks[i].Equals(Saved[i]))keep[i]=!looks[i].Equals(PetLook.Original(i));
+            else if(!looks[i].Equals(previousDefaults[i]))keep[i]=true;
+        }
 #endif
         if(PathName!=null){
             try{
@@ -220,7 +247,7 @@ internal static class Outfits
                 for(int i=0;i<looks.Length;i++){
                     if(i>=PawCatalog.BuiltInCount && i<Figure)continue;
                     if(!looks[i].Equals(Saved[i]))legacyChanged=true;
-                    if(!looks[i].Equals(PetLook.Original(i)))legacy.AppendLine(i+" "+looks[i].Pack());
+                    if(keep[i])legacy.AppendLine(i+" "+looks[i].Pack());
                 }
                 if(packs==null)Roster.AtomicWrite(PathName,legacy.ToString());
                 else WritePacks(packs,legacyChanged?legacy.ToString():null);
@@ -236,6 +263,7 @@ internal static class Outfits
         }
 #if PAW_PACKS
         if(packs!=null)packRows=packs;
+        customStock=keep;
 #endif
         Saved=(PetLook[])looks.Clone();
         return true;

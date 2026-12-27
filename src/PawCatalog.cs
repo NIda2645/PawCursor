@@ -8,7 +8,7 @@ using System.Text;
 
 // The Rust ABI accepts only authenticated bytes. It validates the entire JSON
 // schema and PCM envelope before returning a bounded, versioned record.
-internal sealed class CompanionPack
+internal sealed partial class CompanionPack
 {
     internal string Key,Family,Chinese,English,Digest;
     internal Creature Model;
@@ -94,6 +94,11 @@ internal sealed class CompanionPack
 #endif
             pack.Digest=Hex(hash);
         }
+        if(Encoding.ASCII.GetString(wire,0,8)=="PAWLOOK1")
+        {
+            pack.ReadLook(wire,body);
+            return pack;
+        }
         byte[] normalized=new byte[2048];
         int length;
         fixed(byte* src=wire)
@@ -136,6 +141,7 @@ internal sealed class CompanionPack
                 Buffer.BlockCopy(wire,body-voice,pack.Call,0,voice);
             }
             pack.Model=c;
+            pack.BindModel();
         }
         return pack;
     }
@@ -152,27 +158,50 @@ internal static class PawCatalog
     {
         internal readonly CompanionPack[] Extras;
         internal readonly Creature[] Items;
+        internal readonly Dictionary<int,CompanionPack> Stock=new Dictionary<int,CompanionPack>();
+        internal CompanionPack Find(string key)
+        {
+            int slot=CompanionPack.Address(key);
+            CompanionPack patch;
+            if(slot>=0)return Stock.TryGetValue(slot,out patch)?patch:null;
+            return Ids.TryGetValue(key,out slot)?Extras[slot-BuiltInCount]:null;
+        }
         internal readonly Dictionary<string,int> Ids=new Dictionary<string,int>(StringComparer.Ordinal);
         internal readonly int Faults;
         internal readonly string Diagnostic;
         internal Snapshot(IList<CompanionPack> rows,int faults,string diagnostic)
         {
             Faults=faults; Diagnostic=diagnostic;
-            if(rows.Count>MaxExternal)throw new InvalidDataException("Too many companions.");
-            Extras=new CompanionPack[rows.Count];
-            Items=new Creature[AnimalBook.Builtins+rows.Count];
+            int added=0;
+            foreach(var item in rows)
+                if(item.Target>=0)Stock.Add(item.Target,item);
+                else added++;
+            if(added>MaxExternal)throw new InvalidDataException("Too many companions.");
+            Extras=new CompanionPack[added];
+            Items=new Creature[AnimalBook.Builtins+added];
             Array.Copy(AnimalBook.OriginalItems,Items,AnimalBook.Builtins);
-            for(int i=0;i<rows.Count;i++)
+            int i=0;
+            foreach(var item in rows)
             {
-                var item=rows[i];
+                if(item.Target>=0)
+                {
+                    if(item.Model!=null)Items[item.Target-AnimalBook.First]=item.Model;
+                    continue;
+                }
                 Ids.Add(item.Key,BuiltInCount+i);
                 Extras[i]=item;
                 Items[AnimalBook.Builtins+i]=item.Model;
+                i++;
             }
         }
         internal bool Matches(Snapshot other)
         {
-            if(Extras.Length!=other.Extras.Length)return false;
+            if(Extras.Length!=other.Extras.Length || Stock.Count!=other.Stock.Count)return false;
+            foreach(var pair in Stock)
+            {
+                CompanionPack patch;
+                if(!other.Stock.TryGetValue(pair.Key,out patch) || patch.Digest!=pair.Value.Digest)return false;
+            }
             for(int j=0;j<Extras.Length;j++)if(Extras[j].Digest!=other.Extras[j].Digest)return false;
             return true;
         }
@@ -180,6 +209,11 @@ internal static class PawCatalog
     static Snapshot current=new Snapshot(new CompanionPack[0],0,null);
     internal static Snapshot Current{get{return current;}}
     internal static int Generation {get;private set;}
+    internal static PetLook? DefaultOverride(int id)
+    {
+        CompanionPack pack;
+        return current.Stock.Count!=0 && current.Stock.TryGetValue(id,out pack)?pack.Look:null;
+    }
     internal static CompanionPack Get(int id)
     {
         int i=id-BuiltInCount;

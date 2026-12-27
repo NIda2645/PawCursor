@@ -22,9 +22,14 @@ sealed partial class StudioWindow
 
     internal bool PreviewPack(int id)
     {
-        if(IsDisposed || !Visible || looks==null || CatalogBusy || PawCatalog.KeyFor(id)==null)return false;
+        if(IsDisposed || !Visible || looks==null || CatalogBusy ||
+            (PawCatalog.KeyFor(id)==null && !PawCatalog.Current.Stock.ContainsKey(id)))return false;
         ClearCatalogZones();
         family=Partner.Cat;
+        if(id>=Outfits.Figure){
+            id-=Outfits.Figure;
+            family=id<25?Partner.Bubu:Partner.Balls;
+        }
         activeTab=view=lookTab=colorPart=0;
         detailView=true;
         wearPart=6;

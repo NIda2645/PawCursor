@@ -15,6 +15,65 @@ internal static class Catalog
         data.SaveTo(output);
     }
 
+#if PAW_PORTABLE
+    static string FileName(Partner p)=>$"partner-{p.Kind}-{p.Id}.png";
+    static bool Changed(Partner p)
+    {
+        var revised=PawCatalog.Current.Stock;
+        if(p.Kind==Partner.Cat)return revised.ContainsKey(p.Id);
+        if(!p.Group)return revised.ContainsKey(Outfits.Figure+p.Id);
+        for(int i=0;i<5;i++)if(revised.ContainsKey(Outfits.Figure+Wardrobe.FirstBall+i))return true;
+        return false;
+    }
+
+    static void WriteHotThumbnails(string target)
+    {
+        // Use one portrait renderer for an entire refresh. The desktop keeps
+        // displaying its current snapshot until the native catalog is validated.
+        Cat renderer=null;
+        bool renderedFigures=false;
+        try
+        {
+            foreach(var p in FusionChecks.Gallery())
+            {
+                if((p.Kind!=Partner.Cat || p.Id<PawCatalog.BuiltInCount) && !Changed(p))continue;
+                string file=Path.Combine(target,FileName(p));
+                if(p.Kind==Partner.Cat)
+                {
+                    renderer??=new Cat(2);
+                    using var portrait=AnimalBook.Portrait(renderer,p.Id,PetLook.Original(p.Id),-.58);
+                    Png(portrait.Native,file);
+                }
+                else
+                {
+                    renderedFigures=true;
+                    if(!p.Group)
+                    {
+                        using var figure=Art.StyledPortrait(p.Id,PetLook.Original(Outfits.Figure+p.Id));
+                        Png(figure.Native,file);
+                        continue;
+                    }
+                    using var group=new Bitmap(288,288);
+                    using var graphics=Graphics.FromImage(group);
+                    PenKit.Quality(graphics);
+                    for(int i=0;i<5;i++)
+                    {
+                        int id=Wardrobe.FirstBall+i;
+                        using var ball=Art.StyledPortrait(id,PetLook.Original(Outfits.Figure+id));
+                        graphics.DrawImage(ball,new RectangleF(108+(i-2)*52,108-(i-2)*(i-2)*2.5f,72,72));
+                    }
+                    Png(group.Native,file);
+                }
+            }
+        }
+        finally
+        {
+            renderer?.Dispose();
+            if(renderedFigures)Wardrobe.Release();
+        }
+    }
+#endif
+
     public static void Write(string target,bool hot=false)
     {
         Directory.CreateDirectory(target);
@@ -26,6 +85,9 @@ internal static class Catalog
             List(json, "sounds", Effects.Names);
             var gallery = FusionChecks.Gallery();
 #if PAW_PACKS
+            json.WriteStartArray("stockViews");
+            foreach(var stock in gallery)if(Changed(stock))json.WriteStringValue(FileName(stock));
+            json.WriteEndArray();
             json.WriteStartObject("packKeys");
             for(int id=PawCatalog.BuiltInCount;id<Cat.CoatCount;id++)
                 json.WriteString(id.ToString(System.Globalization.CultureInfo.InvariantCulture),PawCatalog.KeyFor(id));
@@ -131,11 +193,7 @@ internal static class Catalog
 #if PAW_PACKS
         if(hot)
         {
-            for(int i=PawCatalog.BuiltInCount;i<Cat.CoatCount;i++)
-            {
-                using var portrait=AnimalBook.Portrait(i,PetLook.Original(i),-.58);
-                Png(portrait.Native,Path.Combine(target,$"partner-0-{i}.png"));
-            }
+            WriteHotThumbnails(target);
             return;
         }
 #endif

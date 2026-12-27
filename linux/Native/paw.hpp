@@ -153,6 +153,9 @@ struct Resources {
     int size(int kind) const { return kind==Cats?int(group_of.size()):count[kind]; }
 #ifdef PAW_PACKS
     PackKeys packs;
+    // Indexed by Pick::style_id(), including the gaps in the figure artwork.
+    // Keep a marker only. Each slot owns exactly one current thumbnail.
+    array<bool,256+25+count[Balls]> stock_views{};
     bool stage(const Resources& live,const string& dir,Settings& next);
     void publish(Resources& next);
 #endif

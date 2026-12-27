@@ -240,6 +240,28 @@ static void testPaging(void) {
           @"remember the first breed's page without changing the applied partner");
     [ui close];
 }
+@interface PCPackCatalog (StockChecks)
++ (NSDictionary *)stockIndex:(NSArray *)views styles:(NSDictionary *)styles files:(NSMutableDictionary *)files;
+@end
+static void testStockIndex(NSDictionary *styles) {
+    NSMutableArray *views=[NSMutableArray array];
+    for (int id=0;id<89;id++) [views addObject:[NSString stringWithFormat:@"partner-0-%d.png",id]];
+    for (int id=0;id<=40;id++) if (id!=2 && id!=3)
+        [views addObject:[NSString stringWithFormat:@"partner-%d-%d.png",id<25 ? 1 : 2,id]];
+    NSMutableDictionary *files=[NSMutableDictionary dictionary];
+    NSDictionary<NSString *,PCPick *> *all=[PCPackCatalog stockIndex:views styles:styles files:files];
+    check(all.count==127 && files.count==128 && all[@"stock.slot-88"].index==88 &&
+        all[@"stock.slot-260"].kind==PCBubu && all[@"stock.slot-260"].index==2 &&
+        all[@"stock.slot-281"].kind==PCBalls && !all[@"stock.slot-281"].index &&
+        all[@"stock.slot-295"].index==14 && !all[@"stock.slot-296"] &&
+        [files[@"partner-2-40"] isEqual:@"partner-2-40.png"],@"127 independent stock slots plus the group view");
+    for (NSArray *invalid in @[@[@"../partner-0-0.png"],@[@"partner-0-00.png"],@[@"partner-0-89.png"],
+        @[@"partner-1-2.png"],@[@"partner-1-3.png"],@[@"partner-1-25.png"],@[@"partner-2-24.png"],
+        @[@"partner-2-40.png"],@[@"partner-2-29.png"],@[@"partner-3-0.png"],@[@0],
+        @[@"partner-0-0.png",@"partner-0-0.png"]])
+        check(![PCPackCatalog stockIndex:invalid styles:styles files:[NSMutableDictionary dictionary]],
+            @"reject invalid, repeated or incomplete stock views");
+}
 static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     double end=CACurrentMediaTime()+10;
     while (!ready() && CACurrentMediaTime()<end) {
@@ -254,6 +276,100 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
 
 @implementation PCApp (Smoke)
 #ifdef PAW_PACKS
+- (void)smokeStock:(NSString *)fixtures snap:(void (^)(NSString *))snap {
+    PCStudio *ui=self.studio;
+    PCModel *model=self.model;
+    NSView *root=ui.window.contentView;
+    NSFileManager *files=NSFileManager.defaultManager;
+    NSString *source=[fixtures stringByAppendingPathComponent:@"stock"], *directory=self.companionDirectory;
+    NSString *catFile=@"stock.slot-0.paw", *bubuFile=@"stock.slot-256.paw";
+    NSString *installedCat=[directory stringByAppendingPathComponent:catFile];
+    NSString *installedBubu=[directory stringByAppendingPathComponent:bubuFile];
+    check(self.testing && model.testing && directory.isAbsolutePath && !model.catalog.stockCount &&
+          ![files fileExistsAtPath:installedCat] && ![files fileExistsAtPath:installedBubu],@"private stock fixtures");
+    testStockIndex(model.data[@"styles"]);
+    PCPick *cat=[PCPick load:nil kind:PCCat], *bubu=[PCPick load:nil kind:PCBubu], *duo=[PCPick load:nil kind:PCDuo];
+    NSImage *catArt=[model thumb:cat], *bubuArt=[model thumb:bubu], *duoArt=[model thumb:duo];
+    NSString *catName=[model name:cat], *bubuName=[model name:bubu];
+    NSArray *baseCat=[model appearance:cat], *baseBubu=[model appearance:bubu];
+    NSDictionary *before=model.values, *extras=model.catalog.ids;
+    PCModel *defaults=[[PCModel alloc] initForTest:YES catalog:model.catalog];
+    [defaults select:bubu];
+    NSMutableDictionary *legacy=[defaults.values mutableCopy];
+    [legacy removeObjectForKey:@"lastDefault"];
+    NSMutableArray *cap=[baseCat mutableCopy], *scarf=[baseBubu mutableCopy];
+    cap[2]=@3; scarf[3]=@2;
+    NSDictionary *looks=@{@"0":cap,@"256":scarf};
+    PCModel *styled=[[PCModel alloc] initForTest:YES values:@{@"outfits":looks} catalog:model.catalog];
+
+    check([self importPack:[source stringByAppendingPathComponent:catFile]],@"import stock black cat");
+    waitForPacks(self,^BOOL{
+        return model.catalog.stockCount==1 && ui.window.visible && ui.draft.kind==PCCat && !ui.draft.index;
+    },@"preview a stock animal on its original slot");
+    SEL pick=NSSelectorFromString(@"pick:");
+    check(!ui.draft.packKey && !ui.catalogBusy && [ui.appearance[2] intValue]==2 &&
+        [[model name:cat] isEqual:catName] && [model.catalog.ids isEqual:extras] && [model names:PCCat].count==91 &&
+        [model.values isEqual:before] && button(root,pick,0).art.valid &&
+        ![button(root,pick,0).art.TIFFRepresentation isEqual:catArt.TIFFRepresentation] &&
+        [model thumb:bubu]==bubuArt,@"stock preview preserves names, extras, outfits and selection");
+    [defaults useCatalog:model.catalog];
+    [defaults select:defaults.previous];
+    PCModel *migrated=[[PCModel alloc] initForTest:YES values:legacy catalog:model.catalog];
+    [migrated select:migrated.previous];
+    check([[defaults appearance:cat] isEqual:ui.appearance] && !defaults.outfits.count &&
+          [[migrated appearance:cat] isEqual:ui.appearance] && !migrated.outfits.count,
+          @"previous default follows updates for both old and new preferences");
+    NSArray *matched=ui.appearance;
+    PCModel *same=[[PCModel alloc] initForTest:YES values:@{@"outfits":@{@"0":matched}} catalog:model.catalog];
+    [same select:bubu];
+    same=[[PCModel alloc] initForTest:YES values:same.values catalog:model.catalog];
+    [same select:same.previous];
+    snap(@"13-stock-cat");
+
+    check([self importPack:[source stringByAppendingPathComponent:bubuFile]],@"import stock Bubu");
+    waitForPacks(self,^BOOL{
+        return model.catalog.stockCount==2 && ui.draft.kind==PCBubu && !ui.draft.model;
+    },@"preview Bubu in place while the gallery is open");
+    [styled useCatalog:model.catalog];
+    PCModel *copy=[[PCModel alloc] initForTest:YES values:styled.values catalog:model.catalog];
+    check([ui.draft.styleKey isEqual:@"256"] && [ui.appearance[2] intValue]==2 && !ui.draft.packKey &&
+        [[model name:bubu] isEqual:bubuName] && [model.catalog.ids isEqual:extras] && [model.values isEqual:before] &&
+        [styled.outfits isEqual:looks] && [copy.outfits isEqual:looks] && [model thumb:duo]!=duoArt &&
+        button(root,pick,0).art.valid && ![button(root,pick,0).art.TIFFRepresentation isEqual:bubuArt.TIFFRepresentation],
+        @"revise Bubu and duo thumbnails without replacing custom looks");
+    snap(@"14-stock-bubu");
+    [button(root,NSSelectorFromString(@"editAppearance:"),0) performClick:nil];
+    selectMenu(root,@"wear:",2,3);
+    SEL history=NSSelectorFromString(@"history:");
+    check(ui.catalogBusy && ![ui previewPack:@"stock.slot-0"],@"protect uncommitted Bubu edits");
+    [button(root,history,0) performClick:nil];
+    check(!ui.catalogBusy && [ui.appearance[2] intValue]==2,@"undo back to the current Bubu revision");
+    check([files removeItemAtPath:installedCat error:NULL],@"remove stock cat revision");
+    waitForPacks(self,^BOOL{
+        return model.catalog.stockCount==1 && [model thumb:cat]==catArt && [ui.appearance[2] intValue]==2;
+    },@"restore the cat independently while Bubu is on stage");
+    check([[model appearance:cat] isEqual:baseCat] && ![model.catalog previewForKey:@"stock.slot-0"] &&
+        [model.catalog previewForKey:@"stock.slot-256"].kind==PCBubu,@"only current revisions are previewable");
+    check([files removeItemAtPath:installedBubu error:NULL],@"remove stock Bubu revision");
+    waitForPacks(self,^BOOL{
+        return !model.catalog.stockCount && ui.draft.kind==PCBubu && [ui.appearance isEqual:baseBubu];
+    },@"restore stock default on stage without dismissing Studio");
+    [copy useCatalog:model.catalog];
+    [defaults useCatalog:model.catalog];
+    [same useCatalog:model.catalog];
+    [button(root,history,1) performClick:nil];
+    check(ui.catalogBusy && [ui.appearance[2] intValue]==3,@"redo a custom outfit after a stock rollback");
+    [button(root,history,0) performClick:nil];
+    check(!ui.catalogBusy && [ui.appearance isEqual:baseBubu] && [[same appearance:cat] isEqual:matched],
+          @"undo points to the latest default and explicit identical outfits remain custom");
+    [button(root,NSSelectorFromString(@"showPresets:"),0) performClick:nil];
+    check(button(root,pick,0).art==bubuArt && [model thumb:duo]==duoArt && [model thumb:cat]==catArt &&
+        [copy.outfits isEqual:looks] && [[defaults appearance:cat] isEqual:baseCat] &&
+        [model.catalog.ids isEqual:extras] && [model.values isEqual:before],@"restore original art and keep every override");
+    snap(@"15-stock-restored");
+    [self dismiss];
+    fprintf(stdout,"AppKit stock OK: 127 slots, group art, preview, defaults, overrides and rollback.\n");
+}
 - (void)smokePacks:(NSString *)fixtures step:(void (^)(int))step snap:(void (^)(NSString *))snap {
     PCStudio *ui=self.studio;
     NSView *root=ui.window.contentView;
@@ -343,6 +459,7 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
           [[offline appearance:offline.previous] isEqual:custom],@"restore selection, history and clothes");
     snap(@"12-reinstalled");
     [self dismiss];
+    [self smokeStock:fixtures snap:snap];
     check([files removeItemAtPath:installedFox error:NULL] &&
           [files removeItemAtPath:installedMoon error:NULL],@"clean up installed test packs");
     waitForPacks(self,^BOOL{ return [model names:PCCat].count==89; },@"restore built-in catalog");

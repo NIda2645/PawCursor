@@ -50,18 +50,13 @@ Copy-StudioBuild $Reference $old $false
 if($Runtime){Copy-StudioBuild $Runtime $new $true}
 else {& "$PSScriptRoot\..\build.ps1" -Output $new -Offline}
 
-& $compiler /nologo /target:exe /platform:x64 /codepage:65001 /optimize+ "/out:$old\StudioBaseline.exe" "$PSScriptRoot\StudioBaseline.cs"
+& $compiler /nologo /target:exe /platform:x64 /codepage:65001 /optimize+ "/out:$run\StudioBaseline.exe" "$PSScriptRoot\StudioBaseline.cs"
 if($LASTEXITCODE){throw 'Studio capture helper compilation failed.'}
-Copy-Item -LiteralPath "$old\StudioBaseline.exe" -Destination $new
-# Isolate each locale/scale in its own GDI+ process. On Windows Server a
-# previously cached fallback font can change antialiasing for a later locale.
-# Every output byte, including text, remains subject to the comparison below.
+# Keep both captures on one STA thread and one GDI+ instance. A new process
+# per suite prevents font cache history from crossing languages or scales.
 foreach($suite in 0..9){
-    foreach($role in 'reference','runtime'){
-        $dir=Join-Path $run $role
-        & "$dir\StudioBaseline.exe" $role "$dir\frames" $suite
-        if($LASTEXITCODE){throw "Capture failed for $role in suite $suite."}
-    }
+    & "$run\StudioBaseline.exe" $old $new $suite
+    if($LASTEXITCODE){throw "Paired capture failed in suite $suite."}
 }
 $before=@(Get-ChildItem -LiteralPath "$old\frames" -Filter '*.png' -File | Sort-Object Name)
 $after=@(Get-ChildItem -LiteralPath "$new\frames" -Filter '*.png' -File | Sort-Object Name)

@@ -777,9 +777,16 @@ void Studio::customize(GtkWidget* parent) {
     gtk_widget_set_sensitive(back,!undo[id].empty());
     gtk_widget_set_sensitive(next,!redo[id].empty());
     put(row,box(),true);
-    auto reset=put(row,button(a.local("还原这款","還原此款","Reset preset","初期状態に戻す","기본 설정 복원"),
-        [this,id]{edit(a.res.styles.at(id).original);},"compact"));
-    gtk_widget_set_sensitive(reset,look!=style.original);
+    auto reset=put(row,button(a.local("还原这款","還原此款","Reset preset","初期状態に戻す","기본 설정 복원"),[this,id]{
+        auto original=a.res.styles.at(id).original;
+#ifdef PAW_PACKS
+        // Only an explicit reset opts back into future defaults when the
+        // selected outfit already looks identical to this revision.
+        if(current_look()==original && a.fitting.erase(id)){a.advance(true);view();return;}
+#endif
+        edit(original);
+    },"compact"));
+    gtk_widget_set_sensitive(reset,a.fitting.count(id)!=0);
     put(parent,note(a.local("确认选择时保存所有搭配，按 Esc 放弃本次修改。","確認選擇時儲存所有搭配，按 Esc 放棄本次修改。",
         "Select to save all edited looks. Esc discards changes to looks.",
         "選択で全ての変更を保存。Esc で変更を破棄します。","선택하면 모든 꾸미기 변경을 저장해요. Esc로 취소할 수 있어요.")));

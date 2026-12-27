@@ -210,7 +210,21 @@ internal sealed class NativeCompanions : IDisposable
         Require(state.Invoke(4,null,out string folder)==1,"test folder");
         File.Delete(Path.Combine(folder,key+".paw"));
         Require(Poll(1)&&Cat.CoatCount==89,"uninstall");
-        Console.WriteLine("PASS Rust modules, signed companion import, staged rejection, upgrade, voice, watcher and removal");
+        string stock=Path.Combine(root,"stock");
+        foreach(int id in new[]{0,16,256,281})
+        {
+            var label="stock.slot-"+id;
+            Require(state.Invoke(3,Path.Combine(stock,label+".paw"),out string selected)==1 && selected==label,"preset address");
+        }
+        Require(Poll(1) && Cat.CoatCount==89 && PawCatalog.Current.Stock.Count==4,"fixed stock addresses");
+        Require(PetLook.Original(0).Hat==HatType.Beret && PetLook.Original(256).Hat==HatType.Beret &&
+                PetLook.Original(281).Hat==HatType.Beret && AnimalBook.Get(16).Label=="赤狐","appearance revision");
+        foreach(var filename in new[]{"partner-0-0.png","partner-0-16.png","partner-1-0.png","partner-2-25.png","partner-2-40.png"})
+            Require(File.Exists(Path.Combine(state.livePath,filename)),"missing stock view "+filename);
+        foreach(int id in new[]{0,16,256,281})File.Delete(Path.Combine(folder,"stock.slot-"+id+".paw"));
+        Require(Poll(1) && PawCatalog.Current.Stock.Count==0 && PetLook.Original(0).Hat!=HatType.Beret &&
+            !File.Exists(Path.Combine(state.livePath,"partner-0-0.png")),"stock removal");
+        Console.WriteLine("PASS Rust modules, signed import, staged rejection, upgrade, voice, watcher, removal and stock changes");
     }
     public void Dispose()
     {

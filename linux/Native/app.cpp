@@ -124,6 +124,11 @@ bool App::advance(bool force) {
             q.look[i]=it->second;
             q.flags|=HasLook;
         }
+#ifdef PAW_PACKS
+        // HasLook applies to the whole group. Another member's custom style
+        // must not replace a revised solo default with an all-zero look.
+        else if(p.band() && res.stock_views[style])q.look[i]=res.styles.at(style).original;
+#endif
     }
     Frame f{};
     if(step(&q,&f) || !f.front.pixels) {

@@ -5,9 +5,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-// Run next to a private copy of PawCursor.exe. Use the published assembly's
-// own Studio drawing code without invoking the desktop entry point.
-internal static class StudioBaseline
+// Each private PawCursor.exe keeps its own probing path, resources and static
+// fields. Calls across domains remain synchronous on the same STA thread.
+public sealed class StudioBaseline : MarshalByRefObject
 {
     const BindingFlags Static=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Static;
     const BindingFlags Instance=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
@@ -52,10 +52,18 @@ internal static class StudioBaseline
         {
             Check(bitmap.Width==(int)Math.Ceiling(984*scale) && bitmap.Height==(int)Math.Ceiling(650*scale),
                 "Wrong canvas dimensions for "+prefix+family);
-            bitmap.Save(prefix+family+".png",ImageFormat.Png);
+            if(prefix!=null)bitmap.Save(prefix+family+".png",ImageFormat.Png);
         }
     }
-    static void Capture(Assembly binary,string folder,int suite)
+    Assembly binary;
+    public void Load(bool reference)
+    {
+        string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PawCursor.exe");
+        binary=Assembly.LoadFrom(file);
+        Check(String.Equals(binary.Location,file,StringComparison.OrdinalIgnoreCase),"Incorrect binary "+file);
+        Verify(binary,reference);
+    }
+    public void Capture(int suite,bool record)
     {
         Type window=binary.GetType("StudioWindow",true);
         Type state=binary.GetType("StudioWindow+State",true);
@@ -65,30 +73,39 @@ internal static class StudioBaseline
         MethodInfo open=window.GetMethod("OpenSpecies",Instance);
         MethodInfo frame=window.GetMethod("Frame",Instance);
         MethodInfo back=window.GetMethod("ShowSpecies",Instance);
-        Directory.CreateDirectory(folder);
+        int language=suite/2;
+        bool dark=(suite%2)==1;
+        float scale=dark?1.25f:1f;
+        string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"frames");
+        if(record)Directory.CreateDirectory(folder);
+        string prefix=record?Path.Combine(folder,Languages[language]+(dark?"-dark125-":"-light100-")):null;
         using(var app=(Form)Activator.CreateInstance(window,true))
         {
-            for(int language=0;language<Languages.Length;language++)
-            foreach(bool dark in new[]{false,true})
+            object settings=Activator.CreateInstance(state,true);
+            state.GetField("Book",Instance).SetValue(settings,Activator.CreateInstance(roster,true));
+            state.GetField("Size",Instance).SetValue(settings,1);
+            state.GetField("Lang",Instance).SetValue(settings,language);
+            state.GetField("Dpi",Instance).SetValue(settings,scale);
+            state.GetField("ArtReady",Instance).SetValue(settings,true);
+            Save(snapshot.Invoke(app,new object[]{settings,0,dark}),prefix,"friends",scale);
+            foreach(string family in Families)
             {
-                if(suite!=language*2+(dark?1:0))continue;
-                float scale=dark?1.25f:1f;
-                string prefix=Path.Combine(folder,Languages[language]+(dark?"-dark125-":"-light100-"));
-                object settings=Activator.CreateInstance(state,true);
-                state.GetField("Book",Instance).SetValue(settings,Activator.CreateInstance(roster,true));
-                state.GetField("Size",Instance).SetValue(settings,1);
-                state.GetField("Lang",Instance).SetValue(settings,language);
-                state.GetField("Dpi",Instance).SetValue(settings,scale);
-                state.GetField("ArtReady",Instance).SetValue(settings,true);
-                Save(snapshot.Invoke(app,new object[]{settings,0,dark}),prefix,"friends",scale);
-                foreach(string family in Families)
-                {
-                    open.Invoke(app,new object[]{GroupIndex(groups,family)});
-                    Save(frame.Invoke(app,new object[]{scale,dark}),prefix,family,scale);
-                    back.Invoke(app,null);
-                }
+                open.Invoke(app,new object[]{GroupIndex(groups,family)});
+                Save(frame.Invoke(app,new object[]{scale,dark}),prefix,family,scale);
+                back.Invoke(app,null);
             }
         }
+    }
+
+    static StudioBaseline Mount(string folder,bool reference)
+    {
+        string role=reference?"reference":"runtime";
+        var setup=new AppDomainSetup { ApplicationBase=Path.GetFullPath(folder) };
+        var domain=AppDomain.CreateDomain(role,null,setup);
+        var type=typeof(StudioBaseline);
+        var capture=(StudioBaseline)domain.CreateInstanceFromAndUnwrap(type.Assembly.Location,type.FullName);
+        capture.Load(reference);
+        return capture;
     }
 
     [STAThread]
@@ -96,12 +113,18 @@ internal static class StudioBaseline
     {
         try
         {
-            Check(args.Length==3 && (args[0]=="reference" || args[0]=="runtime"),
-                "Expected a role, an output directory and a locale/scale index.");
-            string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PawCursor.exe");
-            var binary=Assembly.LoadFrom(file);
-            Verify(binary,args[0]=="reference");
-            Capture(binary,args[1],int.Parse(args[2]));
+            Check(args.Length==3,"Expected reference and runtime directories and a locale/scale index.");
+            int suite=int.Parse(args[2]);
+            Check(suite>=0 && suite<Languages.Length*2,"Unknown locale/scale index.");
+            var original=Mount(args[0],true);
+            var runtime=Mount(args[1],false);
+            // Warm both sets of fonts and all five pages before recording.
+            // Each pass has a fresh form, settings and roster. Only the final
+            // pass writes files, with no retries or changes to the bitmaps.
+            original.Capture(suite,false);
+            runtime.Capture(suite,false);
+            original.Capture(suite,true);
+            runtime.Capture(suite,true);
             return 0;
         }
         catch(Exception error)
