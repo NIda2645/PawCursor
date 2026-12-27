@@ -26,7 +26,7 @@ for file in PawCursor libPawApp.dylib libSkiaSharp.dylib; do
     lipo -info "$app/$binary"
 done
 sign_app "$app"
-name=PawCursor-2.1.0-macOS-Universal
+name=PawCursor-2.2.0-macOS-Universal
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/$name.zip"
 ditto -x -k "$out/$name.zip" "$scratch/reopened"
 codesign --verify --deep --strict "$scratch/reopened/PawCursor.app"

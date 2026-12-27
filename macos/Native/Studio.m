@@ -50,7 +50,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         _window=window;
         window.owner=self;
         window.releasedWhenClosed=NO;
-        window.title=@"PawCursor   ·   2.1";
+        window.title=@"PawCursor   ·   2.2";
         window.delegate=self;
         window.movableByWindowBackground=YES;
         window.collectionBehavior=NSWindowCollectionBehaviorMoveToActiveSpace;

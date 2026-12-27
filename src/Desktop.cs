@@ -13,13 +13,13 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
 
 #if PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0-nearby-preview.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-nearby-preview.3")]
 #else
-[assembly: System.Reflection.AssemblyInformationalVersion("2.1.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0")]
 #endif
 partial class DesktopCat : Form
 {
@@ -144,10 +144,10 @@ partial class DesktopCat : Form
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
 #if PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.1  ·  Nearby 3";
+    internal const string Edition="PawCursor   2.2  ·  Nearby 3";
     const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby3.", ProductLabel="PawCursor Nearby 3";
 #else
-    internal const string Edition="PawCursor   2.1";
+    internal const string Edition="PawCursor   2.2";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
 #endif
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");

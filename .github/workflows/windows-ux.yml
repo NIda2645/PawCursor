@@ -1,4 +1,4 @@
-name: Windows UX
+name: Windows
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  preview:
+  windows:
     name: Windows / x64
     runs-on: windows-2025
     timeout-minutes: 15
@@ -29,12 +29,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build preview and exercise the native studio, interactions and placement
+      - name: Build the release executable and exercise the native studio, interactions and placement
         shell: pwsh
         run: |
           $env:PAWCURSOR_TEST_ERROR = Join-Path $env:RUNNER_TEMP 'paw-error.log'
           try {
-            .\build.ps1 -Preview -Test
+            .\build.ps1 -Test
             .\checks.ps1
           } finally {
             if (Test-Path -LiteralPath $env:PAWCURSOR_TEST_ERROR) {
@@ -43,7 +43,7 @@ jobs:
           }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: PawCursor-Windows-preview
-          path: bin/preview/PawCursor.exe
+          name: PawCursor-Windows-x64
+          path: bin/PawCursor.exe
           retention-days: 7
           if-no-files-found: error

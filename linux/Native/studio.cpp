@@ -221,7 +221,7 @@ void Studio::build() {
     auto nav=put(panel,box(true,9));
     put(nav,thumb(a.res.icon,36));
     put(nav,text("PawCursor","brand"));
-    put(nav,text("2.1","meta"));
+    put(nav,text("2.2","meta"));
     put(nav,box(),true);
     if(a.prefs.has_previous) {
         string caption=string(a.word("back"))+"  "+a.name(a.prefs.previous);

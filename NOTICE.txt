@@ -1,4 +1,4 @@
-PawCursor 2.1.0  ·  作品与许可
+PawCursor 2.2.0  ·  作品与许可
 Copyright (c) 2026 miniongk
 
 PawCursor 是为五月天歌迷制作的非官方桌面伙伴。

@@ -1,4 +1,4 @@
-PawCursor 2.1  ·  macOS 测试版
+PawCursor 2.2  ·  macOS
 Apple 芯片和 Intel Mac 共用一个安装包，系统要求 macOS 14 或更高版本。
 
 安装
@@ -8,7 +8,7 @@ Apple 芯片和 Intel Mac 共用一个安装包，系统要求 macOS 14 或更�
   3. 选好伙伴和体型后点“换到桌面”。按 ⌥ P 或点菜单栏爪印可再次打开。
      关闭窗口会放弃还没确认的试选。请在爪印菜单里选择“退出 PawCursor”结束运行。
 
-这是用本地临时签名的测试包，未做 Apple 开发者 ID 签名和公证。
+此安装包使用本地临时签名，未做 Apple 开发者 ID 签名和公证。
 如果系统无法验证开发者，请先确认文件来源和校验值。仅在你信任这个副本时，
 可按照 Apple 说明，在“系统设置 → 隐私与安全性”中选择“仍要打开”。
 https://support.apple.com/zh-cn/102445
@@ -27,7 +27,7 @@ https://support.apple.com/zh-cn/102445
   在智能陪伴模式下，指针停稳后按需读取附近一小块画面，每秒最多一次。
   仅在本机分析颜色和边缘，不保存或上传采样图像。在“设置”中随时可以关闭。
 
-PawCursor 2.1  ·  macOS test build
+PawCursor 2.2  ·  macOS
 One Universal app for Apple silicon and Intel Macs running macOS 14 or later.
 Drag PawCursor to Applications. Eject the disk image and launch the installed copy.
 If you chose the ZIP, unzip it and move PawCursor.app to Applications instead.
@@ -44,7 +44,7 @@ Smart mode can sample a small area around it at most once per second. Colors
 and edges are analyzed locally. No sampled images are saved or uploaded.
 You can turn this off at any time and continue using distance-based placement.
 
-This is an ad hoc signed test build without Developer ID or Apple notarization.
+This app is ad hoc signed without Developer ID or Apple notarization.
 Check the source and checksum before opening. See Apple's instructions at
 https://support.apple.com/en-us/102445
 
