@@ -1,4 +1,4 @@
-// Win32 click-through window adapted from PawCursor/src/Desktop.cs (MIT).
+// Adapted from the earlier MIT-licensed PawCursor desktop window. See LICENSE for this release.
 using System;
 using System.ComponentModel;
 using System.Drawing;

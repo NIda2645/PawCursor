@@ -124,7 +124,9 @@ Press the wheel down for a middle click. If you roll it instead, they’ll roll 
 
 PawCursor began with the little kitten chasing a pointer in [Bitan’s Cat Cursor](https://www.catcursor.space/). We drew our own kitten, wrote a new animation system and added toy cursors, Studio and a two-companion chase. The two projects now look, move and play quite differently. We’re still grateful to Bitan for that first spark. If you enjoyed the idea, please [buy Cat Cursor and support its original creator](https://www.catcursor.space/).
 
-This is an unofficial project for Mayday fans. The PawCursor code is available under the [MIT License](LICENSE). That license does not cover the Bubu, Milk Frog and five-ball character designs, artwork, logos or images derived from them.
+This is an unofficial project for Mayday fans. For revisions after the v2.3.0 tag, the code is source-available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and other specified parties. See Section 2(c) for independent users and their choice of tools. Keep the full license when redistributing. Releases through 2.3.0 retain their original licenses.
+
+The code license does not cover the Bubu, Milk Frog and five-ball character designs, artwork, logos or images derived from them.
 
 <details>
 <summary><b>Building and testing on Windows</b></summary>

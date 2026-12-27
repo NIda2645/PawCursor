@@ -1,4 +1,4 @@
-// Adapted from PawCursor (MIT). See LICENSE.
+// Adapted from earlier MIT-licensed PawCursor code. See LICENSE for this release.
 using System;
 using System.Drawing;
 using System.Globalization;

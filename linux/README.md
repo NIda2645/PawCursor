@@ -94,3 +94,9 @@ bash linux/build.sh
 The packages land in `linux/bin/packages`. The Linux workflow runs engine checks and GUI tests inside isolated X11, Sway and Weston sessions. Separate jobs exercise GNOME Shell and Plasma in nested desktops and install the RPM in a Fedora container. See [.github/workflows/linux.yml](https://github.com/miniongk/PawCursor/blob/main/.github/workflows/linux.yml) for the test dependencies and commands.
 
 [Code license](https://github.com/miniongk/PawCursor/blob/main/LICENSE) · [Artwork and attribution](https://github.com/miniongk/PawCursor/blob/main/NOTICE.txt)
+
+## 许可 · License
+
+自 v2.3.0 标签后的开发版本起，代码采用 [MIT + NO CLAUDE（MITNC-1.0）](../LICENSE)。分发时请保留完整许可，素材范围见 [NOTICE.txt](../NOTICE.txt)。
+
+For revisions after the v2.3.0 tag, the code uses MITNC-1.0. Keep the full license, including Section 2, when redistributing. See NOTICE.txt for artwork exclusions.

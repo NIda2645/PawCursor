@@ -7,7 +7,7 @@ Name:           pawcursor
 Version:        2.3.0
 Release:        1
 Summary:        Offline animated desktop companions for X11 and Wayland
-License:        MIT AND LicenseRef-PawCursor-Artwork
+License:        LicenseRef-MITNC-1.0 AND LicenseRef-PawCursor-Artwork
 URL:            https://github.com/miniongk/PawCursor
 Requires:       glibc >= 2.35
 Requires:       gtk3
