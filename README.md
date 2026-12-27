@@ -1,6 +1,6 @@
 <div align="center">
 
-# PawCursor 2.1
+# PawCursor 2.2
 
 **看台区、摇滚区，还有工位区的WMLS，你们好吗？💙**
 
@@ -8,9 +8,9 @@
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
 
-**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md) · [Linux 下载与说明](linux/README.md)**
+**[Windows 下载](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md) · [Linux 下载与说明](linux/README.md)**
 
-[下载与版本](https://github.com/miniongk/PawCursor/releases) · [看控制台](docs/studio-duo.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
+[下载与版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下载](https://gitee.com/miniongk/PawCursor/releases/tag/v2.2.0) · [看控制台](docs/studio-duo.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
 
 <img src="docs/front-row.gif" width="1280" alt="五球跟着鼠标从兽球到石球接力跳，再反向跳回来，最后一起比心。"/>
 
@@ -18,26 +18,34 @@
 
 </div>
 
-**工位区来了两位新朋友。** 在「伙伴 → 猫咪与小熊猫」最后一排，选**小熊猫**听它啾一声，或让**凯米尔色缅因**抬爪洗脸。耳尖那两撮毛也会跟着动。[看 8 秒动图](docs/new-friends.gif) · [看 14 位伙伴图鉴](docs/coats.png)
+## 2.2 · 工位区，给鼠标留个座
+
+拖选文字时，小猫会在旁边等你。松开鼠标，往远处一甩再停住，它就有机会追上来扑一下。想逗逗它？试试绕着小猫的身体画一圈。
+
+- **[选陪伴方式](docs/studio-mode.png)**　在「伙伴」页底部点当前模式。猫咪、小熊猫、卜卜、五球和双宠都能选「智能陪伴」「贴身互动」，也能待在固定位置。
+- **[调跟随距离](docs/studio-smart.png)**　在「设置」里选「近一点」「适中」或「多留空间」。智能陪伴下，轻点松开才拍爪，滚动时翻一圈。飞扑途中点一下，落地后还会补拍。
+- **就近找空白**　这项实验功能默认关闭。开启后，Windows、macOS 和 Linux X11 会在指针停稳时按需读取附近一小块画面的颜色，每秒最多一次。只在本机分析，不存图、不上传。Mac 需要屏幕录制权限。Wayland 和 XWayland 不取色。
+
+[小熊猫和凯米尔色缅因的 8 秒动图](docs/new-friends.gif) · [14 位伙伴图鉴](docs/coats.png)
 
 ## 第一次入场
 
 **macOS 14 及以上** · Apple 芯片与 Intel 通用 · 离线运行
 
-打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
+打开 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-macOS-Universal.dmg)，将 PawCursor 拖进“应用程序”。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或点菜单栏爪印打开控制台，按住 <kbd>⌥</kbd> 点按可以代替中键。
 
 Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[安装说明和控制台预览](macos/README.md)。
 
 **Linux** · x64 和 ARM64 · 离线运行
 
-- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.x86_64.rpm)
-- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor_2.1.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/PawCursor-2.1.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.1.0/pawcursor-2.1.0-1.aarch64.rpm)
+- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor_2.2.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor-2.2.0-1.x86_64.rpm)
+- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor_2.2.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor-2.2.0-1.aarch64.rpm)
 
 打开 PawCursor，选好伙伴后点「换到桌面」。再次启动程序即可打开控制台。X11 支持全桌面跟随和点击穿透。Wayland 可用互动小窗，兼容的桌面还能显示透明浮层，跨应用跟随需要桌面支持。[安装与扩展说明](linux/README.md) · [Linux 控制台预览](docs/linux-studio.png)
 
 **Windows 10/11 x64** · 单文件 · 离线运行
 
-1. 在 [Releases](https://github.com/miniongk/PawCursor/releases) 里选择标有 **2.1** 的 Windows x64 压缩包。**1.x** 是小猫独立版。
+1. 在 [Releases](https://github.com/miniongk/PawCursor/releases) 里选择标有 **2.2** 的 Windows x64 压缩包。**1.x** 是小猫独立版。
 2. 解压后双击 `PawCursor.exe`，无需安装。按 <kbd>Alt</kbd> + <kbd>P</kbd> 可以随时打开或收起控制台。
 3. 点「伙伴」里的卡片，在左侧试一试。喜欢就按 <kbd>Enter</kbd> 或点「换到桌面」，想保留原来的伙伴就按 <kbd>Esc</kbd>。
 
@@ -75,10 +83,10 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 
 ![PawCursor Studio 的双宠预览，左侧试动作，右侧可选追逐和并排休息](docs/studio-duo.png)
 
-- **固定位置**　卜卜和五球可以跟随鼠标，也能停在四角。想自己选位置，打开控制台，把鼠标移到目标点，先别点击。按 <kbd>F2</kbd> 取点，再按 <kbd>Enter</kbd> 确认。
+- **固定位置**　所有伙伴都能停在四角。想自己选位置，打开控制台，把鼠标移到目标点，先别点击。按 <kbd>F2</kbd> 取点，再按 <kbd>Enter</kbd> 确认。
 - **切回上一位**　右击系统托盘图标，选「切回」。打开控制台时，桌面伙伴会暂时收起，互动只发生在左侧预览里。
 - **逗猫**　选中一只猫咪或小熊猫后，去「指针」换上小鱼干、毛线球或激光红点。想看洗脸、踩奶、飞扑和三连拍，去「动作」点一下就能预览。
-- **暂停或退出**　右击托盘图标，选「暂停」或「退出 PawCursor」。点控制台右上角的 × 只会收起面板，放弃还没确认的试选。
+- **暂停或退出**　默认按 <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 暂停或继续。可在「设置 → 专注与快捷键」修改快捷键或减少动作。右击托盘图标选「退出 PawCursor」可完全退出。
 
 </details>
 
@@ -88,7 +96,7 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 - **听不到声音？** 点预览区右上角的[音量数字](docs/studio-volume.png)。猫咪和小熊猫共用一份音量，卜卜、五球和双宠各记一份。先看看当前组的音量，再检查「全部静音」、暂停状态和 Windows 音量合成器。公仔打盹时本来就很安静。
 - **开会时**　可以开启「截图 / 录屏时隐藏伙伴」。它只作用于桌面伙伴和轨迹，效果取决于 Windows 版本和录屏工具。分享屏幕前建议先试录。
 - **偏好设置**　伙伴、体型和位置要确认才更换。音量、指针和语言即时生效。界面支持简体中文、繁體中文、English、日本語和 한국어。
-- **从旧版过来**　从 2.0 升级时，先从系统托盘退出正在运行的 PawCursor，再打开新版。首次启动会读取已有偏好，之后单独保存在 `%LOCALAPPDATA%\PawCursorFusion`。动画和音效都在本机运行。
+- **从旧版过来**　先从系统托盘退出正在运行的 PawCursor，再打开新版。正式版沿用 `%LOCALAPPDATA%\PawCursorFusion` 中的偏好设置。体验版的独立设置不会覆盖它。
 
 </details>
 
