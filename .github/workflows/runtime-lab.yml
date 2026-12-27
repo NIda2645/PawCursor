@@ -48,6 +48,10 @@ jobs:
           & .\tools\runtime\build.ps1 -Output $bin -Tests
           $t=Start-Process -FilePath "$bin\PawCursor.exe" -ArgumentList '--test' -WindowStyle Hidden -Wait -PassThru
           if($t.ExitCode){ if(Test-Path $env:PAWCURSOR_TEST_ERROR){Get-Content $env:PAWCURSOR_TEST_ERROR};throw 'Startup test' }
+          & "$bin\UpdateChecks.exe" "$env:GITHUB_WORKSPACE"
+          if($LASTEXITCODE){ throw 'Signed update and consent checks' }
+          & "$bin\WindowsWindowChecks.exe" "$env:GITHUB_WORKSPACE"
+          if($LASTEXITCODE){ throw 'Updates window' }
           & "$bin\RuntimeChecks.exe" $env:PAWCURSOR_PACK_TEST_DIR
           if($LASTEXITCODE){ throw 'Signed companion and directory watcher' }
           & "$bin\StudioPackChecks.exe" "$qa"
@@ -81,6 +85,7 @@ jobs:
           path: |
             ${{ runner.temp }}/verification/**/*.csv
             ${{ runner.temp }}/verification/errors.log
+            ${{ runner.temp }}/verification/studio-baseline-*/diff/*.png
           retention-days: 7
           if-no-files-found: ignore
 
@@ -92,9 +97,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Use the same OS generation for both native preview builds.
-          # Keep the normal Apple Silicon test on macOS 26.
-          - runner: macos-15
+          # Validate the current Apple Silicon desktop alongside Intel 15.
+          - runner: macos-26
             rid: osx-arm64
           - runner: macos-15-intel
             rid: osx-x64

@@ -104,6 +104,9 @@ void Settings::load(string directory) {
     has_previous=last>=0;
     if(has_previous) previous=load_pick(file,last,"previous");
 #ifdef PAW_PACKS
+    check_updates=integer(file,"updates","automatic",0,1,1);
+    update_source=integer(file,"updates","source",0,2,0);
+    update_stamp=g_key_file_get_int64(file,"updates","last_check",nullptr);
     load_packs(file);
 #endif
     g_key_file_unref(file);
@@ -129,6 +132,9 @@ bool Settings::save() const {
     if(has_previous)save_pick(file,"previous",previous);
 #ifdef PAW_PACKS
     if(!has_previous && !previous_pack.empty())save_pick(file,"previous",previous);
+    g_key_file_set_integer(file,"updates","automatic",check_updates);
+    g_key_file_set_integer(file,"updates","source",update_source);
+    g_key_file_set_int64(file,"updates","last_check",update_stamp);
     save_packs(file);
 #endif
     gsize len=0;

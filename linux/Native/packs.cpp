@@ -112,7 +112,10 @@ bool Resources::stage(const Resources& live,const string& dir,Settings& next) {
     if(!catalog || !load_catalog(next))return false;
     for(int id=0;id<size(Cats);id++){
         if(id<count[Cats]){
-            thumbs[Cats].push_back(GDK_PIXBUF(g_object_ref(live.thumbs[Cats][id])));
+            // Older GLib uses typeof(obj) for g_object_ref. Copy the pointer
+            // out of the const vector so the cast cannot retain top-level const.
+            auto icon=live.thumbs[Cats][id];
+            thumbs[Cats].push_back(GDK_PIXBUF(g_object_ref(icon)));
             continue;
         }
         path=dir+"/partner-0-"+to_string(id)+".png";

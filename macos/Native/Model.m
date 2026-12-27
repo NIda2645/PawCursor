@@ -3,6 +3,13 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
+#ifdef PAW_PACKS
+NSString *PCAppVersion(void) {
+    NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    return version.length ? version : @"2.3";
+}
+#endif
+
 static const NSInteger counts[] = {89,23,16,1};
 static NSInteger integer(id value, NSInteger low, NSInteger high, NSInteger fallback) {
     if (![value isKindOfClass:NSNumber.class]) return fallback;
@@ -274,6 +281,13 @@ static NSInteger defaultLanguage(void) {
         _reduced=integer(v[@"reduced"],0,1,0);
         _findSpace=integer(v[@"findSpace"],0,1,0);
         _outline=integer(v[@"outline"],0,1,1);
+#ifdef PAW_PACKS
+        _automaticUpdates=integer(v[@"automaticUpdates"],0,1,1);
+        _updateSource=integer(v[@"updateSource"],PCSourceAuto,PCSourceGitHub,PCSourceAuto);
+        id checked=v[@"lastUpdateCheck"];
+        double stamp=[checked isKindOfClass:NSNumber.class] ? [checked doubleValue] : 0;
+        _lastUpdateCheck=stamp>0 && isfinite(stamp) && stamp<=NSDate.date.timeIntervalSince1970+86400 ? stamp : 0;
+#endif
         _distance=integer(v[@"distance"],0,2,0);
         _toy=integer(v[@"toy"],0,6,0);
         if ([v[@"png"] isKindOfClass:NSData.class]) {
@@ -285,6 +299,15 @@ static NSInteger defaultLanguage(void) {
     return self;
 }
 #ifdef PAW_PACKS
+- (NSInteger)sourceForRegion:(NSString *)region {
+    if (_updateSource!=PCSourceAuto) return _updateSource;
+    return [region.uppercaseString isEqual:@"CN"] ? PCSourceGitee : PCSourceGitHub;
+}
+- (NSTimeInterval)nextCheckDelay:(NSTimeInterval)time {
+    if (!_automaticUpdates) return -1;
+    if (!_lastUpdateCheck) return 0;
+    return fmax(0,fmin(86400,_lastUpdateCheck+86400-time));
+}
 - (PCPick *)previous {
     return _previous.packKey && !_previous.index ? nil : _previous;
 }
@@ -330,6 +353,9 @@ static NSInteger defaultLanguage(void) {
         @"distance":@(_distance),@"outline":@(_outline),@"outfits":_outfits} mutableCopy];
 #ifdef PAW_PACKS
     v[@"outfits"]=[self storedOutfits];
+    v[@"automaticUpdates"]=@(_automaticUpdates);
+    v[@"updateSource"]=@(_updateSource);
+    v[@"lastUpdateCheck"]=@(_lastUpdateCheck);
 #endif
     for (NSUInteger k=0;k<4;k++) {
         v[[NSString stringWithFormat:@"slot%lu",(unsigned long)k]]=_slots[k].values;

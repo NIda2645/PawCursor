@@ -28,6 +28,13 @@ internal sealed class NativeCompanions : IDisposable
     }
 
     readonly CompanionLibrary library;
+    internal CompanionLibrary Library => library;
+    internal void NotifyUpdate()
+    {
+        Interlocked.Exchange(ref refresh,1);
+        Interlocked.Exchange(ref dirty,1);
+        Interlocked.Exchange(ref stableAfter,0);
+    }
     readonly DirectoryInfo scratch;
     FileSystemWatcher watcher;
     int dirty=1,restart,refresh;

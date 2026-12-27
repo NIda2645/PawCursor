@@ -242,6 +242,9 @@ void App::menu() {
     gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
     item(pack_label(false),[](App& a){a.choose_pack();});
     item(pack_label(true),[](App& a){a.open_packs();});
+    gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
+    item(updates.caption(Updates::Companions,false),[](App& a){a.updates.present(Updates::Companions);});
+    item(updates.caption(Updates::Application,false),[](App& a){a.updates.present(Updates::Application);});
 #endif
     gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
     item(word("quit"),[](App& a){a.quit();});
@@ -313,6 +316,9 @@ bool App::init() {
     gtk_window_set_default_icon(res.icon);
     style();
     if(!desk->init())return false;
+#ifdef PAW_PACKS
+    updates.init(*this,exe);
+#endif
     if(!testing)install_tray();
     started=true;
     g_application_hold(G_APPLICATION(application));
@@ -328,6 +334,7 @@ bool App::init() {
 }
 void App::dispose() {
 #ifdef PAW_PACKS
+    updates.clear();
     if(pack_timer)g_source_remove(pack_timer);
 #endif
     if(tick_id)g_source_remove(tick_id);
@@ -372,7 +379,7 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
 extern "C" __attribute__((visibility("default")))
 int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv
 #ifdef PAW_PACKS
-            ,paw::PackHook pack_hook
+            ,paw::PackHook pack_hook,paw::UpdateCall update
 #endif
             ) {
     using namespace paw;
@@ -406,6 +413,7 @@ int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv
 #ifdef PAW_PACKS
     if(!pack_hook)return 2;
     app.pack_hook=pack_hook;
+    app.updates.call=update;
 #endif
     app.testing=cmd=="--smoke-test";
     Studio studio(app);

@@ -38,6 +38,12 @@ typedef int (*PawTick)(const Tick *, DisplayFrame *);
 #ifdef PAW_PACKS
 // UTF-8 paths and keys. The caller owns the entire 8192-byte output buffer.
 typedef int (*PawPacks)(int op, const char *path, char *out, int capacity);
+// Checks and approved downloads run on a utility queue. Only progress and
+// cancellation call this bridge from the AppKit thread.
+typedef int (*PawUpdate)(int operation, int source, int package, int ticket,
+                         uint8_t *json, int capacity);
+enum { PCSourceAuto=0, PCSourceGitee=1, PCSourceGitHub=2 };
+NSString *PCAppVersion(void);
 enum { PCPoll, PCCommit, PCAbort, PCImport, PCFolder };
 enum { PCFirstPack=89, PCLimit=256 };
 
@@ -82,6 +88,11 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 - (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values;
 #ifdef PAW_PACKS
 @property (nonatomic, readonly) PCPackCatalog *catalog;
+@property (nonatomic) BOOL automaticUpdates;
+@property (nonatomic) NSInteger updateSource;
+@property (nonatomic) NSTimeInterval lastUpdateCheck;
+- (NSInteger)sourceForRegion:(NSString *)region;
+- (NSTimeInterval)nextCheckDelay:(NSTimeInterval)time;
 - (instancetype)initForTest:(BOOL)testing catalog:(PCPackCatalog *)catalog;
 - (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values catalog:(PCPackCatalog *)catalog;
 - (void)useCatalog:(PCPackCatalog *)catalog;
@@ -138,6 +149,9 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 - (void)playAction:(NSInteger)action;
 - (void)react:(NSInteger)buttons scroll:(NSInteger)scroll;
 - (void)togglePause;
+#ifdef PAW_PACKS
+- (void)openUpdates;
+#endif
 @end
 
 @interface PCStudio : NSObject <NSWindowDelegate>
@@ -159,6 +173,7 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 - (void)pin;
 #ifdef PAW_PACKS
 @property (nonatomic, readonly) BOOL catalogBusy;
+@property (nonatomic) BOOL updateAvailable;
 - (void)catalogChanged;
 - (BOOL)previewPack:(NSString *)key;
 #endif

@@ -24,17 +24,17 @@ static class MemoryBench
         for(int i=1;i<=pages[0];i++)if((pages[i]&0x100)==0)n++;
         return n*Environment.SystemPageSize;
     }
-    internal static void Measure(string moment,int index,double ms)
+    internal static void Measure(string moment,int index,double ms,long duringOpen=0)
     {
         long committed=GC.GetTotalMemory(false);
         var bytes=AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
         process.Refresh();
         Console.WriteLine(String.Format(CultureInfo.InvariantCulture,
-            "{0},{1},{2:F2},{3:F2},{4:F2},{5:F2},{6:F2},{7:F2},{8},{9},{10},{11},{12:F3}",
+            "{0},{1},{2:F2},{3:F2},{4:F2},{5:F2},{6:F2},{7:F2},{8},{9},{10},{11},{12:F3},{13}",
             moment,index,PrivatePages()/1048576d,process.WorkingSet64/1048576d,
             process.PrivateMemorySize64/1048576d,committed/1048576d,bytes/1048576d,process.PeakWorkingSet64/1048576d,
             GetGuiResources(process.Handle,0),GetGuiResources(process.Handle,1),
-            GC.CollectionCount(2),process.Threads.Count,ms));
+            GC.CollectionCount(2),process.Threads.Count,ms,duringOpen));
     }
     [STAThread] static int Main(string[] args)
     {
@@ -44,7 +44,7 @@ static class MemoryBench
         AppDomain.MonitoringIsEnabled=true;
         info=Marshal.AllocHGlobal(Capacity);
         try{
-            Console.WriteLine("phase,cycle,private_working_MiB,working_MiB,commit_MiB,managed_MiB,allocated_MiB,peak_working_MiB,gdi,user,GC2,threads,open_ms");
+            Console.WriteLine("phase,cycle,private_working_MiB,working_MiB,commit_MiB,managed_MiB,allocated_MiB,peak_working_MiB,gdi,user,GC2,threads,open_ms,open_bytes");
             int loops=args.Length>0?int.Parse(args[0]):40;
             float dpi=args.Length>1?float.Parse(args[1],CultureInfo.InvariantCulture):1f;
             string mode=args.Length>2?args[2]:"same";
@@ -79,17 +79,21 @@ partial class DesktopCat
             MemoryBench.Measure("desktop",0,0);
             for(int cycle=1;cycle<=loops;cycle++)
             {
+                long start=AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize;
                 var tick=Stopwatch.StartNew();
                 host.studio.MemoryOpen(host.BuildStudioState(deviceScale),mode,cycle);
                 double open=tick.Elapsed.TotalMilliseconds;
-                MemoryBench.Measure("studio",cycle,open);
+                long allocation=AppDomain.CurrentDomain.MonitoringTotalAllocatedMemorySize-start;
+                MemoryBench.Measure("studio",cycle,open,allocation);
                 host.studio.HidePanel();
                 for(int n=0;n<6;n++)
                     host.PaintCat(540,480,host.dpi*host.scale,0,Moves.Sit(n*.02,false),n*.02);
-                MemoryBench.Rest(85);
+                MemoryBench.Rest(mode=="slow"?1500:85);
                 MemoryBench.Measure("closed",cycle,open);
             }
-            MemoryBench.Rest(3200);
+            MemoryBench.Rest(1000);
+            MemoryBench.Measure("one_second",loops,0);
+            MemoryBench.Rest(2200);
             MemoryBench.Measure("idle",loops,0);
             // Last line is a retained-object diagnostic and is NEVER a reported
             // user-facing result. There is no explicit collection in the app.
@@ -112,7 +116,7 @@ sealed partial class StudioWindow
         TopMost=ShowInTaskbar=false;Opacity=0;
         StartPosition=FormStartPosition.Manual;
         Bounds=new Rectangle(-30000,-30000,(int)Math.Ceiling(LogicalW*dpi),(int)Math.Ceiling(LogicalH*dpi));
-        if(previewCat==null)previewCat=new Cat(3);
+        // Let each production painter acquire its own stage/portrait buffers.
         stageReset=true;
         StepPreview(.016);
         lastTick=watch.Elapsed.TotalSeconds;

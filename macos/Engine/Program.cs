@@ -24,6 +24,7 @@ internal static unsafe class Program
                              int displaySize, int smoke
 #if PAW_PORTABLE
                              ,delegate* unmanaged<int,byte*,byte*,int,int> packs
+                             ,delegate* unmanaged<int,int,int,int,byte*,int,int> update
 #endif
                              );
 
@@ -73,17 +74,19 @@ internal static unsafe class Program
             scene = new Simulation();
 #if PAW_PORTABLE
             packages=new NativeCompanions(Array.IndexOf(args,"--smoke-test")>=0,scene.CatalogChanged);
+            UpdateBridge.Initialize(packages);
 #endif
             return Launch(&Next, sizeof(Tick), sizeof(DisplayFrame),
                 Array.IndexOf(args, "--smoke-test") >= 0 ? 1 : 0
 #if PAW_PORTABLE
-                    ,&CompanionCall
+                    ,&CompanionCall,&UpdateBridge.Invoke
 #endif
                     );
         }
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
         finally {
 #if PAW_PORTABLE
+            UpdateBridge.Shutdown();
             packages?.Dispose();
 #endif
             scene?.Dispose(); Art.Release(); Shelf.Release();

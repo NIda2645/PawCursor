@@ -49,6 +49,8 @@ try{
         $cases=[ordered]@{
             'RuntimeBench'=@('tools/perf/RuntimeBench.cs')
             'MemoryBench'=@('tools/perf/MemoryBench.cs')
+            'UpdateChecks'=@('tools/runtime/checks-updates/*.cs')
+            'WindowsWindowChecks'=@('tools/runtime/checks-updates/*.cs')
             'Pocket.Verify'=@('checks\*.cs')
             'StudioPackChecks'=@('tools/animals/tests/Panel.cs','tools/runtime/checks-studio/StudioPackChecks.cs')
             'AnimalAudit'=@('tools\animals\tests\*.cs')
@@ -56,6 +58,7 @@ try{
         if(Test-Path -LiteralPath "$PSScriptRoot/checks/RuntimeChecks.cs"){$cases['RuntimeChecks']=@('tools\runtime\checks\*.cs')}
         foreach($e in $cases.GetEnumerator()){
             $extra=@($e.Value | ForEach-Object { $_.Replace('/','\') })
+            if($e.Key -in @('UpdateChecks','WindowsWindowChecks')){$extra+='/define:PAW_TEST_WIRE'}
             & $compiler @opts /target:exe "/main:$($e.Key)" "/out:$dest\$($e.Key).exe" @resources @sources @extra
             if($LASTEXITCODE){throw "Compilation failed for $($e.Key)"}
         }

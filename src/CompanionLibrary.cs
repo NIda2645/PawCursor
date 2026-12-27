@@ -81,7 +81,7 @@ internal sealed class CompanionLibrary
             }
         }
     }
-    static bool ValidFileName(string key)
+    internal static bool ValidFileName(string key)
     {
         if(key.Length<3||key.Length>49)return false;
         int n=0;
@@ -114,6 +114,94 @@ internal sealed class CompanionLibrary
             Write(path,data);
             return item;
         }
+    }
+    // Only this short commit runs under the same gate as manual import and
+    // rescans. Network I/O never blocks the watcher. Check the visible offers
+    // against fresh local state to avoid undoing a removal or a newer import.
+    internal void InstallApproved(UpdatePack[] offers,byte[][] data,System.Threading.CancellationToken cancel)
+    {
+        Require(offers.Length>0 && data.Length==offers.Length && data.Length<=PawCatalog.MaxExternal,"Empty batch.");
+        var incoming=new Dictionary<string,CompanionPack>(StringComparer.Ordinal);
+        for(int i=0;i<data.Length;i++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var record=CompanionPack.Parse(data[i]);
+            var offered=offers[i];
+            Require(record.Key==offered.Key && record.Revision==offered.Revision &&
+                record.Model.Label==offered.Chinese && record.Model.English==offered.English,
+                "Companion identity mismatch.");
+            incoming.Add(record.Key,record);
+        }
+        lock(gate)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var snapshot=Scan();
+            var final=new List<CompanionPack>();
+            foreach(var row in snapshot.Extras)if(!incoming.ContainsKey(row.Key))final.Add(row);
+            Require(final.Count+offers.Length<=PawCatalog.MaxExternal,"Companion limit.");
+            var paths=new string[data.Length];
+            var partial=new string[data.Length];
+            var restore=new string[data.Length];
+            int committed=0;
+            try
+            {
+                for(int i=0;i<data.Length;i++)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                    var offered=offers[i];
+                    var item=incoming[offered.Key];
+                    int id;
+                    var old=snapshot.Ids.TryGetValue(item.Key,out id)?snapshot.Extras[id-PawCatalog.BuiltInCount]:null;
+                    Require((old==null?null:old.Digest)==offered.Previous,"Companion changed since this offer.");
+                    CheckRevision(old,item);
+                    CheckRevision(At(Path.Combine(verified,item.Key+".verified"),item.Key),item);
+                    CheckGroup(item,final);
+                    final.Add(item);
+                    paths[i]=Path.Combine(Folder,item.Key+".paw");
+                    string temp=Path.Combine(Folder,Guid.NewGuid().ToString("N"));
+                    partial[i]=temp+".pending";
+                    if(old!=null)
+                    {
+                        Require((File.GetAttributes(paths[i])&FileAttributes.ReparsePoint)==0,"Unexpected companion link.");
+                        restore[i]=temp+".restore";
+                    }
+                    else Require(!File.Exists(paths[i]),"An unrecognised companion file already exists.");
+                    Write(partial[i],data[i]);
+                }
+                // All signatures, metadata, compatibility and disk writes have
+                // passed. Cancellation is honoured up to the first atomic swap.
+                cancel.ThrowIfCancellationRequested();
+                for(;committed<data.Length;committed++)
+                {
+                    if(restore[committed]==null)File.Move(partial[committed],paths[committed]);
+                    else File.Replace(partial[committed],paths[committed],restore[committed]);
+                }
+            }
+            catch
+            {
+                for(int i=committed-1;i>=0;i--)
+                {
+                    try
+                    {
+                        if(restore[i]==null)File.Delete(paths[i]);
+                        else File.Replace(restore[i],paths[i],null);
+                    }
+                    catch(IOException){} // Leave the recovery copy if the OS refused the rollback.
+                    catch(UnauthorizedAccessException){}
+                }
+                throw;
+            }
+            finally
+            {
+                foreach(string file in partial)RemoveScratch(file);
+                if(committed==data.Length)foreach(string file in restore)RemoveScratch(file);
+            }
+        }
+    }
+    static void RemoveScratch(string file)
+    {
+        if(file==null)return;
+        try{File.Delete(file);}catch(IOException){}catch(UnauthorizedAccessException){}
     }
     // Called off the UI thread after a burst of filesystem changes. Revisions
     // with the same key do not affect any other role or user settings.

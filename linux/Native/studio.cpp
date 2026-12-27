@@ -344,6 +344,9 @@ void Studio::view() {
         picked(b,a.draft.size==i);
     }
     gtk_widget_show_all(sizes);
+#ifdef PAW_PACKS
+    update_text=update_app=update_companions=update_list=nullptr;
+#endif
     clear_box(content);
     if(!page)partners(content);
     if(page==1)actions(content);
@@ -843,6 +846,53 @@ void Studio::toys(GtkWidget* parent) {
     };
     toggle("trail",a.prefs.trail);toggle("reaction",a.prefs.play);toggle("yarn",a.prefs.yarn);
 }
+#ifdef PAW_PACKS
+void Studio::update_status() {
+    if(!a.preview || !update_text)return;
+    auto& u=a.updates;
+    string message=u.status();
+    label(update_text,message);
+    gtk_widget_set_tooltip_text(update_text,message.c_str());
+    auto refresh=[&](GtkWidget* w,Updates::Scope request){
+        label(gtk_bin_get_child(GTK_BIN(w)),u.caption(request));
+        gtk_widget_set_sensitive(w,!u.offline && (!u.busy() || (u.scope==request && !u.cancelled)));
+    };
+    refresh(update_companions,Updates::Companions);
+    refresh(update_app,Updates::Application);
+    gtk_widget_set_sensitive(update_list,!u.busy());
+}
+void Studio::update_controls(GtkWidget* parent) {
+    auto controls=put(parent,box(false,5));
+    auto buttons=put(controls,box(true,8));
+    gtk_box_set_homogeneous(GTK_BOX(buttons),TRUE);
+    auto add=[&](Updates::Scope request){
+        return put(buttons,button(a.updates.caption(request),[this,request]{a.updates.action(request);},"compact"),true);
+    };
+    update_companions=add(Updates::Companions);
+    update_app=add(Updates::Application);
+    gtk_widget_set_tooltip_text(update_companions,a.local("包括可选的新伙伴","包含可選的新夥伴",
+        "Includes optional new companions","新しい仲間も探します","선택해서 추가할 수 있는 새 친구도 찾아요"));
+    auto row=put(controls,box(true,8));
+    auto daily=put(row,check(a.local("每日检查更新","每日檢查更新","Check daily","毎日更新を確認","매일 확인"),
+        a.prefs.check_updates,[this]{a.updates.configure(!a.prefs.check_updates,a.prefs.update_source);}));
+    gtk_widget_set_tooltip_text(daily,a.local("检查主程序和已安装的小伙伴，下载前会询问你。",
+        "檢查主程式和已安裝的小夥伴，下載前會先詢問。",
+        "Check the app and installed companions. Ask before downloading.",
+        "アプリとインストール済みの仲間を確認し、ダウンロード前にお尋ねします。",
+        "앱과 설치된 친구를 확인하고 다운로드 전에 물어봐요."));
+    string automatic=a.local("跟随地区","跟隨地區","By region","地域に合わせる","지역 설정");
+    automatic+=a.updates.preferred==1?" · Gitee":" · GitHub";
+    update_list=put(row,list({automatic,"Gitee","GitHub"},a.prefs.update_source),true);
+    gtk_widget_set_tooltip_text(update_list,a.local("首选更新来源","首選更新來源","Preferred update source",
+                                                      "優先する更新元","선호하는 업데이트 출처"));
+    on(update_list,"changed",[this,choice=update_list]{
+        a.updates.configure(a.prefs.check_updates,which(choice));
+    });
+    update_text=put(controls,text("","meta"));
+    crop(update_text,60);
+    update_status();
+}
+#endif
 void Studio::settings(GtkWidget* parent) {
     auto lang=put(parent,box(true,6));
     put(lang,text(a.word("language"),"section"),true);
@@ -857,6 +907,7 @@ void Studio::settings(GtkWidget* parent) {
     auto packs=put(parent,box(true,8));
     put(packs,button(a.pack_label(false),[this]{a.choose_pack();},"compact"));
     put(packs,button(a.pack_label(true),[this]{a.open_packs();},"compact"));
+    update_controls(parent);
 #endif
     bool forced=!a.desk->layer && !a.desk->x11;
     auto title=a.local("使用可移动的互动小窗","使用可移動的互動小窗","Use a movable companion window",

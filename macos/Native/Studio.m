@@ -59,6 +59,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 #ifdef PAW_PACKS
     NSMutableDictionary<NSString *,NSString *> *_rememberedPacks;
     NSInteger _speciesPage;
+    PCChoice *_updateButton;
 #endif
     PCChoice *_undoButton, *_redoButton, *_resetButton;
 }
@@ -72,7 +73,11 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
         _window=window;
         window.owner=self;
         window.releasedWhenClosed=NO;
+#ifdef PAW_PACKS
+        NSString *version=PCAppVersion();
+#else
         NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+#endif
         window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.3"];
         _remembered=[NSMutableDictionary dictionary];
 #ifdef PAW_PACKS
@@ -874,8 +879,25 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     label=[label stringByReplacingOccurrencesOfString:@"{1}" withString:[NSString stringWithFormat:@"%.1f",_model.sampleTenths*.1]];
     return _model.sampleState==1 ? [label stringByAppendingFormat:@"  ·  %@",W("cooling")] : label;
 }
+#ifdef PAW_PACKS
+- (void)openUpdates:(id)sender { [_host openUpdates]; }
+- (void)setUpdateAvailable:(BOOL)available {
+    _updateAvailable=available;
+    _updateButton.picked=available;
+    _updateButton.title=available ? L("有可用更新|有可用更新|Update available|更新あり|업데이트 가능") :
+        L("检查更新|檢查更新|Updates|アップデート|업데이트");
+    _updateButton.accessibilityLabel=_updateButton.title;
+}
+#endif
 - (void)preferences {
+#ifdef PAW_PACKS
+    PCLabel(_page,R(24,101,119,22),W("language"),13,NSFontWeightMedium);
+    _updateButton=PCButton(_page,R(149,92,162,35),@"",PCQuiet,self,@selector(openUpdates:),0);
+    _updateButton.art=PCSymbol(@"arrow.down.circle",15);
+    [self setUpdateAvailable:_updateAvailable];
+#else
     PCLabel(_page,R(24,101,276,22),W("language"),13,NSFontWeightMedium);
+#endif
     NSPopUpButton *languages=[[NSPopUpButton alloc] initWithFrame:R(328,95,192,31) pullsDown:NO];
     [languages addItemsWithTitles:_model.data[@"languages"]];
     [languages selectItemAtIndex:_model.language];

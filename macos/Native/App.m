@@ -138,6 +138,14 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     _accessory.level=_pet.level+1;
     _studio=[[PCStudio alloc] initWithModel:_model];
     _studio.host=self;
+#ifdef PAW_PACKS
+    _updates=[[PCUpdates alloc] initWithModel:_model bridge:_update];
+    __weak PCApp *owner=self;
+    _updates.availabilityChanged=^(BOOL available) {
+        owner.studio.updateAvailable=available;
+        [owner configureMenu];
+    };
+#endif
     _item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
     NSString *glyphPath=[NSBundle.mainBundle pathForResource:@"TrayTemplate" ofType:@"png"];
     NSImage *glyph=glyphPath ? [[NSImage alloc] initWithContentsOfFile:glyphPath] : nil;
@@ -165,6 +173,7 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
         _packTimer=[NSTimer scheduledTimerWithTimeInterval:.5 repeats:YES block:^(NSTimer *timer) {
             @autoreleasepool { [weak pollPackages]; }
         }];
+        [_updates schedule];
 #endif
     }
     if (_testing || _model.firstLaunch) [self open];
@@ -210,6 +219,7 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 }
 - (void)cleanUp {
 #ifdef PAW_PACKS
+    [_updates stop];
     [_packTimer invalidate]; _packTimer=nil;
 #endif
     [_timer invalidate]; _timer=nil;
@@ -303,14 +313,26 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 }
 - (void)configureMenu {
     _item.button.appearsDisabled=_model.paused;
-    _item.button.toolTip=[NSString stringWithFormat:@"PawCursor  ·  %@",
-        _model.paused ? _model.words[@"paused"] : [_model name:_model.live]];
+    NSString *status=_model.paused ? _model.words[@"paused"] : [_model name:_model.live];
+#ifdef PAW_PACKS
+    BOOL update=_updates.available || _updates.appAvailable;
+    if (_item.button.image) {
+        _item.length=update ? NSVariableStatusItemLength : NSSquareStatusItemLength;
+        _item.button.imagePosition=update ? NSImageLeft : NSImageOnly;
+        _item.button.title=update ? @"•" : @"";
+    }
+    if (update) status=[_model local:@"有可用更新|有可用更新|Update available|更新あり|업데이트 가능"];
+#endif
+    _item.button.toolTip=[NSString stringWithFormat:@"PawCursor  ·  %@",status];
 }
 - (void)open {
     [self hidePet];
     [self resetInput];
     [_studio show];
     [self timer];
+#ifdef PAW_PACKS
+    if (!_previewKey && !_studio.catalogBusy) [_updates offerOnOpen];
+#endif
 }
 - (void)dismiss {
     if (_studio.window.attachedSheet) return;
@@ -352,13 +374,34 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 - (void)showMenu:(id)sender { [self open]; }
 - (void)backMenu:(id)sender { [self apply:_model.previous]; }
 - (void)switchMenu:(NSMenuItem *)sender { [self apply:_model.slots[sender.tag]]; }
-- (void)dismissMenu:(id)sender { [self dismiss]; }
+#ifdef PAW_PACKS
+- (void)openUpdates { [_updates show]; }
+- (void)showUpdates:(id)sender { [self openUpdates]; }
+- (void)checkApp:(id)sender { [_updates checkCompanions:NO]; }
+- (void)checkCompanions:(id)sender { [_updates checkCompanions:YES]; }
+- (BOOL)overUpdates:(NSPoint)point {
+    NSPanel *panel=_updates.panel;
+    return panel.visible && (NSPointInRect(point,panel.frame) ||
+        (panel.attachedSheet && NSPointInRect(point,panel.attachedSheet.frame)));
+}
+#endif
+- (void)dismissMenu:(id)sender {
+#ifdef PAW_PACKS
+    if (_updates.panel.attachedSheet) return;
+    if (_updates.panel.keyWindow) { [_updates.panel performClose:sender]; return; }
+#endif
+    [self dismiss];
+}
 - (void)applicationMenu {
     _menuLanguage=_model.language;
     NSMenu *bar=[NSMenu new];
     NSMenuItem *top=[NSMenuItem new];
     [bar addItem:top];
     top.submenu=[[NSMenu alloc] initWithTitle:@"PawCursor"];
+#ifdef PAW_PACKS
+    NSString *updates=[_model local:@"检查更新…|檢查更新…|Updates…|アップデート…|업데이트…"];
+    [top.submenu addItemWithTitle:updates action:@selector(showUpdates:) keyEquivalent:@""].target=self;
+#endif
     NSString *hide=[_model local:@"收起控制台|收起控制台|Close Studio|パネルを閉じる|패널 닫기"];
     NSMenuItem *close=[top.submenu addItemWithTitle:hide action:@selector(dismissMenu:) keyEquivalent:@"w"];
     close.target=self;
@@ -407,6 +450,15 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     row([_model local:@"打开伙伴目录|打開夥伴目錄|Open companion folder|仲間フォルダーを開く|친구 폴더 열기"],
         @"folder",@selector(openCompanions:));
     [menu addItem:NSMenuItem.separatorItem];
+    NSString *application=_updates.appAvailable ?
+        [_model local:@"主程序有更新…|主程式有更新…|App update available…|本体の更新あり…|앱 업데이트 가능…"] :
+        [_model local:@"检查主程序更新…|檢查主程式更新…|Check for app updates…|本体の更新を確認…|앱 업데이트 확인…"];
+    NSString *companions=_updates.available && _updates.companions ?
+        [_model local:@"小伙伴有更新…|小夥伴有更新…|Companion updates available…|仲間の更新あり…|친구 업데이트 가능…"] :
+        [_model local:@"检查伙伴更新…|檢查夥伴更新…|Check for companion updates…|仲間の更新を確認…|친구 업데이트 확인…"];
+    row(application,@"arrow.down.circle",@selector(checkApp:)).enabled=!_updates.busy;
+    row(companions,@"pawprint.circle",@selector(checkCompanions:)).enabled=!_updates.busy;
+    [menu addItem:NSMenuItem.separatorItem];
 #endif
     NSMenuItem *quit=[menu addItemWithTitle:w[@"quit"] action:@selector(terminate:) keyEquivalent:@"q"];
     quit.target=NSApp;
@@ -442,7 +494,12 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     if (NSWidth(bounds)<80 || NSHeight(bounds)<80) return;
     NSPoint p=stage ? [_studio.stage convertPoint:[_studio.window convertPointFromScreen:global] fromView:nil] :
         PCLocal(global,bounds);
-    BOOL inside=stage && NSPointInRect(p,bounds) && !_studio.window.attachedSheet;
+    BOOL overUpdates=NO;
+#ifdef PAW_PACKS
+    overUpdates=[self overUpdates:global];
+#endif
+    BOOL menu=_menuOpen || overUpdates;
+    BOOL inside=stage && NSPointInRect(p,bounds) && !_studio.window.attachedSheet && !overUpdates;
     if (_testing) {
         // Make regression pictures deterministic. Do not move the user's pointer.
         p=NSMakePoint(NSWidth(bounds)*.47,NSHeight(bounds)*.58);
@@ -450,12 +507,12 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     }
     NSUInteger down=_testing ? 0 : NSEvent.pressedMouseButtons & 7;
     NSUInteger edge=down & ~_down;
-    if (!stage && edge && !_menuOpen) [self react:PCButtons(edge,NSEvent.modifierFlags) scroll:0];
-    if ((edge&1) && (!stage || inside) && !_menuOpen) {
+    if (!stage && edge && !menu) [self react:PCButtons(edge,NSEvent.modifierFlags) scroll:0];
+    if ((edge&1) && (!stage || inside) && !menu) {
         _pressedAt=now;
         _origin=global;
     }
-    if (!(down&1) || (stage && !inside) || _menuOpen) {
+    if (!(down&1) || (stage && !inside) || menu) {
         _drag=NO; _pressedAt=0;
     } else if (_pressedAt>0 && hypot(global.x-_origin.x,global.y-_origin.y)>8)
         _drag=YES;
@@ -487,7 +544,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     }
     request.flags=(stage ? PCStage : 0) | (_reset ? PCReset : 0) | (inside ? PCInside : 0) |
         ((_drag && _model.yarn) ? PCGrab : 0) | (_model.play ? PCPlay : 0) |
-        (_drag ? PCDrag : 0) | ((down&1) ? PCHeld : 0) | (_menuOpen ? PCMenu : 0) |
+        (_drag ? PCDrag : 0) | ((down&1) && !overUpdates ? PCHeld : 0) | (menu ? PCMenu : 0) |
         ((_model.reduced && !stage) ? PCReduce : 0) | ((int)_model.distance*PCDistance) |
         (sample ? PCSample : 0) | (_model.outline ? 0 : PCHideOutline);
     if (pick.group) {
@@ -543,7 +600,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     if (f.back.pixels) showLayer(_rear,f.back,bounds,f.alpha);
     else if (_rear.visible) [_rear orderOut:nil];
     showLayer(_pet,f.front,bounds,f.alpha);
-    if (!image || _menuOpen) {
+    if (!image || menu) {
         if (_accessory.visible) [_accessory orderOut:nil];
         [_accessory.canvas clearTrail];
         return;
@@ -570,7 +627,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
 __attribute__((visibility("default")))
 int PawLaunch(PawTick next, int tickSize, int frameSize, int smoke
 #ifdef PAW_PACKS
-              , PawPacks packs
+              , PawPacks packs, PawUpdate update
 #endif
               ) {
     @autoreleasepool {
@@ -585,6 +642,7 @@ int PawLaunch(PawTick next, int tickSize, int frameSize, int smoke
 #ifdef PAW_PACKS
         if (!packs) return 2;
         delegate.packs=packs;
+        delegate.update=smoke ? NULL : update;
 #endif
         delegate.next=next;
         delegate.testing=smoke!=0;

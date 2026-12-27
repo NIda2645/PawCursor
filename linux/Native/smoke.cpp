@@ -43,6 +43,151 @@ bool has_pixels(Plane p) {
     for(int y=0;y<p.h;y+=3)for(int x=0;x<p.w;x+=3)if(p.pixels[y*p.stride+4*x+3]>90)return true;
     return false;
 }
+#ifdef PAW_PACKS
+// Smoke starts with the real callback detached. This local fixture uses the
+// same worker and GTK prompts but cannot reach a feed, installer or user store.
+std::atomic<int> checks{0},downloads{0},stops{0};
+int fake_update(int op,int source,int format,int ticket,uint8_t* out,int capacity) {
+    if(op==3){++stops;return 0;}
+    if(op==4)return 35;
+    if(!out || capacity<1024 || format!=2)return -1;
+    string data;
+    if(op==2){
+        ++downloads;
+        if(source==2 && ticket==71)
+            data=R"({"status":"installed","kind":"companions","source":"github","count":1,"newCount":0,"name":"Dusk fennec","version":"","bytes":1024,"ticket":71})";
+        if(source==2 && ticket==72)
+            data=R"({"status":"downloaded","kind":"app","source":"github","name":"test.deb","version":"9.0.0","bytes":789,"ticket":72,"path":"/tmp/test.deb"})";
+        if(source==2 && ticket==73)data=R"({"status":"error"})";
+    }else if(!ticket){
+        int n=++checks;
+        if(n==1 && op==1 && source==1)
+            data=R"({"status":"available","kind":"companions","source":"github","count":1,"newCount":0,"name":"Dusk fennec","version":"","bytes":1024,"ticket":71,"appAvailable":true})";
+        if(n==2 && op==6 && source==2)
+            data=R"({"status":"available","kind":"app","source":"github","name":"test.deb","version":"9.0.0","bytes":789,"ticket":72})";
+        if(n==3 && op==5 && source==2)
+            data=R"({"status":"available","kind":"companions","source":"github","count":2,"newCount":1,"name":"Dusk fennec, Moon fox","version":"2","bytes":2048,"ticket":73})";
+        if(n==4 && op==5 && source==2)
+            data=R"({"status":"current","kind":"companions","source":"github"})";
+        if(n>=5)data=R"({"status":"error"})";
+    }
+    if(data.empty())return -1;
+    memcpy(out,data.c_str(),data.size()+1);
+    return int(data.size());
+}
+void update_smoke(App& a,int step) {
+    auto& u=a.updates;
+    auto& ui=*a.ui;
+    using Phase=Updates::Phase;
+    auto respond=[&](int response){
+        expect(a,u.dialog!=nullptr,"expected a confirmation dialog");
+        if(u.dialog)gtk_dialog_response(GTK_DIALOG(u.dialog),response);
+    };
+    switch(step){
+    case 20:{
+        expect(a,u.offline && !u.call && !u.timer,"real network disabled from startup");
+        expect(a,Updates::region("zh_CN.UTF-8")==1 && Updates::region("en-CN")==1 &&
+               Updates::region("zh-Hans-CN")==1 && Updates::region("zh_TW.UTF-8")==2 &&
+               Updates::region("zh-Hant-HK")==2 && Updates::region("zh_MO")==2 &&
+               Updates::region("zh")==2 && Updates::region("C.UTF-8")==2,"country selects default source");
+        string installed="/opt/pawcursor/PawCursor";
+        expect(a,Updates::target(installed,true,"debian")==2 && Updates::target(installed,false,"fedora rhel")==3 &&
+               Updates::target("/home/test/PawCursor",false,"ubuntu debian")==4,"native package format");
+        Settings old;
+        old.load(a.qa+"/legacy");
+        expect(a,old.check_updates && !old.update_stamp && !old.update_source,"legacy update defaults");
+        old.dir=a.qa+"/update-settings";old.update_stamp=1234;old.update_source=2;
+        expect(a,!Updates::due(old,1234+86399) && Updates::due(old,1234+86400),"daily cooldown");
+        old.check_updates=false;
+        expect(a,old.save(),"write update settings");
+        Settings loaded;
+        loaded.load(old.dir);
+        expect(a,!loaded.check_updates && loaded.update_source==2 && loaded.update_stamp==1234 &&
+               !Updates::due(loaded,1234+86400),"persist source, disable and timestamp");
+        if(a.failed)return;
+        u.call=fake_update;u.offline=false;u.package=2;
+        u.configure(true,1);
+        ui.page=3;ui.view();
+        u.check(Updates::Automatic);
+        expect(a,u.busy() && !downloads,"automatic check without download");
+        break;
+    }
+    case 21:
+        expect(a,u.phase==Phase::Available && u.actual==2 && u.scope==Updates::Companions &&
+               u.total==1 && !u.added && u.app_available && !downloads && checks==1,"companions first with app reminder");
+        if(a.failed)return;
+        snapshot(a,ui.win,"updates");
+        snapshot(a,u.dialog,"updates-companions");
+        respond(GTK_RESPONSE_CANCEL);
+        u.check(Updates::Automatic);
+        expect(a,!u.dialog && !u.busy() && checks==1 && !downloads,"decline and suppress daily repeat");
+        gtk_button_clicked(GTK_BUTTON(ui.update_companions));
+        respond(GTK_RESPONSE_ACCEPT);
+        break;
+    case 22:
+        expect(a,u.phase==Phase::Installed && u.download.empty() && downloads==1 && !u.ticket,
+               "companion consent and install without package handoff");
+        if(a.failed)return;
+        respond(GTK_RESPONSE_CANCEL);
+        gtk_combo_box_set_active(GTK_COMBO_BOX(ui.update_list),2);
+        u.configure(false,a.prefs.update_source);
+        u.check(Updates::Automatic);
+        expect(a,!u.timer && !u.busy() && checks==1,"disable daily checks");
+        gtk_button_clicked(GTK_BUTTON(ui.update_app));
+        break;
+    case 23:
+        expect(a,u.phase==Phase::Available && u.scope==Updates::Application && checks==2 && downloads==1,
+               "manual app check with daily checks off");
+        if(a.failed)return;
+        snapshot(a,u.dialog,"updates-app");
+        respond(GTK_RESPONSE_ACCEPT);
+        break;
+    case 24:
+        expect(a,u.phase==Phase::Retry && downloads==2 && u.download.empty() && !u.ticket,
+               "reject application outside private cache");
+        if(a.failed)return;
+        respond(GTK_RESPONSE_CANCEL);
+        gtk_button_clicked(GTK_BUTTON(ui.update_companions));
+        break;
+    case 25:
+        expect(a,u.phase==Phase::Available && u.scope==Updates::Companions && u.total==2 && u.added==1 &&
+               checks==3 && downloads==2,"manual companion check includes optional additions");
+        if(a.failed)return;
+        respond(GTK_RESPONSE_ACCEPT);
+        break;
+    case 26:
+        expect(a,u.phase==Phase::Retry && downloads==3 && !u.ticket,"failed install consumes the offer");
+        if(a.failed)return;
+        respond(GTK_RESPONSE_ACCEPT);
+        break;
+    case 27:
+        expect(a,u.phase==Phase::Latest && checks==4 && downloads==3,"retry checks before asking again");
+        u.configure(true,0);
+        a.prefs.update_stamp=0;
+        u.check(Updates::Automatic);
+        break;
+    case 28:
+        expect(a,u.phase==Phase::Idle && !u.dialog && checks==5,"background failure stays silent");
+        expect(a,a.advance(true) && has_pixels(a.picture.front),"render continues during offline checks");
+        gtk_button_clicked(GTK_BUTTON(ui.update_app));
+        break;
+    case 29:
+        expect(a,u.phase==Phase::CheckFailed && !u.dialog && gtk_widget_get_sensitive(ui.update_app),
+               "manual failure can retry");
+        gtk_button_clicked(GTK_BUTTON(ui.update_app));
+        u.cancel();
+        break;
+    case 30:
+        expect(a,!u.busy() && !u.dialog && stops>0 && checks==7 && downloads==3,"cancel request");
+        u.call=nullptr;u.offline=true;
+        u.configure(true,0);
+        a.prefs.update_stamp=0;
+        ui.page=0;ui.view();
+        if(!a.failed)g_print("PASS daily and manual updates, companion priority, consent, path checks and cancellation\n");
+        break;
+    }
+}
+#endif
 void legacy_settings(App& a) {
     string dir=a.qa+"/legacy";
     const char* ini="[studio]\nactive=0\nlanguage=4\ndistance=2\nfind_space=1\n"
@@ -444,9 +589,11 @@ struct PackSmoke {
 gboolean next_capture(gpointer data) {
     auto& a=*static_cast<App*>(data);
     static int step=0;
-    run(a,step++);
 #ifdef PAW_PACKS
-    if(!a.failed && step>19 && env("PAWCURSOR_PACK_TEST_DIR")){
+    constexpr int last=30;
+    if(step<=19)run(a,step++);
+    else if(!a.updates.busy())update_smoke(a,step++);
+    if(!a.failed && step>last && env("PAWCURSOR_PACK_TEST_DIR")){
         g_timeout_add_full(G_PRIORITY_DEFAULT,150,[](gpointer data)->gboolean{
             auto& check=*static_cast<PackSmoke*>(data);
             if(check.advance())return G_SOURCE_CONTINUE;
@@ -455,8 +602,11 @@ gboolean next_capture(gpointer data) {
         },new PackSmoke(a),[](gpointer data){delete static_cast<PackSmoke*>(data);});
         return G_SOURCE_REMOVE;
     }
+#else
+    constexpr int last=19;
+    run(a,step++);
 #endif
-    if(a.failed || step>19)a.quit();
+    if(a.failed || step>last)a.quit();
     else g_timeout_add(360,next_capture,data);
     return G_SOURCE_REMOVE;
 }

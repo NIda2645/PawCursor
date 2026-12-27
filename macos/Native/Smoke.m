@@ -83,6 +83,118 @@ static void testSpace(void) {
 }
 
 #ifdef PAW_PACKS
+// Exercise the real controls and reply validation using synthetic JSON
+// dictionaries only. No callback is installed during smoke tests.
+@interface PCUpdates (OfflineChecks)
+- (void)applyCheckReply:(NSDictionary *)reply;
+- (void)finishDownload:(NSDictionary *)reply;
+- (BOOL)matchesOffer:(NSDictionary *)reply;
+- (BOOL)openVerifiedImage:(NSDictionary *)reply;
+@end
+
+static void testUpdates(PCApp *app, NSView *root) {
+    PCUpdates *updates=app.updates;
+    PCModel *model=app.model;
+    check(model.testing && !app.update && model.automaticUpdates &&
+        model.updateSource==PCSourceAuto,@"offline updater harness");
+    BOOL appEntry=NO, packEntry=NO;
+    for (NSMenuItem *item in app.item.menu.itemArray) {
+        if (item.action==NSSelectorFromString(@"checkApp:")) appEntry=YES;
+        if (item.action==NSSelectorFromString(@"checkCompanions:")) packEntry=YES;
+    }
+    check(appEntry && packEntry && [app.studio.window.title hasSuffix:PCAppVersion()],@"both update commands and installed version");
+    check([model sourceForRegion:@"CN"]==PCSourceGitee && [model sourceForRegion:@"cn"]==PCSourceGitee &&
+          [model sourceForRegion:@"HK"]==PCSourceGitHub && [model sourceForRegion:@"TW"]==PCSourceGitHub &&
+          [model sourceForRegion:@"US"]==PCSourceGitHub && [model sourceForRegion:nil]==PCSourceGitHub,
+          @"source follows region independently of language");
+    check([model nextCheckDelay:100000]==0,@"first daily check");
+    model.lastUpdateCheck=100000;
+    check([model nextCheckDelay:100001]==86399 && [model nextCheckDelay:186399]==1 &&
+          [model nextCheckDelay:186400]==0,@"one automatic attempt per day");
+    [updates schedule];
+    [button(root,NSSelectorFromString(@"openUpdates:"),0) performClick:nil];
+    NSView *panel=updates.panel.contentView;
+    check(updates.panel.visible && panel,@"open updates from Settings");
+    [updates checkCompanions:YES];
+    check(updates.companions && !updates.busy,@"manual companion scope is available offline");
+    [updates checkCompanions:NO];
+    PCChoice *checkNow=button(panel,NSSelectorFromString(@"checkNow:"),0);
+    check(!updates.companions && checkNow && !checkNow.enabled && !updates.busy &&
+        model.lastUpdateCheck==100000 && !updates.available,@"smoke cannot check over the network");
+    NSSwitch *automatic=(NSSwitch *)control(panel,NSSelectorFromString(@"automatic:"),0);
+    check(automatic!=nil,@"automatic check switch");
+    automatic.state=NSControlStateValueOff;
+    [automatic sendAction:automatic.action to:automatic.target];
+    check(!model.automaticUpdates && [model nextCheckDelay:999999]<0,@"disable automatic checks");
+
+    NSMutableDictionary *offer=[@{@"status":@"available",@"kind":@"app",@"version":@"2.3.2",
+        @"ticket":@0,@"name":@"PawCursor-2.3.2-macOS-Universal.dmg",@"source":@"gitee",
+        @"bytes":@28000000,@"count":@1,@"newCount":@0} mutableCopy];
+    [updates applyCheckReply:offer];
+    check(!updates.available,@"reject an offer without a verified ticket");
+    offer[@"ticket"]=@7;
+    [updates applyCheckReply:offer];
+    [updates show];
+    PCChoice *download=button(panel,NSSelectorFromString(@"download:"),0);
+    check(updates.appAvailable && updates.available && !updates.companions && download && !download.enabled,
+          @"app offer without network access");
+    check(![updates openVerifiedImage:offer],@"a check reply can never launch an installer");
+    check(PCSnapshot(panel,@"07-update-offer.png"),@"app update offer snapshot");
+    [button(panel,NSSelectorFromString(@"later:"),0) performClick:nil];
+    check(!updates.panel.visible && updates.available,@"later keeps the offer");
+    [updates show];
+
+    NSSegmentedControl *scope=(NSSegmentedControl *)control(panel,NSSelectorFromString(@"scope:"),0);
+    check(scope!=nil,@"app and companion selector");
+    scope.selectedSegment=1;
+    [scope sendAction:scope.action to:scope.target];
+    check(updates.companions && !updates.available,@"switching scope discards the old ticket");
+    offer=[@{@"status":@"available",@"kind":@"companions",@"version":@"",@"ticket":@8,
+        @"name":@"Dusk fennec, Moon fox",@"source":@"github",@"count":@2,@"newCount":@3,
+        @"bytes":@18000,@"appAvailable":@YES} mutableCopy];
+    [updates applyCheckReply:offer];
+    check(!updates.available,@"reject inconsistent new companion count");
+    offer[@"newCount"]=@1;
+    [updates applyCheckReply:offer];
+    [updates show];
+    download=button(panel,NSSelectorFromString(@"download:"),0);
+    check(updates.companions && updates.available && updates.appAvailable && app.studio.updateAvailable &&
+        download && !download.enabled,@"companions with no version and a simultaneous app update");
+    check(PCSnapshot(panel,@"07-companion-offer.png"),@"companion update offer snapshot");
+    offer[@"status"]=@"installed";
+    offer[@"ticket"]=@9;
+    check(![updates matchesOffer:offer],@"mismatched ticket");
+    offer[@"ticket"]=@8;
+    check([updates matchesOffer:offer] && ![updates openVerifiedImage:offer],@"companion replies cannot open paths");
+    [updates finishDownload:offer];
+    [updates show];
+    check(!updates.available && updates.appAvailable && !button(panel,NSSelectorFromString(@"download:"),0),
+        @"installed companions leave a separate app reminder");
+    offer[@"status"]=@"available";
+    for (NSString *state in @[@"error",@"cancelled"]) {
+        [updates applyCheckReply:offer];
+        check(updates.available,@"fresh offer for retry test");
+        [updates finishDownload:@{@"status":state}];
+        [updates show];
+        check(!updates.available && !button(panel,NSSelectorFromString(@"download:"),0),
+              @"an interrupted download requires another check and confirmation");
+    }
+
+    NSSegmentedControl *sources=(NSSegmentedControl *)control(panel,NSSelectorFromString(@"source:"),0);
+    check(sources!=nil,@"source selector");
+    sources.selectedSegment=PCSourceGitHub;
+    [sources sendAction:sources.action to:sources.target];
+    check(!updates.appAvailable && [model sourceForRegion:@"CN"]==PCSourceGitHub,@"manual source clears stale offers");
+    PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
+    check(restored.lastUpdateCheck==100000 && !restored.automaticUpdates &&
+          restored.updateSource==PCSourceGitHub,@"update preferences survive relaunch");
+    [updates applyCheckReply:@{@"status":@"error"}];
+    [updates show];
+    check(!updates.available && button(panel,NSSelectorFromString(@"checkNow:"),0)!=nil,@"retry after failure");
+    [button(panel,NSSelectorFromString(@"later:"),0) performClick:nil];
+    [app.studio.window makeKeyAndOrderFront:nil];
+}
+
 // Re-group the bundled portraits in memory so a two-pack fixture can also
 // exercise the overflow controls without creating any unsigned companions.
 @interface PCPagingModel : PCModel
@@ -414,6 +526,9 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     [outline sendAction:outline.action to:outline.target];
     check(!model.outline,@"outline change");
     snap(@"07-settings-en-dark");
+#ifdef PAW_PACKS
+    testUpdates(self,root);
+#endif
     [ui page:0]; [ui family:PCBubu]; [ui look:14]; step(18);
     snap(@"07-bubu-en-dark");
     for (int lang=1;lang<5;lang++) {

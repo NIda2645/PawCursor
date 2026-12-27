@@ -6,8 +6,7 @@ using System.IO;
 using System.Collections.Concurrent;
 using System.Windows.Forms;
 
-// This preview keeps the Studio and rendering window intact. The only new
-// controls are an optional file drop and two entries in the tray menu.
+// Keep packaging and update actions in the tray, with optional Studio drag and drop.
 partial class DesktopCat
 {
     static CompanionLibrary library;
@@ -81,7 +80,7 @@ partial class DesktopCat
         };
         packDelay.Interval=450;
         packDelay.Tick+=ProcessPackages;
-        Shown+=delegate {if(!test)StartWatching();};
+        Shown+=delegate {if(!test){StartWatching();ConnectUpdates();}};
     }
     void StartWatching()
     {
@@ -111,6 +110,7 @@ partial class DesktopCat
     }
     void StopPackages()
     {
+        StopUpdates();
         if(packWatcher!=null){packWatcher.Dispose();packWatcher=null;}
         packDelay.Stop();packDelay.Dispose();
         if(packWork!=null){packWork.CompleteAdding();packWork=null;}
@@ -158,6 +158,7 @@ partial class DesktopCat
             }catch(Exception){PackageError();}
         });
         trayMenu.Items.Add(new ToolStripSeparator());
+        AddUpdateMenu();
     }
     void ImportPackage(string source)
     {

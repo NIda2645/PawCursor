@@ -14,6 +14,10 @@
 #include <map>
 #include <string>
 #include <vector>
+#ifdef PAW_PACKS
+#include <atomic>
+#include <thread>
+#endif
 
 namespace paw {
 using std::string;
@@ -111,6 +115,9 @@ struct Settings {
     void load(string directory);
     bool save() const;
 #ifdef PAW_PACKS
+    bool check_updates=true;
+    int update_source=0;
+    int64_t update_stamp=0;
     PackKeys packs;
     string selected_pack,previous_pack;
     std::map<string,Look> unavailable;
@@ -172,6 +179,48 @@ public:
 struct Point { double x=0,y=0; };
 struct Studio;
 struct Desktop;
+#ifdef PAW_PACKS
+struct App;
+// Checks and confirmed downloads run on a single worker. Cancellation and
+// progress are non-blocking bridge operations invoked on GTK's main thread.
+using UpdateCall=int (*)(int op,int source,int format,int ticket,uint8_t* out,int capacity);
+struct Updates {
+    enum class Phase { Idle, Checking, Latest, Available, Downloading, Verified, Installed, CheckFailed, Retry };
+    enum Scope { Automatic=1, Companions=5, Application=6 };
+    App* host=nullptr;
+    UpdateCall call=nullptr;
+    Phase phase=Phase::Idle;
+    Scope scope=Automatic;
+    int preferred=2,package=4,actual=0,ticket=0,progress=-1,total=0,added=0;
+    int64_t bytes=0;
+    string version,filename,download;
+    bool offline=true,background=false,cancelled=false,app_available=false;
+    guint timer=0,poll=0;
+    GtkWidget *dialog=nullptr,*bar=nullptr;
+    std::thread worker;
+    std::atomic<bool> finished{false};
+    array<uint8_t,8192> output{};
+    int length=0;
+    bool busy() const {return phase==Phase::Checking || phase==Phase::Downloading;}
+    void init(App& app,const string& exe);
+    void clear();
+    void schedule(int seconds);
+    void cancel();
+    void check(Scope request);
+    void run(bool fetch);
+    void complete();
+    void dismiss();
+    void confirm();
+    void action(Scope request);
+    void present(Scope request);
+    void configure(bool enabled,int source);
+    string status() const;
+    const char* caption(Scope request,bool dynamic=true) const;
+    static int region(const string& locale);
+    static int target(const string& exe,bool deb,const string& distro);
+    static bool due(const Settings& s,int64_t stamp);
+};
+#endif
 struct App {
     Step step;
     GtkApplication *application=nullptr;
@@ -219,6 +268,7 @@ struct App {
     void dispose();
     void smoke();
 #ifdef PAW_PACKS
+    Updates updates;
     PackHook pack_hook=nullptr;
     guint pack_timer=0;
     bool pack_dialog=false;
@@ -239,6 +289,9 @@ struct Studio {
     GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
     int page=0,section=0;
 #ifdef PAW_PACKS
+    GtkWidget *update_text=nullptr,*update_app=nullptr,*update_companions=nullptr,*update_list=nullptr;
+    void update_controls(GtkWidget* parent);
+    void update_status();
     int gallery_page=0,preset_page=0;
     string draft_pack;
     void locate(int kind,int index);

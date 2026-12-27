@@ -94,8 +94,12 @@ internal static partial class MediaStore
 
     internal static void VerifyAll()
     {
-        foreach(string name in Files.Keys) Read(name,true);
+        foreach(string name in Files.Keys) Verify(name);
     }
+
+    // A small in-memory derivative is reusable only after the entire original
+    // entry passes the same bounds, link, length and SHA-256 checks again.
+    internal static void Verify(string name) { Read(name,true); }
 
     internal static bool CheckArtwork(string name, string digest)
     {

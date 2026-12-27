@@ -28,7 +28,7 @@ sealed partial class StudioWindow
     int lookTab,colorPart=0,wearPart=6;
     PetLook[] looks;
     int[] lastIds;
-    readonly Dictionary<string,Bitmap> art=new Dictionary<string,Bitmap>();
+    readonly Dictionary<PortraitKey,Bitmap> art=new Dictionary<PortraitKey,Bitmap>();
     readonly Dictionary<int,Stack<PetLook>> undoLooks=new Dictionary<int,Stack<PetLook>>(),redoLooks=new Dictionary<int,Stack<PetLook>>();
     AnimalFamily Group { get{return AnimalBook.For(drafts[0].Id);} }
     int LookId{get{return family==0?Selection.Id:Outfits.Figure+Shelf.Character(Selection.Id);}}
@@ -37,12 +37,13 @@ sealed partial class StudioWindow
         art.Clear();
     }
     void StartDress(){
-        looks=(PetLook[])Outfits.Saved.Clone();
+        if(looks==null || looks.Length!=Outfits.Saved.Length || ReferenceEquals(looks,Outfits.Saved))
+            looks=new PetLook[Outfits.Saved.Length];
+        Array.Copy(Outfits.Saved,looks,looks.Length);
 #if PAW_PACKS
         dressBaseline=Outfits.Saved;
 #endif
         undoLooks.Clear();redoLooks.Clear();
-        ClearLooks();
         if(lastIds==null){
             lastIds=new int[AnimalBook.Groups.Length];
             for(int i=0;i<lastIds.Length;i++)lastIds[i]=AnimalBook.Groups[i].Presets[0];

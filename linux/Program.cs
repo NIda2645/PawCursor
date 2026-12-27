@@ -24,6 +24,7 @@ internal static unsafe class Program
                              int displaySize, int argc, nint* argv
 #if PAW_PORTABLE
                              ,delegate* unmanaged<int,byte*,byte*,int,int> packs
+                             ,delegate* unmanaged<int,int,int,int,byte*,int,int> update
 #endif
                              );
 
@@ -78,6 +79,7 @@ internal static unsafe class Program
             scene = new Simulation();
 #if PAW_PORTABLE
             packages=new NativeCompanions(Array.IndexOf(args,"--smoke-test")>=0,scene.CatalogChanged);
+            UpdateBridge.Initialize(packages);
 #endif
             var argv = new nint[args.Length + 2];
             try
@@ -88,7 +90,7 @@ internal static unsafe class Program
                 fixed (nint* ptr=argv)
                     return Launch(&Next,sizeof(Tick),sizeof(DisplayFrame),args.Length+1,ptr
 #if PAW_PORTABLE
-                    ,&CompanionCall
+                    ,&CompanionCall,&UpdateBridge.Invoke
 #endif
                     );
             }
@@ -97,6 +99,7 @@ internal static unsafe class Program
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
         finally {
 #if PAW_PORTABLE
+            UpdateBridge.Shutdown();
             packages?.Dispose();
 #endif
             scene?.Dispose(); Art.Release(); Shelf.Release();

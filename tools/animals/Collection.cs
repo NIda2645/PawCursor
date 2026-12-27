@@ -144,6 +144,11 @@ sealed partial class StudioWindow
         var all=AnimalBook.Groups;var cache=AvailableTiles();
         int count=PageCount;
         page=Math.Max(0,Math.Min(page,count-1));
+        bool withFigures=page==0 && current.ArtReady;
+        if(withFigures){
+            if(art.Count>64-TileCount-5)ClearLooks();
+            if(art.Count==0 && galleryIcons!=null)galleryIcons.Restore(art);
+        }
         Write(g,T("小伙伴","Friends"),R(Rx,137,167,34),16,ink,true,true);
         if(count>1){
             Btn(g,R(Rx+177,139,31,29),"‹","lookPrev",0);
@@ -177,16 +182,18 @@ sealed partial class StudioWindow
                     float d=side*.53f,x=cx+(n%3-1+(n>=3?.5f:0))*d*.76f;
                     float y=cy+(n<3?-.19f:.18f)*side;
                     int k=Outfits.Figure+25+n;
-                    g.DrawImage(Sample(k,looks[k],-57),R(x-d*.5f,y-d*.5f,d,d));
+                    g.DrawImage(Sample(k,looks[k],-57,n+1),R(x-d*.5f,y-d*.5f,d,d));
                 }
             }else{
                 int id=slot<0?Outfits.Figure+drafts[1].Id:lastIds[slot];
-                g.DrawImage(Sample(id,looks[id],-66),R(cx-side*.5f,cy-side*.5f,side,side));
+                g.DrawImage(Sample(id,looks[id],-66,slot==-1?0:-1),R(cx-side*.5f,cy-side*.5f,side,side));
             }
             if(on)Check(g,box.Right-14,box.Top+14);
             Write(g,label,R(box.Left+4,box.Bottom-26,w-8,23),13,on?accentInk:ink,true);
             AddZone(box,tag,key,label,on);
         }
+        if(withFigures && (galleryIcons==null || !galleryIcons.Matches(figureSlots)))
+            galleryIcons=new FigureIcons(figureSlots,art);
     }
     void HamsterPresets(Graphics g){
         int id=Selection.Id;

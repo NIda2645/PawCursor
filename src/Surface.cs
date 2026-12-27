@@ -30,6 +30,10 @@ internal sealed partial class Cat
 #if PAW_RUST
         if (workers!=null) { workers.Dispose(); workers=null; }
 #endif
+        ReleasePicture();
+    }
+    internal void ReleasePicture()
+    {
         if(surface!=null){surface.Dispose();surface=null;}
         if(shadowBrush!=null){shadowBrush.Dispose();shadowBrush=null;}
     }

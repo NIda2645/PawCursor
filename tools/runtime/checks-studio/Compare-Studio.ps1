@@ -73,6 +73,12 @@ if($PSVersionTable.PSVersion.Major -lt 6){$csvOptions.NoTypeInformation=$true}
 $report | Export-Csv -LiteralPath "$run\comparison.csv" -Encoding UTF8 @csvOptions
 $failed=@($report | Where-Object { !$_.Identical })
 if($failed.Count){
+    $diff=Join-Path $run 'diff'
+    [void][IO.Directory]::CreateDirectory($diff)
+    foreach($frame in $failed.Frame){
+        Copy-Item -LiteralPath "$old\frames\$frame" -Destination "$diff\old-$frame"
+        Copy-Item -LiteralPath "$new\frames\$frame" -Destination "$diff\new-$frame"
+    }
     Write-Output ($failed.Frame -join ', ')
     throw "$($failed.Count) of 50 PNGs differ. See $run\comparison.csv"
 }

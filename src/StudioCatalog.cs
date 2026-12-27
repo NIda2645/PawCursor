@@ -10,7 +10,7 @@ sealed partial class StudioWindow
 
     internal bool CatalogBusy
     {
-        get {return Trying || choosingColour || Visible && (pinAt>0 || ChangedLooks());}
+        get {return painting || Trying || choosingColour || Visible && (pinAt>0 || ChangedLooks());}
     }
 
     void ClearCatalogZones()
@@ -30,13 +30,6 @@ sealed partial class StudioWindow
         wearPart=6;
         ChooseId(id);
         return true;
-    }
-
-    void ClearCatalogArt()
-    {
-        ClearLooks();
-        foreach(Bitmap head in heads)if(head!=null)head.Dispose();
-        Array.Clear(heads,0,heads.Length);
     }
 
     static int MappedLook(int id,int[] map)
