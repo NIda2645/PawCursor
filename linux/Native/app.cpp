@@ -305,13 +305,18 @@ bool App::init() {
     // Resolve saved pack keys against the installed catalog from the outset.
     // Legacy settings are a read-only migration source, never a save target.
     poll_packs();
-    string legacy=string(g_get_user_config_dir())+"/pawcursor";
-    string lab=testing?qa+"/settings":legacy+"-lab";
-    prefs.load(!testing && !g_file_test((lab+"/settings.ini").c_str(),G_FILE_TEST_EXISTS)?legacy:lab);
-    prefs.dir=lab;
+    // The QA output folder may contain snapshots from a previous smoke run.
+    // Start with fresh defaults even before desktop/backend initialization.
+    if(testing)prefs.dir=qa+"/settings";
+    else {
+        string legacy=string(g_get_user_config_dir())+"/pawcursor";
+        string lab=legacy+"-lab";
+        prefs.load(g_file_test((lab+"/settings.ini").c_str(),G_FILE_TEST_EXISTS)?lab:legacy);
+        prefs.dir=lab;
+        if(!res.custom(lab+"/toy.png") && !res.custom(legacy+"/toy.png") && prefs.toy==6)
+            prefs.toy=0;
+    }
     res.bind(prefs);
-    if(!res.custom(lab+"/toy.png") && (testing || !res.custom(legacy+"/toy.png")) && prefs.toy==6)
-        prefs.toy=0;
 #endif
     gtk_window_set_default_icon(res.icon);
     style();

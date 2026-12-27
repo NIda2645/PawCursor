@@ -184,13 +184,33 @@ sealed partial class StudioWindow : Form
     }
 
 #if PAW_ANIMALS
+    bool previewFigures;
+    internal event Action FiguresIdle;
+    // The shared Wardrobe already owns these bodies. Keep at most one set
+    // of the Studio's current role choices plus the live desktop selection.
+    // The idle callback recomputes the live role before evicting previews.
+    internal bool KeepPreviewFigures(Partner live)
+    {
+        if(painting){previewFigures=true;return true;}
+        if(!previewFigures)return false;
+        Wardrobe.Retain(live.Kind==Partner.Cat?-1:live.ArtId,drafts[Partner.Bubu].ArtId,
+            drafts[Partner.Balls].ArtId,drafts[Partner.Pair].ArtId);
+        return true;
+    }
     void TrimGallery(object sender,EventArgs e)
     {
+        if(painting)return;
         galleryIdle.Stop();
-        if(!Visible && !Disposing && !IsDisposed && !painting)
+        if(!Visible && !Disposing && !IsDisposed)
         {
             ClearCatalogArt();
             Shelf.Release();
+            ReleaseRenderer(ref previewCat,stageScratch,false);
+            if(previewFigures)
+            {
+                previewFigures=false;
+                if(FiguresIdle!=null)FiguresIdle();
+            }
         }
     }
 #endif
@@ -429,6 +449,9 @@ sealed partial class StudioWindow : Form
                     StepPreview(dt);
                     return;
                 }
+#if PAW_ANIMALS
+                previewFigures=true;
+#endif
             }
             bool tumbling=cast.Duet.Tumble;
             cast.WatchCat(stagePlay,point,1,now,hand);

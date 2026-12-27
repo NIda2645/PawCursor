@@ -459,7 +459,7 @@ struct PackSmoke {
     App& a;
     const string fixtures,moon="paw.moon-fox",fennec="paw.fennec-dune";
     string folder,first_voice,second_voice,first_name;
-    int phase=0;
+    int phase=0,waiting=-1;
     double deadline=now()+25;
     Look moon_look{},dune_look{};
     Settings offline;
@@ -478,15 +478,46 @@ struct PackSmoke {
         expect(a,!g_file_test(dst.c_str(),G_FILE_TEST_EXISTS) && !g_rename(src.c_str(),dst.c_str()),
                "temporarily move the installed fixture");
     }
-    void voice(int id) {
+    void report(const char* reason,int id) const {
+        auto canvas=a.ui->canvas;
+        g_print("Pack smoke %s phase=%d expected=%d draft=%d request=%d action=%d frame=%d "
+                "reset=%d mapped=%d canvas=%dx%d volume=%d sounds=%d wav=%d\n",
+                reason,phase,id,a.draft.index,a.request.id,a.request.action,a.frames,a.reset,
+                canvas && gtk_widget_get_mapped(canvas),canvas?gtk_widget_get_allocated_width(canvas):0,
+                canvas?gtk_widget_get_allocated_height(canvas):0,a.request.volume,a.picture.sounds,a.picture.wav_length);
+    }
+    bool ready(int id) {
+        // Publishing a catalog calls restart() and rebuilds the GTK canvas.
+        // The 150 ms smoke timer can run before GTK allocates that new widget.
+        // Wait for a real post-reset frame, never retry a click or an assertion.
+        auto canvas=a.ui->canvas;
+        if(a.reset || !canvas || !gtk_widget_get_mapped(canvas) ||
+           min(gtk_widget_get_allocated_width(canvas),gtk_widget_get_allocated_height(canvas))<80){
+            if(waiting!=phase){waiting=phase;report("waiting for preview",id);}
+            return false;
+        }
+        bool valid=a.preview && a.draft.kind==Cats && a.draft.index==id &&
+                   a.request.kind==Cats && a.request.id==id && (a.request.flags&Stage) && a.picture.front.pixels;
+        if(!valid)report("wrong preview",id);
+        expect(a,valid,"post-update frame has the selected companion");
+        return valid;
+    }
+    bool voice(int id) {
+        int frame=a.frames,waves=a.audio.waves();
         a.test_wave_hash.clear();
         gtk_button_clicked(GTK_BUTTON(a.ui->voice));
-        expect(a,a.request.id==id && has_pixels(a.picture.front) &&
-               !a.test_wave_hash.empty(),"added companion rendering and WAV");
+        bool valid=a.frames==frame+1 && a.request.action==test_voice && a.request.id==id &&
+                   a.request.volume>0 && has_pixels(a.picture.front) && (a.picture.sounds&WavVoice) &&
+                   a.picture.wav_length>44 && a.test_wave_hash.size()==64 && a.audio.waves()==waves+1;
+        if(!valid)report("failed voice frame",id);
+        else g_print("Pack smoke phase=%d id=%d frame=%d wav=%d sha256=%s\n",
+                     phase,id,a.frames,a.picture.wav_length,a.test_wave_hash.c_str());
+        expect(a,valid,"added companion rendering and WAV");
+        return valid;
     }
     bool advance() {
         if(now()>deadline){
-            g_printerr("Companion test timed out at phase %d\n",phase);
+            report("timed out",a.res.packs.id(phase==1?moon:fennec));
             expect(a,false,"companion watcher deadline");
         }
         if(a.failed)return false;
@@ -501,7 +532,7 @@ struct PackSmoke {
             if(a.failed || !install(moon))return false;
             break;
         case 1:
-            if(m<0 || !a.preview_key.empty())return true;
+            if(m<0 || !a.preview_key.empty() || !ready(m))return !a.failed;
             expect(a,m==89 && a.preview && a.draft.index==m && prefs.current().index==75,
                    "import previews without switching desktop partner");
             moon_look=ui.current_look();
@@ -513,13 +544,13 @@ struct PackSmoke {
             if(a.failed || !install(fennec))return false;
             break;
         case 2:
-            if(f<0 || !a.preview_key.empty())return true;
+            if(f<0 || !a.preview_key.empty() || !ready(f))return !a.failed;
             expect(a,f==89 && m==90 && prefs.current().index==m && prefs.selected_pack==moon &&
                    prefs.looks.count(m) && prefs.looks.at(m)==moon_look && !prefs.looks.count(f) &&
                    a.draft.index==f,"stable selection and clothing after insertion");
             if(a.failed)return false;
             first_name=a.name(a.draft);
-            voice(f);
+            if(!voice(f))return false;
             first_voice=a.test_wave_hash;
             snapshot(a,ui.win,"pack-v1");
             ui.detail=false;ui.gallery_page=1;ui.view();
@@ -537,11 +568,11 @@ struct PackSmoke {
             if(a.failed || !install(fennec,true))return false;
             break;
         case 3:
-            if(f<0 || !a.preview_key.empty() || first_name==a.name(Pick{Cats,f}))return true;
+            if(f<0 || !a.preview_key.empty() || first_name==a.name(Pick{Cats,f}) || !ready(f))return !a.failed;
             expect(a,prefs.current().index==f && prefs.selected_pack==fennec && a.draft.index==f &&
                    ui.current_look()==dune_look && prefs.has_previous && prefs.previous.index==m,
                    "same-key replacement preserved selection, outfit and previous");
-            voice(f);
+            if(a.failed || !voice(f))return false;
             second_voice=a.test_wave_hash;
             expect(a,first_voice!=second_voice && a.request.look[0]==dune_look,"updated WAV and old outfit");
             snapshot(a,ui.win,"pack-v2");
@@ -559,11 +590,11 @@ struct PackSmoke {
             toggle(fennec,true);
             break;
         case 5:
-            if(f<0)return true;
+            if(f<0 || !ready(f))return !a.failed;
             a.res.bind(offline);
             expect(a,offline.current().index==f && prefs.current().index==f &&
                    offline.looks==prefs.looks && ui.current_look()==dune_look,"reinstall restored saved outfit");
-            voice(f);
+            if(a.failed || !voice(f))return false;
             expect(a,a.test_wave_hash==second_voice,"reinstalled voice");
             toggle(moon,false);
             break;

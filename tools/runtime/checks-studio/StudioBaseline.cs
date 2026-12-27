@@ -55,7 +55,7 @@ internal static class StudioBaseline
             bitmap.Save(prefix+family+".png",ImageFormat.Png);
         }
     }
-    static void Capture(Assembly binary,string folder)
+    static void Capture(Assembly binary,string folder,int suite)
     {
         Type window=binary.GetType("StudioWindow",true);
         Type state=binary.GetType("StudioWindow+State",true);
@@ -71,6 +71,7 @@ internal static class StudioBaseline
             for(int language=0;language<Languages.Length;language++)
             foreach(bool dark in new[]{false,true})
             {
+                if(suite!=language*2+(dark?1:0))continue;
                 float scale=dark?1.25f:1f;
                 string prefix=Path.Combine(folder,Languages[language]+(dark?"-dark125-":"-light100-"));
                 object settings=Activator.CreateInstance(state,true);
@@ -95,13 +96,12 @@ internal static class StudioBaseline
     {
         try
         {
-            Check(args.Length==2 && (args[0]=="reference" || args[0]=="runtime"),
-                "Expected a role and an output directory.");
+            Check(args.Length==3 && (args[0]=="reference" || args[0]=="runtime"),
+                "Expected a role, an output directory and a locale/scale index.");
             string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PawCursor.exe");
             var binary=Assembly.LoadFrom(file);
             Verify(binary,args[0]=="reference");
-            Capture(binary,args[1]);
-            Console.WriteLine("Captured 50 frames from "+args[0]+" "+binary.GetName().Version);
+            Capture(binary,args[1],int.Parse(args[2]));
             return 0;
         }
         catch(Exception error)

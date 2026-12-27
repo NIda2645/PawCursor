@@ -183,18 +183,23 @@ partial class DesktopCat
     }
     void RetainActiveArt()
     {
-        // A hidden Studio retains small previews only. Release inactive animated
-        // models and the large alternative drawing surface after a role switch.
+        // The Studio can reuse the current role choices during a quick
+        // reopen. Its idle timer calls us again after that short interval.
         if(shuttingDown || IsDisposed || studio.Visible)return;
         Partner live=roster.Current;
+#if PAW_ANIMALS
+        if(!studio.KeepPreviewFigures(live))
+#endif
+        {
+            if(live.Kind==Partner.Cat)Wardrobe.Retain();
+            else Wardrobe.Retain(live.ArtId);
+        }
         if(live.Kind==Partner.Cat)
         {
-            Wardrobe.Retain();
             if(!overlay.Visible)overlay.DropIdleBuffer();
         }
         else
         {
-            Wardrobe.Retain(live.ArtId);
             if(!live.Duo && !Visible && side>0)
             {
                 EndRenderer();
@@ -271,6 +276,9 @@ partial class DesktopCat
         };
         trayMenu.Closed+=delegate {menuOpen=false;if(!shuttingDown)FlushInput();};
         studio.VisibleChanged+=delegate { if(started)Rearm(); };
+#if PAW_ANIMALS
+        studio.FiguresIdle+=RetainActiveArt;
+#endif
         studio.Chosen+=SelectRole;
         studio.ComfortChanged+=SetComfort;
         studio.TryChanged+=Rearm;

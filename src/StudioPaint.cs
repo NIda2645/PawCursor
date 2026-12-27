@@ -105,10 +105,15 @@ sealed partial class StudioWindow
 #if PAW_ANIMALS
         if(exiting || !Selection.Duo)ClearHeads();
         ReleaseRenderer(ref portraitRenderer,galleryScratch,exiting);
+        // On rapid switches between the figures and the pair, keep the
+        // single managed stage buffer until the gallery's idle timer fires.
+        // The native surface and brush are always released at once.
+        if(!exiting && previewFigures && previewCat!=null)previewCat.ReleasePicture();
+        else ReleaseRenderer(ref previewCat,stageScratch,exiting);
 #else
         ClearHeads();
-#endif
         ReleaseRenderer(ref previewCat,stageScratch,exiting);
+#endif
         if(customThumb!=null){customThumb.Dispose();customThumb=null;}
         customThumbPath="";
         foreach(Bitmap b in wordmarks)if(b!=null)b.Dispose();
