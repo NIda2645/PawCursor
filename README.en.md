@@ -1,16 +1,21 @@
 <div align="center">
 
-# PawCursor 2.2
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/pawcursor-horizontal-dark.png"/>
+  <img src="assets/brand/pawcursor-horizontal.png" width="272" alt="PawCursor"/>
+</picture>
+
+**PawCursor 2.3.0**
 
 **In the stands, on the floor, or at your desk… how are you, Mayday fans? 💙**
 
-Bring cats, a red panda, Bubu and five bouncing balls to your Windows, Mac or Linux desktop. Move your mouse to start the show.
+A curious ferret or a duck on desk patrol? Find them alongside cats, hamsters, Bubu and the five bouncing balls on Windows, macOS and Linux.
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · **English**
 
-**[Windows ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-macOS-Universal.dmg) · [Mac guide](macos/README.md) · [Linux downloads & guide](linux/README.md#linux-quick-start)**
+**[Windows ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-win-x64.zip) · [macOS DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) · [Mac guide](macos/README.md) · [Linux downloads & guide](linux/README.md#linux-quick-start)**
 
-[Releases](https://github.com/miniongk/PawCursor/releases) · [Gitee downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.2.0) · [See Studio](docs/studio-duo-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
+[Releases](https://github.com/miniongk/PawCursor/releases) · [Gitee downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.3.0) · [See Studio](docs/studio-friends-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
@@ -27,40 +32,51 @@ Bring cats, a red panda, Bubu and five bouncing balls to your Windows, Mac or Li
 | Companion | Give this a try |
 | --- | --- |
 | **[Cats & Panda](docs/studio-cat-en.png)**<br>[13 cats and 1 red panda](docs/coats.png) | Click left or right for a one-paw swat, or middle-click for both paws. Stroke the kitten’s head with the pointer and listen for a purr. |
+| **[Hamsters](docs/studio-hamster-en.png)** | Choose from five species, try short or long fur and watch your hamster nibble a snack. |
+| **[Ferrets and weasels](docs/studio-ferret-en.png)** | Watch a low scamper turn into an upright peek. |
+| **[Birds](docs/studio-bird-en.png)** | Watch a duck waddle or a parrot, sparrow or crow fold its wings. Listen for each bird’s own call. |
 | **[Bubu](docs/studio-bubu-en.png)**<br>23 looks | Pick the classic orange Bubu. Left-click and watch for the tiny grin on landing. Middle-click to see those starry eyes. |
 | **[Balls](docs/studio-five-en.png)**<br>15 + 1 | Pick one of 15 solo looks or pin all five to a corner. A middle click makes a solo character cheer or sends a wave through the group. |
 | **[Duo](docs/studio-duo-en.png)**<br>Fixed pair | Click **Chase** to watch the Siamese kitten run after the classic orange Bubu. When they settle, right-click for a heart from Bubu and a head tilt from the kitten. |
+
+## 2.3 · Dress up a friend
+
+Choose a group in [Friends](docs/studio-friends-en.png), then select a preset. The 14 animal groups include 89 designs, from foxes, Shibas, rabbits and raccoons to snakes, geckos, frogs, insects and Milk Frog.
+
+Edit individual [markings](docs/studio-pattern-en.png), then try [scarves and hats](docs/studio-wear-en.png). Check the side and back views before saving. Prefer a softer edge? Turn off **Body outline** in Settings.
+
+[New companions](docs/friends.png) · [Local authoring guide in Chinese](tools/animals/README.md)
 
 ## 2.2 · A little room for your cursor
 
 Your kitten waits while you select text. Let go, flick the pointer away and stop to coax it into a running pounce. Try drawing a circle around the kitten to make it dizzy.
 
-- **[Pick a mode](docs/studio-mode-en.png)** at the bottom of **Partners**. Choose **Smart**, **Playful** or a fixed spot for any companion, including Duo.
+- **[Pick a mode](docs/studio-mode-en.png)** at the bottom of **Friends**. Choose **Smart**, **Playful** or a fixed spot for any companion, including Duo.
 - **[Adjust following distance](docs/studio-smart-en.png)** in **Settings**. Choose **Close**, **Medium** or **Extra space**. In Smart mode, kittens swat when you release a click and roll once per scroll. Click mid-pounce and the kitten will swat after landing.
 - **Prefer clear areas nearby** is experimental and off by default. On Windows, macOS and Linux X11 it can sample a small area around a stationary pointer as needed, at most once per second. Images are analyzed locally, never saved or uploaded. macOS requires Screen Recording permission for this option. Wayland and XWayland use no screen sampling.
 
-[Watch the Red Panda and Cameo Maine Coon](docs/new-friends.gif) · [See all 14 pets](docs/coats.png)
+[Watch the Red Panda and Cameo Maine Coon](docs/new-friends.gif) · [Meet the original 14](docs/coats.png)
 
 ## Take your seat
 
 **macOS 14 or later** · Universal for Apple silicon and Intel · Offline
 
-Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
+Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
 
 The Mac build is ad hoc signed and has not been notarized by Apple. Read [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. See the [Mac Studio preview](docs/studio-mac.png).
 
 **Linux** · x64 and ARM64 · Offline
 
-- x64 (`x86_64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor_2.2.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor-2.2.0-1.x86_64.rpm)
-- ARM64 (`aarch64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor_2.2.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/PawCursor-2.2.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.2.0/pawcursor-2.2.0-1.aarch64.rpm)
+- x64 (`x86_64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor_2.3.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor-2.3.0-1.x86_64.rpm)
+- ARM64 (`aarch64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor_2.3.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor-2.3.0-1.aarch64.rpm)
 
 Choose a partner, select **Use on desktop** and launch PawCursor again to reopen Studio. X11 supports desktop-wide tracking and click-through. On Wayland you can use the interactive window or an overlay where supported. Tracking across apps requires desktop integration. [Installation and extensions](linux/README.md#linux-quick-start) · [Linux Studio preview](docs/linux-studio-en.png)
 
 **Windows 10/11 x64** · Single file · Offline
 
-1. Look for the **2.2** Windows x64 ZIP in [Releases](https://github.com/miniongk/PawCursor/releases). The **1.x** releases are the original kitten-only edition.
+1. Look for the **2.3** Windows x64 ZIP in [Releases](https://github.com/miniongk/PawCursor/releases). The **1.x** releases are the original kitten-only edition.
 2. Extract the ZIP and double-click `PawCursor.exe`. No installation needed. Press <kbd>Alt</kbd> + <kbd>P</kbd> to open or hide Studio.
-3. Select a card under **Partners** and try it in the preview on the left. Press <kbd>Enter</kbd> or click **Use on desktop** to apply it. Press <kbd>Esc</kbd> to keep your current companion.
+3. Choose a preset in **Friends**. Try it in the preview on the left. Press <kbd>Enter</kbd> to apply it or <kbd>Esc</kbd> to keep your current companion.
 
 On the desktop, clicks pass through companions to the app underneath. Try moves in Studio’s preview to avoid clicking other windows.
 
@@ -79,10 +95,10 @@ On the desktop, clicks pass through companions to the app underneath. Try moves 
 <details>
 <summary><b>Windows · Sound, screen sharing, languages and upgrades</b></summary>
 
-- **No sound?** Click the [volume indicator](docs/studio-volume-en.png) in the top-right corner of the preview. Cats and the red panda share one volume level. Bubu, Balls and Duo each have their own. Check the selected group, **Mute all**, **Pause** and the Windows volume mixer. The figures nap quietly.
+- **No sound?** Click the [volume indicator](docs/studio-volume-en.png) in the top-right corner of the preview. Animals have distinct sounds and share a volume control. Bubu, Balls and Duo each have their own. Check the selected group, **Mute all**, **Pause** and the Windows volume mixer. The figures nap quietly.
 - **Screen sharing.** Enable **Hide companions in screen captures** to hide the desktop overlay and pointer trail. Support varies by Windows version and capture tool. Try a short recording before sharing your screen.
 - **Preferences.** Confirm changes to your companion, size and position. Volume, cursor and language settings take effect immediately. Studio supports English, Simplified Chinese, Traditional Chinese, Japanese and Korean.
-- **Upgrading.** Quit the running copy from the tray before starting 2.2. The release uses your saved preferences in `%LOCALAPPDATA%\PawCursorFusion`. Separate preview preferences do not overwrite them.
+- **Upgrading.** Quit the running copy from the tray before starting 2.3. The release uses your saved preferences in `%LOCALAPPDATA%\PawCursorFusion`. Separate preview preferences do not overwrite them.
 
 </details>
 
@@ -96,7 +112,7 @@ On the desktop, clicks pass through companions to the app underneath. Try moves 
 
 </div>
 
-In Studio, choose **[Partners → Balls → All five](docs/studio-five-en.png)** and move your pointer into the preview on the left.
+In Studio, choose **[Friends → Balls → All five](docs/studio-five-en.png)** and move your pointer into the preview on the left.
 
 - **Over on the right!** Middle-click in the right half of the preview. Monster jumps first, followed by Guan, Ashin, Masa and Stone.
 - **Encore!** Once Stone lands, middle-click in the left half. This time, Stone leads the way back.
@@ -108,7 +124,7 @@ Press the wheel down for a middle click. If you roll it instead, they’ll roll 
 
 PawCursor began with the little kitten chasing a pointer in [Bitan’s Cat Cursor](https://www.catcursor.space/). We drew our own kitten, wrote a new animation system and added toy cursors, Studio and a two-companion chase. The two projects now look, move and play quite differently. We’re still grateful to Bitan for that first spark. If you enjoyed the idea, please [buy Cat Cursor and support its original creator](https://www.catcursor.space/).
 
-This is an unofficial project for Mayday fans. The PawCursor code is available under the [MIT License](LICENSE). That license does not cover the Bubu and five-ball character designs, artwork, logos or images derived from them.
+This is an unofficial project for Mayday fans. The PawCursor code is available under the [MIT License](LICENSE). That license does not cover the Bubu, Milk Frog and five-ball character designs, artwork, logos or images derived from them.
 
 <details>
 <summary><b>Building and testing on Windows</b></summary>

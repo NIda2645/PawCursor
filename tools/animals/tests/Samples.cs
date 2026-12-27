@@ -100,6 +100,7 @@ internal static partial class AnimalAudit
         if(Array.IndexOf(args,"--check")>=0)RunChecks();
         if(Array.IndexOf(args,"--motion")>=0)Anatomy();
         if(Array.IndexOf(args,"--film")>=0)Film();
+        if(Array.IndexOf(args,"--reel")>=0)Reel();
         Console.WriteLine("Review in {0:N2}s",timer.Elapsed.TotalSeconds);
         return 0;
         }catch(Exception e){Console.Error.WriteLine(e.Message);Console.Error.WriteLine(e.StackTrace);return 2;}
