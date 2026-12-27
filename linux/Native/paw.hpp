@@ -6,10 +6,12 @@
 #include <json-c/json.h>
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -22,10 +24,14 @@ using std::min;
 using std::clamp;
 
 // Layout shared with the scene renderer in macos/Engine/Simulation.cs.
+// Print, long hair, hat, collar, then nine ARGB overrides (zero inherits).
+using Look=array<int32_t,13>;
+using Looks=std::map<int,Look>;
 struct Tick {
     double width,height,scale,x,y,dt,pin_x,pin_y;
     int kind,id,size,spot,flags,buttons,scroll,action,toy,volume;
     int display,left,top,foreground;
+    array<Look,5> look{};
 };
 struct Plane {
     unsigned char* pixels;
@@ -36,20 +42,28 @@ struct Frame {
     Plane front,back;
     double alpha;
     int sounds,rest,holding,samples,sample_tenths,sample_state;
+    const uint8_t* wav;
+    int32_t wav_length;
 };
 using Step = int (*)(const Tick*,Frame*);
-static_assert(sizeof(Tick)==120 && sizeof(Plane)==56 && sizeof(Frame)==144);
+static_assert(sizeof(Tick)==384 && sizeof(Plane)==56 && sizeof(Frame)==160);
+static_assert(offsetof(Tick,look)==120 && offsetof(Frame,wav)==144);
 enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16,
             Drag=32, Reduced=64, NoPointer=128, MenuOpen=256, LeftHeld=512,
-            DistanceBit=1024, SampleSpace=4096 };
+            DistanceBit=1024, SampleSpace=4096, NoOutline=16384, HasLook=32768 };
+enum AudioEvent { StopVoice=1<<16, WavVoice=1<<17 };
 enum Kind { Cats, Bubu, Balls, Duo };
-constexpr int count[]={14,23,16,1};
+constexpr int count[]={89,23,16,1};
 constexpr int panda=12, cameo=13;
+constexpr int test_voice=99;
 inline double now() { return g_get_monotonic_time()/1e6; }
 inline bool env(const char* name) { auto v=g_getenv(name); return v && *v; }
 inline string take(gchar *s) { string r=s?s:"";g_free(s);return r; }
 inline json_object* get(json_object* obj,const char* key) { return json_object_object_get(obj,key); }
-inline json_object* at(json_object* arr,int i) { return json_object_array_get_idx(arr,i); }
+inline int items(json_object* arr) {
+    return json_object_is_type(arr,json_type_array)?int(json_object_array_length(arr)):0;
+}
+inline json_object* at(json_object* arr,int i) { return i>=0 && i<items(arr)?json_object_array_get_idx(arr,i):nullptr; }
 inline const char* str(json_object* s) { return s ? json_object_get_string(s) : ""; }
 
 struct Pick {
@@ -58,6 +72,8 @@ struct Pick {
     int choice() const { return spot==-2 ? 6 : spot+1; }
     void choose_spot(int mode) { spot=mode==6 ? -2 : mode-1; }
     int art() const { return kind==Bubu && index>=2 ? index+2 : kind==Balls ? index+25 : index; }
+    bool band() const { return kind==Balls && index==15; }
+    int style_id() const { return kind==Duo?-1:kind==Cats?index:256+art(); }
     bool operator==(const Pick& r) const {
         return kind==r.kind && index==r.index && size==r.size && spot==r.spot &&
             monitor==r.monitor && x==r.x && y==r.y;
@@ -69,20 +85,41 @@ struct Settings {
     Pick previous;
     array<int,4> gain{{35,35,35,35}};
     int active=0,lang=2,toy=0,distance=0;
-    bool reduced=false,find_space=false;
+    bool reduced=false,find_space=false,outline=true;
+    Looks looks;
     bool has_previous=false,muted=false,paused=false,trail=true,play=true,yarn=true,windowed=false;
     const Pick& current() const { return slots[active]; }
     void choose(Pick p);
     void load(string directory);
     bool save() const;
 };
+struct Style {
+    Look original{};
+    array<int32_t,9> palette{};
+    std::vector<int> parts,patterns;
+    bool hair=false;
+    bool allows(int part) const { return std::find(parts.begin(),parts.end(),part)!=parts.end(); }
+    bool valid(const Look& look) const;
+};
+struct Line {
+    string zh,en;
+    std::vector<int> ids;
+};
+struct Group {
+    string key,zh,en;
+    std::vector<Line> lines;
+};
 struct Resources {
     string root;
     json_object* catalog=nullptr;
     std::vector<GdkPixbuf*> thumbs[3];
     GdkPixbuf *toys[7]{},*icon=nullptr;
+    std::vector<Group> groups;
+    std::map<int,Style> styles;
+    array<int,count[Cats]> group_of{},line_of{};
     ~Resources();
     bool init(string dir,Settings &s);
+    bool load_catalog(Settings &s);
     GdkPixbuf* thumb(Pick p) const { return p.kind==Duo?nullptr:thumbs[p.kind][p.index]; }
     bool custom(const string& path, const string& save_to={});
 };
@@ -93,10 +130,11 @@ public:
     Sound();
     ~Sound();
     bool init(Resources& art);
-    void play(int bits,int gain);
+    void play(int bits,int gain,const uint8_t* wav=nullptr,int length=0);
     void stop();
     int requests() const;
     int written() const;
+    int waves() const;
 };
 struct Point { double x=0,y=0; };
 struct Studio;
@@ -120,6 +158,8 @@ struct App {
     Frame picture{};
     Tick request{};
     Pick draft;
+    Looks fitting;
+    bool outline=true;
     guint tick_id=0,save_id=0;
     string mode,qa;
     const char* word(const char* key,int index=-1) const;
@@ -127,6 +167,7 @@ struct App {
         const char* a[]={cn,tw,en,jp,kr}; return a[prefs.lang];
     }
     const char* name(Pick p) const;
+    const char* move(Pick p,int action) const;
     void change();
     void save();
     void restart();
@@ -151,7 +192,11 @@ struct Studio {
     GtkWidget *win=nullptr,*root=nullptr,*canvas=nullptr,*badge=nullptr,*title=nullptr,*subtitle=nullptr;
     GtkWidget *gain=nullptr,*percent=nullptr,*content=nullptr,*tabs=nullptr,*sizes=nullptr,*main_button=nullptr;
     GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
-    int page=0;
+    int page=0,section=0;
+    bool detail=false;
+    GtkWidget* voice=nullptr;
+    std::map<int,int> last_preset;
+    std::map<int,std::vector<Look>> undo,redo;
     array<Pick,4> drafts;
     explicit Studio(App& host):a(host){}
     void build();
@@ -159,6 +204,12 @@ struct Studio {
     void select(int kind,int index);
     void pick(Pick p);
     void partners(GtkWidget* box);
+    void gallery(GtkWidget* box);
+    void customize(GtkWidget* box);
+    Look current_look() const;
+    void edit(Look look,bool history=true);
+    void restore(bool forward);
+    void outline_control(GtkWidget* box);
     void actions(GtkWidget* box);
     void toys(GtkWidget* box);
     void settings(GtkWidget* box);

@@ -51,6 +51,7 @@ sealed partial class StudioWindow : Form
     public event Action<int> VolumePicked;
     public event Action YarnToggled;
     public event Action CaptureHideToggled;
+    public event Action OutlineChanged;
     public event Action<int> LangPicked;
     public event Action PauseToggled;
     public event Action QuitRequested;
@@ -89,7 +90,16 @@ sealed partial class StudioWindow : Form
     Locale Loc {get{return Locale.Get(current.Lang);}}
     string PetAction(int key)
     {
-        return key==3 && Selection.Id==Cat.RedPanda ? words.Chirp : Loc.StudioActions[key];
+#if PAW_ANIMALS
+        if(family==Partner.Cat)return PartnerAction(key);
+#endif
+        if(key==12)return Loc.QuickChips[2];
+        if(Selection.Id==Cat.RedPanda)
+        {
+            if(key==3)return words.Chirp;
+            if(key==8)return words.TailHug;
+        }
+        return Loc.StudioActions[key];
     }
     Words words = new Words(0);
     readonly Kitten previewKitten = new Kitten();
@@ -170,6 +180,9 @@ sealed partial class StudioWindow : Form
     {
         if (disposing)
         {
+#if PAW_ANIMALS
+            ClearLooks();
+#endif
             DisposeArt();
             stageTimer.Stop();
             stageTimer.Dispose();
@@ -219,6 +232,13 @@ sealed partial class StudioWindow : Form
         hoverTag = ""; hoverIndex = -1;
         stageReset = true;
         StepPreview(.016);
+#if PAWCURSOR_PREVIEW
+        if(family==0 && Selection.Id==Cat.RedPanda)
+        {
+            activeTab=2;
+            if(!current.Reduce && !current.Paused)DoCat(8);
+        }
+#endif
         lastTick = watch.Elapsed.TotalSeconds;
         ApplyDwmFrame();
         if (!Visible) Show();
@@ -246,6 +266,9 @@ sealed partial class StudioWindow : Form
         words=new Words(s.Lang);
         RefreshCustomThumb();
         Array.Copy(Book.Slots,drafts,4);
+#if PAW_ANIMALS
+        StartDress();
+#endif
         activeTab=settingsTab=0;
         pinAt=0;
         focus=-1;
@@ -257,6 +280,9 @@ sealed partial class StudioWindow : Form
         if(id!=0 && !current.ArtReady)return;
         family=id;
         page=id==1?Shelf.IndexOf(Selection.Id)/12:0;
+#if PAW_ANIMALS
+        ShowSpecies();
+#endif
         ResetStage();
     }
     void ResetStage()
@@ -301,6 +327,9 @@ sealed partial class StudioWindow : Form
             Invalidate();
         }
         Vec point=new Vec(stagePointer.X,stagePointer.Y);
+#if PAW_ANIMALS
+        if(Inspecting&&!stageReset&&queuedPreviewDemo=="")return;
+#endif
         bool hand=inside && !stageReset && !current.Reduce && !current.Paused &&
             String.IsNullOrEmpty(queuedPreviewDemo);
         if(family==0)
@@ -314,7 +343,7 @@ sealed partial class StudioWindow : Form
                 y=inside?Math.Max(171,Math.Min(235,stagePointer.Y)):Stage.Height*.791+11.07*KittenZoom,
                 width=Stage.Width,height=Stage.Height,unit=KittenZoom,
                 gazeX=previewKitten.x+point.X-feet.X,gazeY=previewKitten.y+point.Y-feet.Y,
-                onStage=true,fastPull=stagePlay.Flick,
+                animal=Selection.Id,onStage=true,fastPull=stagePlay.Flick,
                 toy=current.CursorToy,toyReaction=current.ToyReaction,
                 demo=queuedPreviewDemo,reset=stageReset
             };
@@ -354,8 +383,11 @@ sealed partial class StudioWindow : Form
     }
     void DoCat(int i)
     {
+#if PAW_ANIMALS
+        if(Inspecting){view=0;stageReset=true;}
+#endif
         queuedPreviewDemo=i==12?"swats3":ActionKeys[i];
-        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==9?3.6:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
+        Badge(PetAction(i),i==10?4.1:i==9?3.6:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
     }
     void DoFigure(int key)
     {
@@ -376,10 +408,16 @@ sealed partial class StudioWindow : Form
         if(family==3)return;
         drafts[family].Id=id;
         if(family==1)page=Shelf.IndexOf(id)/12;
+#if PAW_ANIMALS
+        if(family==0)RememberPreset(id);else if(family==1||family==2)KeepCostume(id);
+#endif
         ResetStage();
     }
     void Confirm()
     {
+#if PAW_ANIMALS
+        if(ChangedLooks()&&!SaveDress())return;
+#endif
         if(Book.Current.Equals(Selection))HidePanel();
         else if(Chosen!=null)Chosen(Selection);
     }
@@ -408,6 +446,9 @@ sealed partial class StudioWindow : Form
             if(key==Keys.Escape || key==Keys.Enter || key==Keys.Space){EndTry();return true;}
             return base.ProcessCmdKey(ref message,key);
         }
+#if PAW_ANIMALS
+        if(!places&&activeTab==0&&DressKey(key))return true;
+#endif
         if(key==Keys.Escape)
         {
             pinAt=0;focus=-1;
@@ -433,7 +474,11 @@ sealed partial class StudioWindow : Form
         {
             if(key==Keys.PageDown||key==Keys.PageUp)
             {
+#if PAW_ANIMALS
+                TurnCollection(key==Keys.PageDown?1:-1);
+#else
                 if(family==1){page=1-page; Invalidate();}
+#endif
                 return true;
             }
             if(key==Keys.Left || key==Keys.Right || key==Keys.Up || key==Keys.Down)
@@ -505,6 +550,10 @@ sealed partial class StudioWindow : Form
             }
             return;
         }
+#if PAW_ANIMALS
+        if(!places && activeTab==0 && e.X/dpi>Rx && e.Y/dpi>139 && e.Y/dpi<578)
+        {TurnCollection(e.Delta<0?1:-1);return;}
+#endif
         if(family==1 && activeTab==0 && e.X/dpi>Rx)
         {page=e.Delta<0?1:0; Invalidate(); return;}
         base.OnMouseWheel(e);
@@ -543,6 +592,9 @@ sealed partial class StudioWindow : Form
     }
     void Dispatch(string tag,int idx)
     {
+#if PAW_ANIMALS
+        if(activeTab==0 && DressCommand(tag,idx))return;
+#endif
         if(tag=="stage") return;
         if(tag=="audio"){activeTab=3;settingsTab=0;Invalidate();return;}
         if(tag=="preferences"){settingsTab=idx;Invalidate();return;}
@@ -598,6 +650,18 @@ sealed partial class StudioWindow : Form
         if (tag == "toyReaction") { if (ToyReactionToggled != null) ToyReactionToggled(); return; }
         if (tag == "vol") { if (VolumePicked != null) VolumePicked(idx); return; }
         if (tag == "yarn") { if (YarnToggled != null) YarnToggled(); return; }
+        if(tag=="bodyOutline")
+        {
+            Cat.BodyOutline=!Cat.BodyOutline;
+#if PAW_ANIMALS
+            ClearLooks();
+            foreach(Bitmap head in heads)if(head!=null)head.Dispose();
+            Array.Clear(heads,0,heads.Length);
+#endif
+            if(OutlineChanged!=null)OutlineChanged();
+            Invalidate();
+            return;
+        }
         if (tag == "captureHide") { if (CaptureHideToggled != null) CaptureHideToggled(); return; }
         if (tag == "lang") { if (LangPicked != null) LangPicked(idx); return; }
     }

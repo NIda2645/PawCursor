@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="PawCursor">
+<g fill="#F45B2A">
+<ellipse cx="15" cy="57" rx="12" ry="14" transform="rotate(-36 15 57)"/>
+<ellipse cx="38" cy="30" rx="14.5" ry="18" transform="rotate(-24 38 30)"/>
+<ellipse cx="76" cy="23" rx="15" ry="19" transform="rotate(21 76 23)"/>
+<ellipse cx="111" cy="47" rx="12.5" ry="16" transform="rotate(41 111 47)"/>
+<path fill-rule="evenodd" d="M65 49 C82 49 88 63 100 77 C122 102 105 127 85 125 C76 125 70 120 63 120 C56 120 49 126 38 126 C12 126 9 102 25 82 C38 66 43 49 65 49Z"/><path fill="#fff" d="M46 63 L91 84 L76 89 L88 106 L75 115 L63 97 L52 109 Z"/>
+</g>
+</svg>

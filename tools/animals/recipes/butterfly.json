@@ -1,0 +1,41 @@
+{
+  "species": ["insects", "昆虫", "Insects", "splash", "freckles", "cheeks", "dapple"],
+  "gait": "butterfly",
+  "ears": "none",
+  "mask": "plain",
+  "muzzle": "smooth",
+  "tail": "none",
+  "wear": "none",
+  "length": 0,
+  "fluff": 3,
+  "bands": 0,
+  "ear": 5,
+  "spread": 0,
+  "step": 28,
+  "dash": 53,
+  "drop": 0,
+  "cheek": 0,
+  "wag": 0.73,
+  "eye": 4.65,
+  "socks": 0,
+  "bounce": 4.8,
+  "nose": 0,
+  "marks": [],
+  "skins": [
+    {
+      "id": 57,
+      "label": "蓝闪蝶",
+      "english": "Blue morpho",
+      "layout": "morpho",
+      "coat": "#6164a5",
+      "cream": "#65c8f1",
+      "detail": "#313157",
+      "iris": "#718cec",
+      "sole": "#3b3360",
+      "inner": "#f4bf5a",
+      "edge": "#36284d",
+      "accent": "#e3755c",
+      "ink": "#231a26"
+    }
+  ]
+}

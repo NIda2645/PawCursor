@@ -18,7 +18,13 @@ internal struct Partner : IEquatable<Partner>
     public bool Duo { get { return Kind==Pair; } }
     public int ArtId { get { return Figure?Id:Shelf.Classic; } }
     public int Coat { get { return Kind==Cat?Id:6; } }
-    public float CatScale { get { return Size==0?.70f:Size==1?1.16f:1.54f; } }
+    public float CatScale { get {
+        float s=Size==0?.70f:Size==1?1.16f:1.54f;
+#if PAW_ANIMALS
+        if(Kind==Cat)s*=AnimalBook.Scale(Id);
+#endif
+        return s;
+    } }
     public float DollScale { get { return Size==0?.78f:Size==1?1.1f:1.52f; } }
     public static Partner New(int kind,int id)
     {
@@ -69,7 +75,11 @@ internal sealed class Roster
         Partner.New(Partner.Cat,0),Partner.New(Partner.Bubu,0),
         Partner.New(Partner.Balls,40),Partner.New(Partner.Pair,0)
     };
+#if PAW_ANIMALS
+    public readonly int[] Levels={2,2,2,2};
+#else
     public readonly int[] Levels={2,0,0,0};
+#endif
     public int Active;
     public Partner Previous;
     public bool HasPrevious, Muted;

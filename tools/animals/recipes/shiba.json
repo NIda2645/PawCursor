@@ -1,0 +1,73 @@
+{
+  "species": ["shiba", "柴犬", "Shiba", "blaze", "saddle", "socks", "freckles"],
+  "gait": "stride",
+  "ears": "point",
+  "mask": "blaze",
+  "muzzle": "button",
+  "tail": "curl",
+  "wear": "bell",
+  "length": 42,
+  "fluff": 6.8,
+  "bands": 0,
+  "ear": 13,
+  "spread": 0.18,
+  "step": 33,
+  "dash": 84,
+  "drop": 4.4,
+  "cheek": 2.1,
+  "wag": 0.91,
+  "eye": 4.85,
+  "socks": 7,
+  "bounce": 1.85,
+  "nose": 4.5,
+  "marks": [
+    [9.45, 8.4, 2.65, 1.33, 0.15, "cream"]
+  ],
+  "skins": [
+    {
+      "id": 2,
+      "label": "柴犬·年糕",
+      "english": "Honey Shiba",
+      "coat": "#dc8637",
+      "cream": "#fff0cf",
+      "ink": "#36242a",
+      "detail": "#b5672d",
+      "inner": "#efab93",
+      "iris": "#965627",
+      "accent": "#cf443b",
+      "edge": "#804629",
+      "sole": "#fff1d9"
+    },
+    {
+      "id": 3,
+      "label": "黑柴·芝麻",
+      "english": "Sesame Shiba",
+      "coat": "#36313a",
+      "cream": "#fff0d4",
+      "ink": "#211e27",
+      "detail": "#d28343",
+      "inner": "#d49a95",
+      "iris": "#b97b43",
+      "accent": "#e34147",
+      "edge": "#241e2b",
+      "sole": "#e5ac6a",
+      "print": "socks"
+    },
+    {
+      "id": 13,
+      "label": "白柴·汤圆",
+      "english": "Snow Shiba",
+      "coat": "#fff3db",
+      "cream": "#fffdf5",
+      "ink": "#382738",
+      "detail": "#c98350",
+      "inner": "#ffab9b",
+      "iris": "#8d4c36",
+      "accent": "#5275aa",
+      "edge": "#895744",
+      "sole": "#fcf4da",
+      "print": "saddle",
+      "collar": "bandana"
+    }
+  ]
+}

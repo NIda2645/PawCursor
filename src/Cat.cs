@@ -24,6 +24,12 @@ internal sealed partial class Cat : IDisposable
     }
     void Solve()
     {
+#if PAW_ANIMALS
+        StartLook(coat);
+        animal=AnimalBook.Get(coat);
+        if(IsWild){WildSolve();return;}
+        if(animal!=null)ShapePose();
+#endif
         squish=Ease.Bound(p.scale,.68,1.32);
         wide=1/Math.Sqrt(squish);
         body=Axes.Camera.Turn(p.yaw,p.pitch,p.roll);
@@ -45,6 +51,10 @@ internal sealed partial class Cat : IDisposable
         spine=V.Mix(p.hips,p.chest,.5)+back*arch;
         face=body.Turn(p.look.x,p.look.y,p.look.z);
         headSize=1.066+.012*p.spark;
+#if PAW_ANIMALS
+        if(animal!=null && animal.Ham!=null)headSize*=animal.Ham.Head;
+        if(Mustelid)headSize*=animal.Kind=="ferret"?.839:.786;
+#endif
         // Leave a little neck above the shoulders, including at the top
         // of a stride. The floor guard below takes care of tucked poses.
         head=Place(p.HeadCenter);
@@ -64,8 +74,12 @@ internal sealed partial class Cat : IDisposable
             center+=carry;hips+=carry;chest+=carry;
         }
         for(int i=0;i<4;i++) SolveLeg(i,flat);
+#if PAW_ANIMALS
+        if(!Bird&&!Mustelid)for(int i=0;i<4;i++)CheekClearance(i);
+#endif
         if(Plume)BrushProfile();
         SolveTail(flat);
+        if(coat==RedPanda && Math.Abs(p.cradle.x)>.00001)CradleTail();
         if(Plume)BrushFrame();
     }
     void SolveLeg(int i,V flat)
@@ -162,6 +176,9 @@ internal sealed partial class Cat : IDisposable
         point+=Axes.Camera.up*(floorWeight*Math.Max(0,floor-altitude));
         tail[0]=point;
         double step=52.0/Segments;
+#if PAW_ANIMALS
+        if(animal!=null)step=animal.Length/Segments;
+#endif
         V flatMotion=body.Transform(aim).Reject(Axes.Camera.up).Unit(body.nose*(-1));
         for(int j=1;j<=Segments;j++)
         {
@@ -292,6 +309,9 @@ internal sealed partial class Cat : IDisposable
     }
     void Build()
     {
+#if PAW_ANIMALS
+        if(animal!=null){BuildAnimal();return;}
+#endif
         for(int i=0;i<=Segments;i++)
             Round(tail[i],Plume?plumeRadius[i]:4.55-2.72*Math.Pow((double)i/Segments,.9),Tail+i);
         Spine();
@@ -321,6 +341,9 @@ internal sealed partial class Cat : IDisposable
         Oval(head,face,skull.x,skull.y,skull.z,Skull);
         if(Plume){FaceFluff(-1);FaceFluff(1);}
         Ears(-1);Ears(1);
+#if PAW_ANIMALS
+        Garment();
+#endif
         yarnRadius=0;
         if(p.stretch>.06)
         {

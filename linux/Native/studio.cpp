@@ -221,7 +221,7 @@ void Studio::build() {
     auto nav=put(panel,box(true,9));
     put(nav,thumb(a.res.icon,36));
     put(nav,text("PawCursor","brand"));
-    put(nav,text("2.2","meta"));
+    put(nav,text("2.3","meta"));
     put(nav,box(),true);
     if(a.prefs.has_previous) {
         string caption=string(a.word("back"))+"  "+a.name(a.prefs.previous);
@@ -253,6 +253,10 @@ void Studio::build() {
     auto row=put(inner,box(true,7));
     put(row,text(a.word("audio"),"section"),true);
     percent=put(row,text("","meta"));
+    voice=put(row,button(a.word("testSound"),[this]{
+        a.action=test_voice;
+        a.advance(true);
+    },"compact"));
     mute_box=put(row,check(a.word("mute"),a.prefs.muted,[this]{
         if(bool(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(mute_box)))!=a.prefs.muted)a.mute();
     }));
@@ -265,6 +269,7 @@ void Studio::build() {
         a.prefs.gain[a.draft.kind]=v;
         if(!v)a.audio.stop();
         label(percent,to_string(v)+"%");
+        gtk_widget_set_sensitive(voice,!a.prefs.muted && v>0);
         a.change();
     });
     main_button=put(inner,button(a.word("select"),[this]{a.close(true);},"primary"));
@@ -291,7 +296,9 @@ void Studio::title_text() {
     label(title,a.name(p));
     label(pause_text,a.word(a.prefs.paused?"resume":"pause"));
     label(badge,a.word(a.prefs.paused?"paused":"preview"));
-    auto tip=p.kind==Cats?a.word("catTip"):p.kind==Duo?a.word("duoTip"):
+    auto tip=p.kind==Cats?a.local("移一移鼠标，点一下跟它玩","移動滑鼠，點一下跟牠玩",
+        "Move the pointer or click to play.","マウスを動かしたりクリックして遊ぼう","마우스를 움직이거나 클릭해 보세요"):
+        p.kind==Duo?a.word("duoTip"):
         p.kind==Balls && p.index==15?a.word("groupTip"):
         a.local("点一下试试，再滚动鼠标滚轮","點一下試試，再捲動滑鼠滾輪","Click or scroll on the stage.",
                 "クリックやホイールを試してみよう","클릭하거나 휠을 굴려 보세요");
@@ -311,6 +318,7 @@ void Studio::refresh_volume() {
     gtk_range_set_value(GTK_RANGE(gain),n);
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(mute_box),a.prefs.muted);
     gtk_widget_set_sensitive(gain,!a.prefs.muted);
+    gtk_widget_set_sensitive(voice,!a.prefs.muted && n>0);
 }
 void Studio::view() {
     title_text();
@@ -339,6 +347,15 @@ void Studio::pick(Pick p) {
     view();
 }
 void Studio::select(int kind,int index) {
+    if(kind<0 || kind>Duo || index<0 || index>=count[kind])return;
+    detail=true;
+    if(kind!=a.draft.kind || kind==Duo || (kind==Balls && index==15))section=0;
+    if(kind==Cats){
+        int family=a.res.group_of[index];
+        last_preset[1000+family]=index;
+        const auto& ids=a.res.groups[family].lines[a.res.line_of[index]].ids;
+        last_preset[ids.front()]=index;
+    }
     auto p=drafts[kind];
     p.index=index;
     pick(p);
@@ -348,12 +365,87 @@ void Studio::pose(int act) {
     a.advance(true);
 }
 
+void Studio::gallery(GtkWidget* parent) {
+    auto row=put(parent,box(true,6));
+    put(row,text(a.word("family",0),"heading"),true);
+    put(row,button(a.local("当前搭配","目前搭配","Current look","現在の設定","현재 모습"),
+        [this]{section=0;select(a.draft.kind,a.draft.index);},"compact"));
+    auto pair=put(row,button(a.word("family",Duo),[this]{select(Duo,0);},"compact"));
+    picked(pair,a.draft.kind==Duo);
+    auto g=put(parent,grid(6),true);
+    int n=0;
+    for(const auto& group:a.res.groups){
+        auto seen=last_preset.find(1000+n);
+        bool current=a.draft.kind==Cats && a.res.group_of[a.draft.index]==n;
+        int id=current?a.draft.index:seen==last_preset.end()?group.lines.front().ids.front():seen->second;
+        const auto& label=a.prefs.lang<2?group.zh:group.en;
+        cell(g,tile(a.res.thumb(Pick{Cats,id}),51,label.c_str(),14,current,
+                    [this,id]{section=0;select(Cats,id);}),n,4);
+        ++n;
+    }
+    for(int kind:{Bubu,Balls}){
+        cell(g,tile(a.res.thumb(drafts[kind]),51,a.word("family",kind),14,a.draft.kind==kind,
+                    [this,kind]{section=0;select(kind,drafts[kind].index);}),n++,4);
+    }
+}
 void Studio::partners(GtkWidget* parent) {
-    const int kind=a.draft.kind;
-    auto family=put(parent,box(true,6));
-    for(int k=0;k<4;k++){
-        auto b=put(family,button(a.word("family",k),[this,k]{pick(drafts[k]);},"compact"),true);
-        picked(b,k==kind);
+    if(!detail){gallery(parent);return;}
+    const int kind=a.draft.kind,index=a.draft.index;
+    auto heading=put(parent,box(true,6));
+    put(heading,button(a.local("‹  小伙伴","‹  小夥伴","‹  Friends","‹  仲間","‹  친구들"),
+        [this]{detail=false;section=0;view();},"compact"));
+    std::vector<int> visible;
+    if(kind==Cats){
+        int group_id=a.res.group_of[index],line_id=a.res.line_of[index];
+        const auto& family=a.res.groups[group_id];
+        std::vector<string> groups,lines;
+        for(auto& g:a.res.groups)groups.push_back(a.prefs.lang<2?g.zh:g.en);
+        for(auto& row:family.lines)lines.push_back(a.prefs.lang<2?row.zh:row.en);
+        auto group=put(heading,list(groups,group_id),true);
+        on(group,"changed",[this,group]{
+            int n=which(group);
+            if(n<0 || n>=int(a.res.groups.size()))return;
+            auto last=last_preset.find(1000+n);
+            int first=a.res.groups[n].lines.front().ids.front();
+            select(Cats,last==last_preset.end()?first:last->second);
+        });
+        if(lines.size()>1){
+            auto line=put(heading,list(lines,line_id),true);
+            on(line,"changed",[this,line,group_id]{
+                int n=which(line);
+                const auto& rows=a.res.groups[group_id].lines;
+                if(n<0 || n>=int(rows.size()))return;
+                int first=rows[n].ids.front();
+                auto last=last_preset.find(first);
+                select(Cats,last==last_preset.end()?first:last->second);
+            });
+        }
+        visible=family.lines[line_id].ids;
+    }else{
+        put(heading,text(a.word("family",kind),"heading"),true);
+        if(kind!=Duo){
+            // UI indices intentionally differ from the artwork ids 2..3
+            // reserved by Bubu. Preserve the same groups as the other apps.
+            array<int,4> cuts=kind==Bubu?array<int,4>{0,8,15,23}:array<int,4>{0,5,15,16};
+            int topic=index<cuts[1]?0:index<cuts[2]?1:2;
+            auto selector=put(heading,list(kind==Bubu?
+                std::vector<string>{
+                    a.local("经典","經典","Classic","定番","클래식"),
+                    a.local("节日","節日","Festive","イベント","축제"),
+                    a.local("装扮","裝扮","Outfits","衣装","의상")}:
+                std::vector<string>{
+                    a.local("单球","單球","Solo","ソロ","솔로"),
+                    a.local("主题造型","主題造型","Costumes","衣装","의상"),
+                    a.local("五球同台","五球同台","All five","5人一緒","다섯 친구")},topic));
+            last_preset[Pick{kind,cuts[topic]}.style_id()]=index;
+            on(selector,"changed",[this,selector,cuts,kind]{
+                int n=which(selector);
+                if(n<0 || n>=3)return;
+                auto last=last_preset.find(Pick{kind,cuts[n]}.style_id());
+                select(kind,last==last_preset.end()?cuts[n]:last->second);
+            });
+            for(int n=cuts[topic];n<cuts[topic+1];n++)visible.push_back(n);
+        }
     }
     if(kind==Duo) {
         auto pair=put(parent,box(false,14),true);
@@ -364,34 +456,249 @@ void Studio::partners(GtkWidget* parent) {
         put(actors,text("×","heading"));
         put(actors,thumb(a.res.thumbs[1][0],125));
         put(pair,text(a.name(a.draft),"heading",.5));
-        put(pair,text(a.word("duoTip"),"help",.5));
+        put(pair,note(a.word("duoTip")));
         auto moves=put(pair,box(true,12));
         gtk_widget_set_halign(moves,GTK_ALIGN_CENTER);
         for(int i:{8,9})put(moves,button(a.word("figMove",i),[this,i]{pose(i);}));
-        if(!a.desk->mini()) {
-            auto line=put(parent,box(true,8));
-            put(line,text(a.word("mode"),"section"),true);
-            placement(*this,line);
+    }else if(a.draft.band()){
+        put(parent,note(a.local("五球同台会沿用每个单球的搭配。点击下方小球即可单独打扮。",
+            "五球同台會沿用每個單球的搭配。點選下方小球即可單獨打扮。",
+            "Each member keeps its own look. Choose a ball below to edit it.",
+            "各メンバーの設定を使います。下のボールを選んで編集できます。",
+            "각 친구의 모습을 그대로 사용해요. 아래에서 한 명씩 꾸며 보세요.")));
+        auto members=put(parent,grid(),true);
+        gtk_widget_set_valign(members,GTK_ALIGN_CENTER);
+        for(int i=0;i<5;i++){
+            Pick p{Balls,i};
+            cell(members,tile(a.res.thumb(p),65,a.name(p),11,false,
+                [this,i]{section=1;select(Balls,i);}),i,5);
         }
-        return;
-    }
-    auto gallery=put(parent,grid(kind==Bubu?5:7),true);
-    const int across=kind==Bubu?6:kind==Cats?5:4;
-    for(int i=0;i<count[kind];i++) {
-        Pick p{kind,i};
-        auto b=tile(a.res.thumb(p),kind==Cats?70:kind==Balls?56:53,
-                    a.name(p),kind==Bubu?8:kind==Cats?11:14,a.draft.index==i,[this,kind,i]{select(kind,i);});
-        cell(gallery,b,i,across);
+        put(parent,button(a.word("figMove",4),[this]{pose(4);}));
+    }else{
+        auto bar=put(parent,box(true,5));
+        gtk_box_set_homogeneous(GTK_BOX(bar),TRUE);
+        const char* categories[]={
+            a.local("预设","預設","Presets","プリセット","프리셋"),
+            a.local("花色","花色","Colours","色と模様","색상과 무늬"),
+            a.local("配件","配件","Accessories","アクセサリー","액세서리")};
+        for(int part=0;part<3;part++){
+            auto b=put(bar,button(categories[part],[this,part]{section=part;view();},"compact"),true);
+            picked(b,part==section);
+        }
+        if(section!=0){customize(parent);return;}
+        auto g=put(parent,grid(),true);
+        gtk_widget_set_valign(g,GTK_ALIGN_CENTER);
+        int n=0;
+        for(int i:visible){
+            Pick p{kind,i};
+            string name=a.name(p);
+            if(a.fitting.count(p.style_id()))name="• "+name;
+            cell(g,tile(a.res.thumb(p),visible.size()>10?52:65,name.c_str(),11,index==i,
+                        [this,kind,i]{select(kind,i);}),n++,min(5,int(visible.size())));
+        }
     }
     auto line=put(parent,box(true,8));
-    string counter=string(a.word("choose"))+"   "+to_string(a.draft.index+1)+" / "+to_string(count[kind]);
-    auto t=put(line,text(counter,"section"),true);
-    crop(t,19);
+    put(line,text(a.desk->mini()?a.word("preview"):a.word("mode"),"section"),true);
     placement(*this,line);
-    put(line,button(a.word("random"),[this,kind]{
-        int index=(a.draft.index+g_random_int_range(1,count[kind]))%count[kind];
-        select(kind,index);
+    if(visible.size()>1)put(line,button(a.word("random"),[this,kind,index,visible]{
+        auto it=std::find(visible.begin(),visible.end(),index);
+        size_t n=(size_t(it-visible.begin())+g_random_int_range(1,int(visible.size())))%visible.size();
+        select(kind,visible[n]);
+    },"compact"));
+}
+Look Studio::current_look() const {
+    int id=a.draft.style_id();
+    auto current=a.fitting.find(id);
+    if(current!=a.fitting.end())return current->second;
+    auto style=a.res.styles.find(id);
+    return style==a.res.styles.end()?Look{}:style->second.original;
+}
+void Studio::edit(Look look,bool history) {
+    int id=a.draft.style_id();
+    auto style=a.res.styles.find(id);
+    if(!a.preview || style==a.res.styles.end() || !style->second.valid(look))return;
+    Look before=current_look();
+    if(before==look)return;
+    if(history){
+        auto& past=undo[id];
+        if(past.size()==32)past.erase(past.begin());
+        past.push_back(before);
+        redo[id].clear();
+    }
+    if(look==style->second.original)a.fitting.erase(id);
+    else a.fitting[id]=look;
+    // A colour change leaves the current pose and audio undisturbed.
+    a.advance(true);
+    view();
+}
+void Studio::restore(bool forward) {
+    int id=a.draft.style_id();
+    auto& from=(forward?redo:undo)[id];
+    if(from.empty())return;
+    auto next=from.back();
+    from.pop_back();
+    (forward?undo:redo)[id].push_back(current_look());
+    edit(next,false);
+}
+void Studio::outline_control(GtkWidget* parent) {
+    put(parent,check(a.local("显示身体描边","顯示身體描邊","Show body outline",
+                             "体の輪郭線を表示","몸 윤곽선 표시"),a.outline,[this]{
+        a.outline=!a.outline;
+        a.advance(true);
     }));
+}
+namespace {
+const char* part_name(const App& a,int k) {
+    const auto& p=a.draft;
+    if(p.kind!=Cats && k==8)return a.local("贴花","貼花","Print","ステッカー","스티커");
+    if(p.kind==Cats){
+        const auto& key=a.res.groups[a.res.group_of[p.index]].key;
+        if(key=="birds"){
+            if(k==4)return a.local("嘴和脚","嘴和腳","Beak & feet","くちばし・足","부리와 발");
+            if(k==5)return a.local("翅膀","翅膀","Wings","翼","날개");
+        }else if(key=="mustelid" && k==2)return a.local("面罩和背毛","面罩和背毛","Mask & back","顔と背中","얼굴과 등");
+        else if(key=="hamster" && k==5)return a.local("耳内和尾巴","耳內和尾巴","Ears & tail","耳としっぽ","귀와 꼬리");
+        else if(key=="insects"){
+            if(k==1)return a.local("翅面","翅面","Wings","羽","날개");
+            if(k==5)return a.local("触角","觸角","Antennae","触角","더듬이");
+        }else if(key=="snake" && k==4)return a.local("舌尖","舌尖","Tongue","舌","혀");
+        else if(key=="milkfrog"){
+            if(k==2)return a.local("阴影和裤装","陰影及褲裝","Shading","陰影","음영");
+            if(k==4)return a.local("手掌","手掌","Hands","手","손");
+            if(k==5)return a.local("脚掌","腳掌","Feet","足","발");
+        }else if((p.index==0 || p.index==9) && k==2)return a.local("耳内","耳內","Inner ear","耳の内側","귀 안쪽");
+        else if(p.index==3 && k==5)return a.local("橘斑","橘斑","Ginger","茶色の斑","주황색 얼룩");
+    }
+    const char* names[]={
+        a.local("主色","主色","Base","ベース","기본색"),
+        a.local("胸腹","胸腹","Chest","お腹","가슴"),
+        a.local("花纹","花紋","Markings","模様","무늬"),
+        a.local("眼睛","眼睛","Eyes","目","눈"),
+        a.local("脚爪","腳爪","Paws","足","발"),
+        a.local("尾尖","尾尖","Tail tip","しっぽ","꼬리"),
+        a.local("头饰","頭飾","Hat","帽子","모자"),
+        a.local("颈饰","頸飾","Collar","首飾り","목 장식"),
+        a.local("图案","圖案","Pattern","柄","패턴")};
+    return names[k];
+}
+int32_t swatch(const Style& style,const Look& v,int k) {
+    if(v[k+4])return v[k+4];
+    if(k==6 && v[2]==1)return int32_t(0xff79ac56);
+    if(k==8 && style.allows(1)){
+        switch(v[0]){
+            case 13:case 15:return int32_t(0xfffff9e8);
+            case 16:return int32_t(0xffb21e4a);
+            case 10:return int32_t(0xfff49996);
+            case 6:case 12:return int32_t(0xffffeed9);
+            case 8:return int32_t(0xff6b443d);
+        }
+    }
+    return style.palette[k];
+}
+}
+void Studio::customize(GtkWidget* parent) {
+    int id=a.draft.style_id();
+    auto it=a.res.styles.find(id);
+    if(it==a.res.styles.end())return;
+    const Style& style=it->second;
+    const Look look=current_look();
+    bool wear=section==2;
+    if(wear){
+        auto choices=put(parent,box(true,8));
+        gtk_box_set_homogeneous(GTK_BOX(choices),TRUE);
+        std::vector<string> hats{
+            a.local("不戴帽子","不戴帽子","No hat","帽子なし","모자 없음"),
+            a.local("小绿芽","小綠芽","Sprout","新芽","새싹"),
+            a.local("贝雷帽","貝雷帽","Beret","ベレー帽","베레모"),
+            a.local("毛线帽","毛線帽","Beanie","ニット帽","비니"),
+            a.local("蝴蝶结","蝴蝶結","Ribbon","リボン","리본")};
+        std::vector<string> neck{
+            a.local("不戴颈饰","不戴頸飾","No collar","首飾りなし","목 장식 없음"),
+            a.local("围巾","圍巾","Scarf","マフラー","목도리"),
+            a.local("铃铛","鈴鐺","Bell","鈴","방울"),
+            a.local("领结","領結","Bow tie","蝶ネクタイ","나비넥타이"),
+            a.local("三角巾","三角巾","Bandana","バンダナ","반다나")};
+        for(int k=2;k<=3;k++){
+            auto field=put(choices,box(false,4),true);
+            put(field,text(part_name(a,k+4),"section"));
+            auto menu=put(field,list(k==2?hats:neck,look[k]));
+            on(menu,"changed",[this,menu,k]{
+                int n=which(menu);
+                if(n<0 || n>4)return;
+                auto v=current_look();v[k]=n;edit(v);
+            });
+        }
+    }else{
+        auto line=put(parent,box(true,7));
+        put(line,text(part_name(a,8),"section"));
+        std::vector<string> titles;
+        auto patterns=style.patterns;
+        for(int pattern:patterns)titles.emplace_back(a.word("prints",pattern));
+        auto index=std::find(patterns.begin(),patterns.end(),look[0])-patterns.begin();
+        auto choice=put(line,list(titles,int(index)),true);
+        on(choice,"changed",[this,choice,patterns]{
+            int n=which(choice);
+            if(n<0 || n>=int(patterns.size()))return;
+            auto v=current_look();v[0]=patterns[n];edit(v);
+        });
+        if(style.hair){
+            auto hair=put(line,list({a.local("短毛","短毛","Short hair","短毛","단모"),
+                                     a.local("长毛","長毛","Long hair","長毛","장모")},look[1]),true);
+            on(hair,"changed",[this,hair]{
+                int n=which(hair);
+                if(n<0 || n>1)return;
+                auto v=current_look();v[1]=n;edit(v);
+            });
+        }
+    }
+    auto colors=put(parent,grid(8));
+    int shown=0;
+    for(int k:style.parts){
+        if((k==6 || k==7)!=wear || (k==8 && look[0]==0))continue;
+        auto cell_box=box(false,4);
+        cell(colors,cell_box,shown++,wear?2:3);
+        auto name=part_name(a,k);
+        put(cell_box,text(name,"meta"));
+        auto row=put(cell_box,box(true,4));
+        uint32_t rgb=uint32_t(swatch(style,look,k));
+        GdkRGBA rgba{((rgb>>16)&255)/255.,((rgb>>8)&255)/255.,(rgb&255)/255.,1.};
+        auto selector=put(row,gtk_color_button_new_with_rgba(&rgba),true);
+        gtk_color_button_set_title(GTK_COLOR_BUTTON(selector),name);
+        gtk_color_chooser_set_use_alpha(GTK_COLOR_CHOOSER(selector),FALSE);
+        string tip=string(name)+"  "+take(g_strdup_printf("#%06X",rgb&0xffffff));
+        gtk_widget_set_tooltip_text(selector,tip.c_str());
+        on(selector,"color-set",[this,selector,k,id]{
+            if(a.draft.style_id()!=id)return;
+            GdkRGBA c{};
+            gtk_color_chooser_get_rgba(GTK_COLOR_CHOOSER(selector),&c);
+            auto channel=[](double n){return uint32_t(std::round(clamp(n,0.,1.)*255));};
+            auto v=current_look();
+            v[4+k]=int32_t(0xff000000u|(channel(c.red)<<16)|(channel(c.green)<<8)|channel(c.blue));
+            edit(v);
+        });
+        auto revert=put(row,button("↺",[this,k,id]{
+            auto v=current_look();v[4+k]=a.res.styles.at(id).original[4+k];edit(v);
+        },"compact"));
+        gtk_widget_set_tooltip_text(revert,a.local("恢复原色","恢復原色","Reset colour","元の色に戻す","색상 초기화"));
+        gtk_widget_set_sensitive(revert,look[4+k]!=style.original[4+k]);
+        if(wear && !look[k-4])gtk_widget_set_sensitive(cell_box,FALSE);
+    }
+    if(wear && !look[2] && !look[3])
+        put(parent,note(a.local("选中配件后可以更改颜色。","選擇配件後可更改顏色。",
+            "Choose an accessory to unlock its colour.","アクセサリーを選ぶと色を変更できます。","액세서리를 선택하면 색을 바꿀 수 있어요.")));
+    put(parent,box(),true);
+    auto row=put(parent,box(true,5));
+    auto back=put(row,button(a.local("撤销","復原","Undo","戻す","실행 취소"),[this]{restore(false);},"compact"));
+    auto next=put(row,button(a.local("重做","重做","Redo","やり直し","다시 실행"),[this]{restore(true);},"compact"));
+    gtk_widget_set_sensitive(back,!undo[id].empty());
+    gtk_widget_set_sensitive(next,!redo[id].empty());
+    put(row,box(),true);
+    auto reset=put(row,button(a.local("还原这款","還原此款","Reset preset","初期状態に戻す","기본 설정 복원"),
+        [this,id]{edit(a.res.styles.at(id).original);},"compact"));
+    gtk_widget_set_sensitive(reset,look!=style.original);
+    put(parent,note(a.local("确认选择时保存所有搭配，按 Esc 放弃本次修改。","確認選擇時儲存所有搭配，按 Esc 放棄本次修改。",
+        "Select to save all edited looks. Esc discards changes to looks.",
+        "選択で全ての変更を保存。Esc で変更を破棄します。","선택하면 모든 꾸미기 변경을 저장해요. Esc로 취소할 수 있어요.")));
 }
 void Studio::actions(GtkWidget* parent) {
     auto p=a.draft;
@@ -406,7 +713,7 @@ void Studio::actions(GtkWidget* parent) {
             if((j==6||j==7) && !(p.kind==Bubu && p.art()==0))continue;
             if((j==8||j==9) && p.kind!=Duo)continue;
         }
-        auto title=cat && p.index==panda && j==3?a.word("chirp"):a.word(cat?"catMove":"figMove",j);
+        auto title=a.move(p,j);
         auto w=button(title,[this,j]{pose(j);},"move");
         cell(g,w,used++,3);
     }
@@ -436,9 +743,10 @@ void Studio::import_toy() {
 }
 void Studio::toys(GtkWidget* parent) {
     if(a.draft.kind!=Cats) {
-        put(parent,note(a.local("指针玩具仅对猫咪和小熊猫生效。","游標玩具僅對貓咪和小熊貓生效。",
-            "Pointer toys are for cats and the red panda.","おもちゃは猫とレッサーパンダ専用です。","고양이와 레서판다의 장난감입니다.")));
-        put(parent,button(a.word("family",0),[this]{pick(drafts[Cats]);}));
+        put(parent,note(a.local("指针玩具适用于动物伙伴。","游標玩具適用於動物夥伴。",
+            "Pointer toys are for animal companions.","おもちゃは動物の仲間に使えます。","동물 친구들과 포인터 장난감을 사용할 수 있어요.")));
+        put(parent,button(a.local("切换到动物伙伴","切換到動物夥伴","Switch to animals","動物に切り替え","동물 선택"),
+                          [this]{select(Cats,drafts[Cats].index);}));
     }
     auto g=put(parent,grid());
     for(int i=0;i<7;i++) {
@@ -494,6 +802,7 @@ void Studio::settings(GtkWidget* parent) {
         put(links,button(a.local("Linux 使用说明","Linux 使用說明","Linux guide","Linux ガイド","Linux 안내서"),
             [resource]{resource("README.md");},"compact"));
     }
+    outline_control(parent);
     put(parent,check(a.word("reduce"),a.prefs.reduced,[this]{
         a.prefs.reduced=!a.prefs.reduced;
         a.change();view();

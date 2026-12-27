@@ -4,11 +4,23 @@ using System;
 // part of the depth-tested surface, including on turns and during grooming.
 internal sealed partial class Cat
 {
-    internal const int RedPanda=12, Cameo=13, CoatCount=Cameo+1;
+    internal const int RedPanda=12, Cameo=13;
+#if PAW_ANIMALS
+    internal const int CoatCount=AnimalBook.First+AnimalBook.Count;
+#else
+    internal const int CoatCount=Cameo+1;
+#endif
     readonly V[] earOrigin=new V[2], tailTangent=new V[Segments+1];
     readonly Axes[] earBasis=new Axes[2];
     readonly double[] plumeRadius=new double[Segments+1];
-    internal static bool UsesChirp(int id){return id==1 || id==RedPanda;}
+    readonly V[] cradlePath=new V[7];
+    readonly double[] bandRate=new double[Segments+1];
+    internal static bool UsesChirp(int id){
+#if PAW_ANIMALS
+        if(id>Cameo)return true;
+#endif
+        return id==1 || id==RedPanda;
+    }
     static readonly int Cream=RGB(0xfff4da), Espresso=RGB(0x38202a);
     static readonly int ApricotTip=RGB(0xf69b6e), Pearl=RGB(0xfffdfa);
 
@@ -28,12 +40,54 @@ internal sealed partial class Cat
         }
     }
 
+    // Guide the articulated brush around the outside hip in body space.
+    // The near paw clears its path first. Only then does the fluffy part
+    // roll up under the wrists. Local depth orders the pads, bands and chin.
+    void CradleTail()
+    {
+        double weight=Math.Abs(p.cradle.x);
+        double sign=p.cradle.x>0?1:-1;
+        double sweep=p.cradle.y*Ease.Ramp(weight,.56,1), high=p.cradle.z*Ease.Ramp(weight,.56,1);
+        double flick=(p.tiltTip*5+2*Math.Sin(beat*3.1))*(1-high);
+        V[] arc=cradlePath;
+        arc[0]=new V(9,12,-14);
+        arc[1]=new V(25,11,-11);
+        arc[2]=new V(35-5*sweep,10+6*high,1+4*sweep);
+        arc[3]=new V(43-18*sweep,10+12*high,13+8*sweep);
+        arc[4]=new V(44-34*sweep,10+14*high,26+1*sweep);
+        arc[5]=new V(36-42*sweep,10+14*high,35-7*sweep);
+        arc[6]=new V(24-46*sweep,10+21*high+Math.Abs(flick),33-11*sweep+flick);
+        for(int j=0;j<=Segments;j++)
+        {
+            double u=6.0*j/Segments;
+            int a=Math.Min(5,(int)u);
+            double r=u-a;
+            V b=arc[a], c=arc[a+1];
+            V m=(c-arc[Math.Max(0,a-1)])*.5;
+            V n=(arc[Math.Min(6,a+2)]-b)*.5;
+            V q=V.Mix(b,c,Ease.Smooth(r))+(m*(1-r)-n*r)*(r*(1-r));
+            q.x*=sign;
+            // Keep the tip outboard while the hips turn. Interpolating the
+            // two ends directly folds opposing tangents through each other.
+            double along=(double)j/Segments;
+            double theta=along*2.18-.51;
+            V loose=Place(new V(sign*(9+36*(Math.Sin(theta)+.488)),12,
+                              -17+36*(.873-Math.Cos(theta))));
+            double side=Ease.Ramp(weight,0,.59), curl=Ease.Ramp(weight,.43,1);
+            V v=V.Mix(V.Mix(tail[j],loose,side),Place(q),curl);
+            v+=Axes.Camera.up*Math.Max(0,plumeRadius[j]+p.offset.y-v.Dot(Axes.Camera.up));
+            tail[j]=v;
+        }
+    }
+
     void BrushFrame()
     {
         for(int i=0;i<=Segments;i++)
         {
             V delta=tail[Math.Min(i+1,Segments)]-tail[Math.Max(i-1,0)];
             tailTangent[i]=delta.Unit(body.nose);
+            int count=i>0&&i<Segments?2:1;
+            bandRate[i]=p.cradle.x==0?1.0/52:count/(Segments*Math.Max(1.64*count,delta.Length));
         }
     }
 
@@ -49,7 +103,7 @@ internal sealed partial class Cat
             V normal=(local-t*at).Unit(V.Z);
             shade=-.24*normal.x-.62*normal.y+.74*normal.z-.58;
         }
-        double u=Ease.Limit(((double)index/Segments)+at*(1.0/52));
+        double u=Ease.Limit(((double)index/Segments)+at*bandRate[index]);
         if(coat==RedPanda)
         {
             double ring=Math.Abs(Ease.Fraction(4.4*u-.36)-.5);

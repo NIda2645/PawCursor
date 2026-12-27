@@ -15,6 +15,20 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     return l;
 }
 
+static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<NSString *> *titles,
+                            NSArray<NSNumber *> *tags, NSInteger current, id target, SEL action) {
+    NSPopUpButton *menu=[[NSPopUpButton alloc] initWithFrame:rect pullsDown:NO];
+    menu.tag=0;
+    for (NSUInteger i=0;i<titles.count;i++) {
+        [menu addItemWithTitle:titles[i]];
+        menu.lastItem.tag=tags ? tags[i].integerValue : (NSInteger)i;
+    }
+    [menu selectItemWithTag:current];
+    menu.target=target; menu.action=action; menu.accessibilityLabel=label;
+    [page addSubview:menu];
+    return menu;
+}
+
 @interface PCStudioWindow : NSWindow
 @property (weak) PCStudio *owner;
 @end
@@ -31,14 +45,18 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
 @implementation PCStudio {
     PCPage *_root, *_page;
     PCPick *_drafts[4];
-    PCChoice *_audio, *_apply;
+    PCChoice *_audio, *_apply, *_soundCheck;
     NSTextField *_percent, *_label, *_hint, *_badge;
     NSSlider *_gain;
     NSSegmentedControl *_sizes, *_families;
     NSTimer *_pinTimer;
     NSInteger _countdown;
     NSButton *_pinButton;
-    BOOL _fresh;
+    BOOL _fresh, _browse, _editing;
+    NSMutableDictionary<NSString *,NSArray<NSNumber *> *> *_pending;
+    NSMutableDictionary<NSString *,NSMutableArray *> *_undo, *_redo;
+    NSMutableDictionary<NSString *,NSNumber *> *_remembered;
+    PCChoice *_undoButton, *_redoButton, *_resetButton;
 }
 
 - (instancetype)initWithModel:(PCModel *)model {
@@ -50,7 +68,9 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         _window=window;
         window.owner=self;
         window.releasedWhenClosed=NO;
-        window.title=@"PawCursor   ·   2.2";
+        NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+        window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.3"];
+        _remembered=[NSMutableDictionary dictionary];
         window.delegate=self;
         window.movableByWindowBackground=YES;
         window.collectionBehavior=NSWindowCollectionBehaviorMoveToActiveSpace;
@@ -70,6 +90,12 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         for (NSInteger k=0;k<4;k++) _drafts[k]=[_model.slots[k] copy];
         _tab=0;
         _draft=_drafts[_model.live.kind];
+        _pending=[_model.outfits mutableCopy];
+        _undo=[NSMutableDictionary dictionary];
+        _redo=[NSMutableDictionary dictionary];
+        _browse=_draft.kind==PCCat;
+        _editing=NO;
+        [self rememberPreset];
         _stage.picture=nil;
         [self refresh];
         if (_fresh) { [_window center]; _fresh=NO; }
@@ -82,12 +108,14 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
 - (void)windowWillMiniaturize:(NSNotification *)n { [self cancelPin]; }
 - (void)windowDidDeminiaturize:(NSNotification *)n { [_host changed]; }
 - (void)close {
+    [self closeWells];
     [self cancelPin];
     [_window orderOut:nil];
     [_stage clearTrail];
     _stage.picture=nil;
 }
 - (void)refresh {
+    [self closeWells];
     [self cancelPin];
     _root.subviews=@[];
     [_root addSubview:_stage];
@@ -134,15 +162,19 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     _percent.textColor=_model.muted ? NSColor.tertiaryLabelColor : NSColor.secondaryLabelColor;
     _audio.art=PCSymbol(!gain ? @"speaker.slash.fill" : (gain>55 ? @"speaker.wave.3.fill":@"speaker.wave.2.fill"),16);
     _audio.picked=_model.muted;
+    _soundCheck.enabled=gain>0;
+    _soundCheck.toolTip=gain ? W("testSound") : (_model.muted ? W("mutedAll") : W("silentGroup"));
 }
 - (void)updateDraft {
     _label.stringValue=[_model name:_draft];
     _label.toolTip=_label.stringValue;
     _stage.kind=_draft.kind;
     _stage.accessibilityLabel=W("preview");
-    _badge.stringValue=_model.paused ? W("paused") :
-        ([_model.live.values isEqual:_draft.values] ? W("live") : W("preview"));
-    if (_draft.kind==PCCat) _hint.stringValue=W("catTip");
+    BOOL live=[_model.live.values isEqual:_draft.values] && [_pending isEqual:_model.outfits];
+    _badge.stringValue=_model.paused ? W("paused") : (live ? W("live") : W("preview"));
+    if (_draft.kind==PCCat && _draft.index>13)
+        _hint.stringValue=L("点一下试试它的反应，或去「动作」听听它的声音。|點一下試試牠的反應，或到「動作」聽聽牠的聲音。|Click to interact or open Actions to hear this companion.|クリックで遊んだり、アクションで声を聞いたりできます。|클릭해서 놀거나 동작 탭에서 친구의 소리를 들어 보세요.");
+    else if (_draft.kind==PCCat) _hint.stringValue=W("catTip");
     else if (_draft.kind==PCDuo) _hint.stringValue=W("duoTip");
     else if (_draft.group) _hint.stringValue=L("按住 ⌥ 点按，五球就会朝着指针的方向接力跳。|按住 ⌥ 點按，五球就會朝著游標接力跳。|Option-click for a wave toward the pointer.|⌥ ＋クリックでポインタに向かってウェーブ。|⌥ 클릭으로 포인터 방향을 따라 파도타기.");
     else _hint.stringValue=L("点一下跳起来，右键比心，按住 ⌥ 点按一起应援。|點一下跳起來，右鍵比心，按住 ⌥ 點按一起應援。|Click to hop, right-click for hearts, Option-click to cheer.|クリックでジャンプ、右でハート、⌥ で応援。|클릭으로 점프, 우클릭으로 하트, ⌥ 클릭으로 응원.");
@@ -152,14 +184,19 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
 - (void)family:(NSInteger)kind {
     if (kind<0 || kind>3) return;
     _draft=_drafts[kind];
+    _editing=NO;
+    _browse=kind==PCCat;
     _stage.picture=nil;
     [_stage clearTrail];
     [self updateDraft]; [self refreshPage];
 }
-- (void)page:(NSInteger)tab { _tab=tab; [self refreshPage]; }
+- (void)page:(NSInteger)tab { _tab=tab; _editing=NO; [self refreshPage]; }
 - (void)look:(NSInteger)index {
     if (index<0 || index>=(NSInteger)[_model names:_draft.kind].count) return;
     _draft.index=index;
+    _browse=NO;
+    if (_draft.group) _editing=NO;
+    [self rememberPreset];
     [self updateDraft]; [self refreshPage];
 }
 - (void)sizeChanged:(NSSegmentedControl *)s { _draft.size=s.selectedSegment; [self updateDraft]; }
@@ -173,13 +210,24 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
 - (void)switchTab:(NSButton *)b { [self page:b.tag]; }
 - (void)pick:(NSButton *)b { [self look:b.tag]; }
 - (void)shuffle:(id)sender {
-    uint32_t n=(uint32_t)[_model names:_draft.kind].count;
-    if (n>1) [self look:(_draft.index+arc4random_uniform(n-1)+1)%n];
+    if (_draft.kind==PCCat && _browse) {
+        uint32_t count=(uint32_t)[_model names:PCCat].count;
+        if (count>1) [self look:(_draft.index+arc4random_uniform(count-1)+1)%count];
+        return;
+    }
+    NSArray<NSNumber *> *ids=[self presets];
+    uint32_t count=(uint32_t)ids.count;
+    if (count>1) {
+        NSUInteger i=[ids indexOfObject:@(_draft.index)];
+        [self look:ids[(i+arc4random_uniform(count-1)+1)%count].integerValue];
+    }
 }
 - (void)play:(NSButton *)b { [_host playAction:b.tag]; }
 - (void)refreshPage {
+    [self closeWells];
     [self cancelPin];
     _page.subviews=@[];
+    _soundCheck=nil;
     NSArray *icons=@[@"pawprint.fill",@"sparkles",@"cursorarrow",@"gearshape"];
     for (NSInteger t=0;t<4;t++) {
         PCChoice *b=PCButton(_page,R(20+t*126,17,122,40),W("tabs")[t],PCNavigation,self,@selector(switchTab:),t);
@@ -204,8 +252,322 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         case 3: [self preferences]; break;
     }
 }
+- (NSDictionary *)draftOutfits { return _pending; }
+- (NSArray<NSNumber *> *)appearance {
+    return _pending[_draft.styleKey] ?: [_model style:_draft][@"look"];
+}
+- (NSDictionary *)groupFor:(NSInteger)index {
+    for (NSDictionary *group in _model.data[@"groups"])
+        for (NSDictionary *line in group[@"lines"])
+            if ([line[@"ids"] containsObject:@(index)]) return group;
+    return nil;
+}
+- (NSDictionary *)selectedLine {
+    NSDictionary *group=[self groupFor:_draft.index];
+    for (NSDictionary *line in group[@"lines"])
+        if ([line[@"ids"] containsObject:@(_draft.index)]) return line;
+    return nil;
+}
+- (void)rememberPreset {
+    if (_draft.kind!=PCCat) return;
+    NSDictionary *group=[self groupFor:_draft.index];
+    NSNumber *first=[[self selectedLine][@"ids"] firstObject];
+    if (group && first) {
+        _remembered[group[@"key"]]=@(_draft.index);
+        _remembered[first.stringValue]=@(_draft.index);
+    }
+}
+- (void)openGroup:(NSButton *)sender {
+    NSDictionary *group=_model.data[@"groups"][sender.tag];
+    NSNumber *index=_remembered[group[@"key"]] ?: group[@"lines"][0][@"ids"][0];
+    [self look:index.integerValue];
+}
+- (void)changeLine:(NSPopUpButton *)sender {
+    NSNumber *first=@(sender.selectedItem.tag);
+    [self look:(_remembered[first.stringValue] ?: first).integerValue];
+}
+- (void)showSpecies:(id)sender { _browse=YES; _editing=NO; [self refreshPage]; }
+- (void)showPresets:(id)sender { _browse=NO; _editing=NO; [self refreshPage]; }
+- (void)editAppearance:(id)sender {
+    if (![_model style:_draft]) return;
+    _editing=YES;
+    _browse=NO;
+    [self refreshPage];
+}
+- (void)species {
+    NSArray *groups=_model.data[@"groups"];
+    NSDictionary *current=[self groupFor:_draft.index];
+    NSString *title=L("选择种类|選擇種類|Choose a species|種類を選ぶ|종류 선택");
+    PCLabel(_page,R(24,133,240,24),title,14,NSFontWeightSemibold);
+    PCChoice *go=PCButton(_page,R(320,125,199,34),L("当前搭配|目前搭配|Current look|今の組み合わせ|현재 꾸미기"),PCQuiet,self,@selector(showPresets:),0);
+    go.art=PCSymbol(@"slider.horizontal.3",15);
+    PCPick *sample=[_draft copy];
+    NSInteger rows=MAX(1,((NSInteger)groups.count+3)/4);
+    CGFloat dy=340./rows;
+    for (NSInteger i=0;i<(NSInteger)groups.count;i++) {
+        NSDictionary *group=groups[i];
+        NSNumber *index=_remembered[group[@"key"]] ?: group[@"lines"][0][@"ids"][0];
+        sample.index=index.integerValue;
+        PCChoice *b=PCButton(_page,R(21+(i%4)*126,163+(i/4)*dy,120,dy-5),
+            [_model titleForGroup:group],PCGallery,self,@selector(openGroup:),i);
+        b.picked=[group isEqual:current];
+        b.art=[_model thumb:sample]; b.toolTip=b.title;
+    }
+}
+- (NSArray<NSNumber *> *)presets {
+    if (_draft.kind==PCCat) return [self selectedLine][@"ids"];
+    NSMutableArray *indexes=[NSMutableArray array];
+    for (NSInteger i=0;i<(NSInteger)[_model names:_draft.kind].count;i++) [indexes addObject:@(i)];
+    return indexes;
+}
+- (void)presetsPage {
+    NSArray<NSNumber *> *ids=[self presets];
+    BOOL animal=_draft.kind==PCCat;
+    if (animal) {
+        NSDictionary *group=[self groupFor:_draft.index];
+        PCChoice *back=PCButton(_page,R(20,126,146,34),[_model titleForGroup:group],
+            PCQuiet,self,@selector(showSpecies:),0);
+        back.art=PCSymbol(@"chevron.left",13);
+        back.toolTip=L("查看所有种类|查看所有種類|All species|すべての種類|모든 종류");
+        NSArray *lines=group[@"lines"];
+        if (lines.count>1) {
+            NSMutableArray *titles=[NSMutableArray array], *indexes=[NSMutableArray array];
+            for (NSDictionary *line in lines) {
+                [titles addObject:[_model titleForGroup:line]];
+                [indexes addObject:line[@"ids"][0]];
+            }
+            NSString *label=L("品种|品種|Variety|品種|품종");
+            popup(_page,R(172,128,194,30),label,titles,indexes,ids.firstObject.integerValue,self,@selector(changeLine:));
+        }
+    } else {
+        PCLabel(_page,R(24,134,320,24),W("family")[_draft.kind],14,NSFontWeightSemibold);
+    }
+    if ([_model style:_draft]) {
+        PCChoice *style=PCButton(_page,R(371,126,148,34),L("花色与配件|花色與配件|Customize|着せ替え|꾸미기"),
+            PCQuiet,self,@selector(editAppearance:),0);
+        style.art=PCSymbol(@"paintpalette",16);
+        style.picked=_pending[_draft.styleKey]!=nil;
+    } else if (_draft.group) {
+        PCLabel(_page,R(190,133,325,22),L("可在单球中分别搭配|可在單球中分別搭配|Style the five balls individually|各ボールで着せ替え|각 공을 따로 꾸며 보세요"),12,NSFontWeightMedium);
+    }
+    NSInteger count=ids.count;
+    NSInteger cols=_draft.kind==PCBubu ? 6 : (count>15 ? 4 : count>8 ? 5 : count>4 ? 4 : 3);
+    NSInteger rows=MAX(1,(count+cols-1)/cols);
+    CGFloat step=504./cols, dy=MIN(164.,340./rows);
+    NSArray *names=[_model names:_draft.kind];
+    PCPick *sample=[_draft copy];
+    for (NSInteger i=0;i<count;i++) {
+        NSInteger idx=ids[i].integerValue;
+        sample.index=idx;
+        NSString *title=names[idx];
+        if (animal && [title containsString:@"·"]) title=[title componentsSeparatedByString:@"·"].lastObject;
+        PCChoice *b=PCButton(_page,R(21+(i%cols)*step,164+(i/cols)*dy,step-6,dy-6),
+            title,PCGallery,self,@selector(pick:),idx);
+        b.art=[_model thumb:sample]; b.picked=idx==_draft.index;
+        b.styled=_pending[sample.styleKey]!=nil;
+        b.toolTip=names[idx]; b.accessibilityLabel=names[idx];
+    }
+    if (rows==1) {
+        footnote(_page,R(24,359,484,42),L("每一款的花色和配件会分别保存。点左侧的伙伴，看看它会怎么回应。|每一款的花色和配件會分別儲存。點左側的夥伴，看看牠會怎麼回應。|Each preset keeps its own colors and accessories. Click your companion to try an interaction.|色やアクセサリーは個別に保存されます。左の仲間をクリックしてみましょう。|색상과 액세서리는 각각 저장돼요. 왼쪽의 친구를 클릭해 보세요."));
+    }
+}
+// The visible preview, undo stacks and palette are a single draft session.
+// Only PCApp's Apply action transfers these immutable rows into PCModel.
+- (void)closeWells {
+    for (NSView *v in _page.subviews) if ([v isKindOfClass:NSColorWell.class]) {
+        NSColorWell *well=(NSColorWell *)v;
+        if ([well isActive]) {
+            [well deactivate];
+            [NSColorPanel.sharedColorPanel orderOut:nil];
+        }
+    }
+}
+- (void)updateHistory {
+    NSString *key=_draft.styleKey;
+    _undoButton.enabled=_undo[key].count>0;
+    _redoButton.enabled=_redo[key].count>0;
+    _resetButton.enabled=_pending[key]!=nil;
+}
+- (void)pushLook:(NSArray *)look to:(NSMutableDictionary<NSString *,NSMutableArray *> *)history {
+    NSString *key=_draft.styleKey;
+    if (!history[key]) history[key]=[NSMutableArray array];
+    NSMutableArray *stack=history[key];
+    if (stack.count>=64) [stack removeObjectAtIndex:0];
+    [stack addObject:look];
+}
+- (void)previewLook:(NSArray *)look refresh:(BOOL)refresh {
+    NSString *key=_draft.styleKey;
+    if ([look isEqual:[_model style:_draft][@"look"]]) [_pending removeObjectForKey:key];
+    else _pending[key]=[look copy];
+    [self updateDraft];
+    if (refresh) [self refreshPage];
+    else [self updateHistory];
+}
+- (void)revise:(NSArray *)look refresh:(BOOL)refresh {
+    NSArray *before=self.appearance;
+    if (!before || [before isEqual:look]) return;
+    [self pushLook:before to:_undo];
+    [_redo removeObjectForKey:_draft.styleKey];
+    [self previewLook:look refresh:refresh];
+}
+- (void)history:(NSButton *)sender {
+    BOOL undo=sender.tag==0;
+    NSMutableArray *from=(undo ? _undo : _redo)[_draft.styleKey];
+    NSArray *look=from.lastObject;
+    if (!look) return;
+    [self pushLook:self.appearance to:undo ? _redo : _undo];
+    [from removeLastObject];
+    [self previewLook:look refresh:YES];
+}
+- (void)resetLook:(id)sender { [self revise:[_model style:_draft][@"look"] refresh:YES]; }
+- (void)resetPart:(NSButton *)sender {
+    NSMutableArray *v=[self.appearance mutableCopy];
+    NSInteger i=4+sender.tag-500;
+    v[i]=[_model style:_draft][@"look"][i];
+    [self revise:v refresh:YES];
+}
+- (void)wear:(NSPopUpButton *)sender {
+    NSMutableArray *v=[self.appearance mutableCopy];
+    v[sender.tag]=@(sender.selectedItem.tag);
+    [self revise:v refresh:YES];
+}
+- (void)hair:(NSSegmentedControl *)sender {
+    NSMutableArray *v=[self.appearance mutableCopy];
+    v[1]=@(sender.selectedSegment);
+    [self revise:v refresh:YES];
+}
+- (void)paint:(NSColorWell *)sender {
+    if (!_editing || sender.superview!=_page) return;
+    NSColor *rgb=[sender.color colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    if (!rgb) return;
+    uint32_t value=0;
+    for (NSNumber *component in @[@(rgb.redComponent),@(rgb.greenComponent),@(rgb.blueComponent)]) {
+        value=(value<<8)|(uint32_t)lround(fmin(1,fmax(0,component.doubleValue))*255);
+    }
+    value|=0xff000000u;
+    NSMutableArray *v=[self.appearance mutableCopy];
+    v[sender.tag+4]=@((int32_t)value);
+    [self revise:v refresh:NO];
+    [self updatePart:sender.tag];
+}
+- (uint32_t)displayColor:(NSInteger)part {
+    NSArray<NSNumber *> *v=self.appearance;
+    if (v[4+part].intValue) return (uint32_t)v[4+part].intValue;
+    if (part==6) return v[2].integerValue==1 ? 0xff79ac56u : 0xffd85752u;
+    if (part==8 && !_draft.figure) {
+        switch (v[0].integerValue) {
+            case 13: case 15: return 0xfffff9e8u;
+            case 16: return 0xffb21e4au;
+            case 10: return 0xfff49996u;
+            case 6: case 12: return 0xffffeed9u;
+            case 8: return 0xff6b443du;
+        }
+    }
+    return (uint32_t)[[_model style:_draft][@"palette"][part] intValue];
+}
+- (void)updatePart:(NSInteger)part {
+    NSTextField *label=(NSTextField *)[_page viewWithTag:400+part];
+    label.stringValue=[NSString stringWithFormat:@"#%06X",(unsigned)([self displayColor:part]&0xffffff)];
+    PCChoice *reset=(PCChoice *)[_page viewWithTag:500+part];
+    reset.enabled=![self.appearance[4+part] isEqual:[_model style:_draft][@"look"][4+part]];
+}
+- (NSString *)partLabel:(NSInteger)part {
+    if (part==8) return _draft.figure ? L("贴花|貼花|Print|ステッカー|스티커") :
+        W("prints")[self.appearance[0].integerValue];
+    NSString *group=_draft.figure ? @"" : [self groupFor:_draft.index][@"key"];
+    if ([group isEqual:@"birds"]) {
+        if (part==2) return L("脸颊|臉頰|Cheeks|ほっぺ|볼");
+        if (part==4) return L("嘴和脚|嘴和腳|Beak / feet|くちばし・足|부리와 발");
+        if (part==5) return L("翅膀|翅膀|Wings|翼|날개");
+    }
+    if ([group isEqual:@"mustelid"] && part==2) return L("面罩背毛|面罩背毛|Mask / back|顔・背中|얼굴과 등");
+    if ([group isEqual:@"hamster"] && part==5) return L("耳内和尾|耳內和尾|Ears / tail|耳・しっぽ|귀와 꼬리");
+    if ([group isEqual:@"insects"]) {
+        if (part==1) return L("翅面|翅面|Wings|羽|날개");
+        if (part==5) return L("触角|觸角|Antennae|触角|더듬이");
+    }
+    if ([group isEqual:@"snake"] && part==4) return L("舌尖|舌尖|Tongue|舌|혀");
+    if ([group isEqual:@"frog"] && part==5) return L("颊斑|頰斑|Cheeks|ほっぺ|볼");
+    if ([group isEqual:@"milkfrog"]) {
+        if (part==2) return L("明暗与装饰|明暗與裝飾|Detail|ディテール|디테일");
+        if (part==4) return L("手掌|手掌|Hands|手|손");
+        if (part==5) return L("脚掌|腳掌|Feet|足|발");
+    }
+    if ([group isEqual:@"cat"] && (_draft.index==0 || _draft.index==9) && part==2)
+        return L("耳内|耳內|Inner ear|耳の内側|귀 안쪽");
+    return @[L("主色|主色|Base|基本色|기본색"),L("胸腹|胸腹|Chest|おなか|가슴"),
+        L("花纹|花紋|Markings|模様|무늬"),L("眼睛|眼睛|Eyes|目|눈"),
+        L("脚爪|腳爪|Paws|足|발"),L("尾巴|尾巴|Tail|しっぽ|꼬리"),
+        L("头饰|頭飾|Hat|帽子|모자"),L("颈饰|頸飾|Collar|首飾り|목 장식")][part];
+}
+- (void)editor {
+    NSDictionary *style=[_model style:_draft];
+    NSArray<NSNumber *> *v=self.appearance;
+    PCChoice *back=PCButton(_page,R(20,126,153,34),L("预设|預設|Presets|プリセット|프리셋"),PCQuiet,self,@selector(showPresets:),0);
+    back.art=PCSymbol(@"chevron.left",14);
+    _undoButton=PCButton(_page,R(223,126,79,34),L("撤销|復原|Undo|戻す|취소"),PCQuiet,self,@selector(history:),0);
+    _undoButton.art=PCSymbol(@"arrow.uturn.backward",14);
+    _redoButton=PCButton(_page,R(306,126,79,34),L("重做|重做|Redo|やり直す|다시"),PCQuiet,self,@selector(history:),1);
+    _redoButton.art=PCSymbol(@"arrow.uturn.forward",14);
+    _resetButton=PCButton(_page,R(389,126,130,34),L("还原这款|還原這款|Reset preset|初期設定|초기화"),PCQuiet,self,@selector(resetLook:),0);
+    [self updateHistory];
+    NSArray *tags=style[@"patterns"];
+    NSMutableArray *patterns=[NSMutableArray array];
+    for (NSNumber *n in tags) [patterns addObject:W("prints")[n.integerValue]];
+    NSString *pattern=L("图案|圖案|Pattern|模様|무늬");
+    PCLabel(_page,R(24,179,70,22),pattern,13,NSFontWeightMedium);
+    popup(_page,R(96,173,167,31),pattern,patterns,tags,v[0].integerValue,self,@selector(wear:)).tag=0;
+    if ([style[@"hair"] boolValue]) {
+        NSSegmentedControl *hair=[NSSegmentedControl segmentedControlWithLabels:
+            @[L("短毛|短毛|Short hair|短毛|단모"),L("长毛|長毛|Long hair|長毛|장모")]
+            trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(hair:)];
+        hair.tag=0; hair.frame=R(279,173,240,31);
+        hair.selectedSegment=v[1].integerValue;
+        hair.accessibilityLabel=L("毛长|毛長|Coat length|毛の長さ|털 길이");
+        [_page addSubview:hair];
+    }
+    NSString *hat=[self partLabel:6], *collar=[self partLabel:7];
+    NSString *none=L("不戴|不戴|None|なし|없음");
+    NSArray *hats=@[none,L("小绿芽|小綠芽|Sprout|若葉|새싹"),L("贝雷帽|貝雷帽|Beret|ベレー帽|베레모"),
+        L("毛线帽|毛線帽|Beanie|ニット帽|비니"),L("蝴蝶结|蝴蝶結|Ribbon|リボン|리본")];
+    NSArray *collars=@[none,L("围巾|圍巾|Scarf|マフラー|목도리"),L("铃铛|鈴鐺|Bell|鈴|방울"),
+        L("领结|領結|Bow tie|蝶ネクタイ|나비넥타이"),L("三角巾|三角巾|Bandana|バンダナ|반다나")];
+    PCLabel(_page,R(24,220,70,22),hat,13,NSFontWeightMedium);
+    popup(_page,R(96,214,167,31),hat,hats,nil,v[2].integerValue,self,@selector(wear:)).tag=2;
+    PCLabel(_page,R(280,220,74,22),collar,13,NSFontWeightMedium);
+    popup(_page,R(353,214,167,31),collar,collars,nil,v[3].integerValue,self,@selector(wear:)).tag=3;
+    PCLine(_page,22,255,496);
+    NSInteger n=0;
+    for (NSNumber *part in style[@"parts"]) {
+        NSInteger k=part.integerValue;
+        if ((k==6 && !v[2].intValue) || (k==7 && !v[3].intValue) || (k==8 && !v[0].intValue)) continue;
+        CGFloat x=23+168*(n%3), y=265+57*(n/3);
+        uint32_t c=[self displayColor:k];
+        NSColorWell *well=[[NSColorWell alloc] initWithFrame:R(x,y+4,42,35)];
+        well.color=[NSColor colorWithSRGBRed:((c>>16)&255)/255. green:((c>>8)&255)/255. blue:(c&255)/255. alpha:1];
+        well.tag=k; well.continuous=NO;
+        well.target=self; well.action=@selector(paint:);
+        NSString *name=[self partLabel:k];
+        well.toolTip=name; well.accessibilityLabel=name;
+        [_page addSubview:well];
+        PCLabel(_page,R(x+47,y+3,80,18),name,12,NSFontWeightMedium).toolTip=name;
+        NSTextField *hex=PCLabel(_page,R(x+47,y+21,78,18),@"",11,NSFontWeightRegular);
+        hex.font=[NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+        hex.textColor=NSColor.secondaryLabelColor;
+        hex.tag=400+k;
+        PCChoice *reset=PCButton(_page,R(x+126,y+6,29,30),@"",PCIcon,self,@selector(resetPart:),500+k);
+        reset.art=PCSymbol(@"arrow.counterclockwise",12);
+        reset.toolTip=[NSString stringWithFormat:@"%@ · %@",L("还原|還原|Reset|戻す|초기화"),name];
+        reset.accessibilityLabel=reset.toolTip;
+        [self updatePart:k];
+        n++;
+    }
+    footnote(_page,R(24,447,489,46),L("点色块选颜色。点「换到桌面」保存所有搭配，关闭窗口则放弃本次试搭。|點色塊選顏色。點「換到桌面」儲存所有搭配，關閉視窗則放棄本次試搭。|Click a swatch to change its color. Use on desktop saves all your looks. Close the window to discard this session’s changes.|色をクリックして変更。デスクトップに適用すると全ての変更が保存されます。閉じると変更は破棄されます。|색을 클릭해 바꾸세요. 바탕 화면에 적용하면 모두 저장되고 창을 닫으면 변경 사항이 취소됩니다."));
+}
 - (void)gallery {
-    if (_draft.kind==PCDuo) {
+    if (_editing) [self editor];
+    else if (_draft.kind==PCCat && _browse) [self species];
+    else if (_draft.kind==PCDuo) {
         NSImageView *art=[NSImageView imageViewWithImage:[_model thumb:_draft]];
         art.frame=R(169,150,202,139);
         art.imageScaling=NSImageScaleProportionallyUpOrDown;
@@ -219,24 +581,13 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
             b.art=PCSymbol(i ? @"moon.stars" : @"figure.run",17);
         }
     } else {
-        NSInteger cols=_draft.kind==PCBubu ? 6 : (_draft.kind==PCCat ? 5 : 4);
-        CGFloat h=_draft.kind==PCCat ? 121 : 91;
-        NSArray *items=[_model names:_draft.kind];
-        PCPick *p=[_draft copy];
-        for (NSInteger i=0;i<(NSInteger)items.count;i++) {
-            p.index=i;
-            NSInteger across=_draft.kind==PCCat ? MIN(cols,(NSInteger)items.count-i+i%cols) : cols;
-            CGFloat step=504./across;
-            PCChoice *b=PCButton(_page,R(21+(i%cols)*step,130+(i/cols)*h,step-6,h-6),
-                items[i],PCGallery,self,@selector(pick:),i);
-            b.art=[_model thumb:p]; b.picked=i==_draft.index;
-            b.toolTip=b.title;
-        }
+        [self presetsPage];
     }
     PCLine(_page,22,507,496);
     PCChoice *shortcut=PCButton(_page,R(20,519,132,39),_draft.kind==PCDuo ? W("tabs")[1] : W("random"),
         PCQuiet,self,_draft.kind==PCDuo ? @selector(switchTab:) : @selector(shuffle:),_draft.kind==PCDuo ? 1 : 0);
     shortcut.art=PCSymbol(_draft.kind==PCDuo ? @"sparkles" : @"shuffle",15);
+    if (_draft.kind==PCCat && !_browse && self.presets.count<=1) shortcut.enabled=NO;
     PCLabel(_page,R(164,528,81,24),W("mode"),12,NSFontWeightMedium);
     NSPopUpButton *placement=[[NSPopUpButton alloc] initWithFrame:R(237,524,147,30) pullsDown:NO];
     // Keep storage indices 1...5 for existing corner and custom pins.
@@ -298,7 +649,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
           @"arrow.triangle.2.circlepath",@"sparkles",@"tornado",@"moon.zzz",@"sunrise",@"bolt"] :
         @[@"arrow.up",@"heart",@"arrow.triangle.2.circlepath",@"megaphone",@"waveform",@"moon.zzz",@"star",
           @"face.smiling",@"figure.run",@"moon.stars",@"sun.max"];
-    NSArray *names=cat ? W("catMove") : W("figMove");
+    NSArray *names=cat ? W("petMoves")[_draft.index] : W("figMove");
     NSInteger n=0, cols=cat ? 3 : 2;
     CGFloat step=504./cols;
     for (NSInteger j=0;j<(NSInteger)names.count;j++) {
@@ -308,12 +659,17 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
             if ((j==8 || j==9) && _draft.kind!=PCDuo) continue;
         }
         PCChoice *b=PCButton(_page,R(21+n%cols*step,134+n/cols*74,step-7,65),
-            cat && _draft.index==12 && j==3 ? W("chirp") : names[j],PCAction,self,@selector(play:),j+1);
+            names[j],PCAction,self,@selector(play:),j+1);
+        b.toolTip=names[j];
         b.art=PCSymbol(symbols[j],16);
         n++;
     }
     PCLine(_page,22,512,496);
-    footnote(_page,R(24,531,492,43),cat ? W("chase") : L("点选动作即可预览。滚动鼠标滚轮或双指滑动，可以让伙伴翻滚。|點選動作即可預覽。捲動滑鼠滾輪或雙指滑動，可以讓夥伴翻滾。|Choose an action to preview. Scroll or swipe with two fingers to roll.|アクションを選んでプレビュー。スクロールや二本指で回転。|동작을 선택해 보세요. 스크롤하거나 두 손가락으로 쓸면 굴러요."));
+    PCChoice *test=PCButton(_page,R(374,524,145,38),W("testSound"),PCQuiet,self,@selector(play:),PCTestSound);
+    test.art=PCSymbol(@"speaker.wave.2.fill",15);
+    _soundCheck=test;
+    [self updateVolume];
+    footnote(_page,R(24,524,340,48),cat ? (_draft.index<=13 ? W("chase") : _hint.stringValue) : L("点选动作即可预览。滚动鼠标滚轮或双指滑动，可以让伙伴翻滚。|點選動作即可預覽。捲動滑鼠滾輪或雙指滑動，可以讓夥伴翻滾。|Choose an action to preview. Scroll or swipe with two fingers to roll.|アクションを選んでプレビュー。スクロールや二本指で回転。|동작을 선택해 보세요. 스크롤하거나 두 손가락으로 쓸면 굴러요."));
 }
 - (void)toggleRow:(NSString *)text at:(CGFloat)y value:(BOOL)on tag:(NSInteger)tag {
     PCLabel(_page,R(24,y+5,409,24),text,13,NSFontWeightMedium);
@@ -333,6 +689,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
         case 5: _model.shortcut=on; break;
         case 6: [_host togglePause]; return;
         case 7: _model.reduced=on; break;
+        case 9: _model.outline=on; break;
         case 8:
             _model.findSpace=on;
             if (on && !_model.testing && !CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
@@ -363,7 +720,7 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     }];
 }
 - (void)toys {
-    footnote(_page,R(23,90,494,47),L("猫咪和小熊猫都能玩。小玩具跟在指针旁，系统箭头和点击位置保持原样。|貓咪和小貓熊都能玩。小玩具跟在游標旁，系統箭頭和點擊位置保持原樣。|Toys work with cats and the red panda. The pointer and click position stay unchanged.|猫とレッサーパンダ用。カーソルの横に表示され、クリック位置は変わりません。|고양이와 레서판다 전용입니다. 포인터와 클릭 위치는 그대로 유지됩니다."));
+    footnote(_page,R(23,90,494,47),L("选一只小伙伴试试。玩具跟在指针旁，系统箭头和点击位置保持原样。|選一隻小夥伴試試。玩具跟在游標旁，系統箭頭和點擊位置保持原樣。|Pick a pet to play. Toys follow the pointer without changing its click position.|仲間を選んで遊んでみよう。クリック位置は変わりません。|친구를 골라 보세요. 장난감은 클릭 위치를 바꾸지 않고 포인터를 따라갑니다."));
     for (NSInteger i=0;i<7;i++) {
         PCChoice *b=PCButton(_page,R(21+(i%4)*126,132+(i/4)*104,120,97),W("toy")[i],
             PCGallery,self,@selector(chooseToy:),i);
@@ -417,17 +774,18 @@ static NSTextField *footnote(NSView *parent, NSRect rect, NSString *text) {
     footnote(_page,R(24,246,493,34),tip);
     PCLine(_page,22,284,496);
     [self toggleRow:W("reduce") at:290 value:_model.reduced tag:7];
-    PCLabel(_page,R(24,333,279,24),W("distance"),13,NSFontWeightMedium);
-    NSPopUpButton *distance=[[NSPopUpButton alloc] initWithFrame:R(328,328,192,31) pullsDown:NO];
+    [self toggleRow:L("身体描边|身體描邊|Body outline|体のふちどり|몸 윤곽선") at:326 value:_model.outline tag:9];
+    PCLabel(_page,R(24,367,279,24),W("distance"),13,NSFontWeightMedium);
+    NSPopUpButton *distance=[[NSPopUpButton alloc] initWithFrame:R(328,362,192,31) pullsDown:NO];
     [distance addItemsWithTitles:W("distances")];
     [distance selectItemAtIndex:_model.distance];
     distance.target=self;distance.action=@selector(distanceChanged:);
     distance.accessibilityLabel=W("distance");
     [_page addSubview:distance];
-    [self toggleRow:W("nearby") at:369 value:_model.findSpace tag:8];
+    [self toggleRow:W("nearby") at:397 value:_model.findSpace tag:8];
     NSString *permission=L("需录屏权限。|需錄影權限。|Requires Screen Recording. |画面収録の権限が必要です。|화면 기록 권한이 필요해요. ");
-    footnote(_page,R(24,403,494,48),[NSString stringWithFormat:@"%@%@ %@",permission,W("sampleHint"),W("localHint")]);
-    footnote(_page,R(24,455,494,40),[self sampleStatus]);
+    footnote(_page,R(24,428,494,36),[NSString stringWithFormat:@"%@%@ %@",permission,W("sampleHint"),W("localHint")]);
+    footnote(_page,R(24,464,494,32),[self sampleStatus]);
     PCLine(_page,22,497,496);
     if (_model.previous) {
         NSString *back=[NSString stringWithFormat:@"%@  %@",W("back"),[_model name:_model.previous]];

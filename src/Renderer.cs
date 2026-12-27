@@ -51,7 +51,7 @@ partial class DesktopCat
             demo = input.demo
         };
 
-        if(test)kitten.Step(frame);
+        if(test){frame.animal=coat;kitten.Step(frame);}
         else guide.Cat(kitten,DesktopRole,area,dpi,frame);
 
         Point origin=PaintCat(kitten.x,kitten.y,unit,test?coat:DesktopRole.Id,kitten.pose,input.time);

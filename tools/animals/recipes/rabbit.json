@@ -1,0 +1,59 @@
+{
+  "species": ["rabbit", "兔子", "Rabbit", "domino", "tips", "splash", "freckles"],
+  "gait": "bound",
+  "ears": "long",
+  "mask": "plain",
+  "muzzle": "split",
+  "tail": "bob",
+  "wear": "leaf",
+  "length": 9,
+  "fluff": 7.1,
+  "bands": 0,
+  "ear": 31,
+  "spread": 0.18,
+  "step": 38,
+  "dash": 82,
+  "drop": 5.2,
+  "cheek": 1.35,
+  "wag": 0.15,
+  "eye": 4.68,
+  "socks": 0,
+  "bounce": 7.8,
+  "nose": 2.1,
+  "marks": [
+    [12.4, -4.6, 3.35, 1.7, 0, "inner"]
+  ],
+  "skins": [
+    {
+      "id": 4,
+      "label": "白兔·团子",
+      "english": "Snow bunny",
+      "coat": "#fffaf0",
+      "cream": "#ffffff",
+      "ink": "#3a2431",
+      "detail": "#bd8e88",
+      "inner": "#f9abab",
+      "iris": "#ad646b",
+      "accent": "#72ac5e",
+      "edge": "#8c5a52",
+      "sole": "#fff5ec"
+    },
+    {
+      "id": 5,
+      "label": "奶茶兔",
+      "english": "Milk tea bunny",
+      "coat": "#dcad84",
+      "cream": "#fff6e3",
+      "ink": "#342332",
+      "detail": "#aa7151",
+      "inner": "#ef9794",
+      "iris": "#764341",
+      "accent": "#89b04d",
+      "edge": "#704339",
+      "sole": "#fff4ed",
+      "print": "tips",
+      "hat": "none",
+      "collar": "bow"
+    }
+  ]
+}

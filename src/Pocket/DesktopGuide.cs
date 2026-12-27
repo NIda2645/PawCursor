@@ -207,6 +207,7 @@ namespace Pocket
 
         public void Cat(Kitten kitten,Partner role,RectangleF work,float dpi,FrameInput f)
         {
+            f.animal=role.Id;
             Begin(role,work,dpi,ref f);
             double u=f.unit;
             Vec oldFoot=new Vec(work.Left+kitten.x,work.Top+kitten.y);

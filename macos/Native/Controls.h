@@ -6,7 +6,7 @@ typedef NS_ENUM(NSInteger, PCStyle) {
 
 @interface PCChoice : NSButton
 @property (nonatomic) PCStyle style;
-@property (nonatomic) BOOL picked;
+@property (nonatomic) BOOL picked, styled;
 @property (nonatomic) NSImage *art;
 @end
 

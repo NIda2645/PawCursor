@@ -3,7 +3,7 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
-static const NSInteger counts[] = {14,23,16,1};
+static const NSInteger counts[] = {89,23,16,1};
 static NSInteger integer(id value, NSInteger low, NSInteger high, NSInteger fallback) {
     if (![value isKindOfClass:NSNumber.class]) return fallback;
     NSInteger v = [value integerValue];
@@ -13,6 +13,22 @@ static double pinFraction(id value) {
     if (![value isKindOfClass:NSNumber.class]) return .5;
     double x=[value doubleValue];
     return isfinite(x) ? fmin(1,fmax(0,x)) : .5;
+}
+
+// Saved overrides travel independently of the four placement slots. Ignore
+// invalid or retired entries, retaining every other preference on upgrade.
+static BOOL validAppearance(id entry, NSDictionary *style) {
+    if (!style || ![entry isKindOfClass:NSArray.class] || [entry count]!=13) return NO;
+    NSArray<NSNumber *> *v=entry;
+    if (![style[@"patterns"] containsObject:v[0]] ||
+        integer(v[1],0,[style[@"hair"] boolValue] ? 1 : 0,-1)<0 ||
+        integer(v[2],0,4,-1)<0 || integer(v[3],0,4,-1)<0) return NO;
+    for (NSUInteger i=4;i<13;i++) {
+        if (![v[i] isKindOfClass:NSNumber.class]) return NO;
+        int64_t c=v[i].longLongValue;
+        if (c!=0 && (c < -16777216 || c > -1)) return NO;
+    }
+    return YES;
 }
 
 @implementation PCPick
@@ -34,6 +50,10 @@ static double pinFraction(id value) {
     return _index;
 }
 - (BOOL)figure { return _kind==PCBubu || _kind==PCBalls; }
+- (NSString *)styleKey {
+    if (_kind==PCDuo || self.group) return @"";
+    return @(self.model + (self.figure ? 256 : 0)).stringValue;
+}
 - (BOOL)fixed { return _place>PCSmart && _place<=PCCustom; }
 - (int)spot { return _place==PCPlayful ? -2 : (int)_place-1; }
 - (BOOL)group { return _kind==PCBalls && self.model==40; }
@@ -59,6 +79,7 @@ static NSInteger defaultLanguage(void) {
     NSInteger _active;
     NSMutableDictionary<NSString *,NSImage *> *_images;
     NSData *_userPNG;
+    NSArray<NSNumber *> *_previousLook;
 }
 - (instancetype)initForTest:(BOOL)testing {
     NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
@@ -70,7 +91,20 @@ static NSInteger defaultLanguage(void) {
         NSURL *file=[NSBundle.mainBundle URLForResource:@"Catalog" withExtension:@"json"];
         NSData *raw=file ? [NSData dataWithContentsOfURL:file] : nil;
         _data=raw ? [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil] : nil;
-        if ([_data[@"locales"] count]!=5 || [_data[@"sounds"] count]!=16) return nil;
+        if ([_data[@"locales"] count]!=5 || [_data[@"sounds"] count]!=16 ||
+            ![_data[@"groups"] count] || ![_data[@"styles"] count]) return nil;
+        for (NSDictionary *locale in _data[@"locales"]) {
+            if ([locale[@"cat"] count]!=(NSUInteger)counts[PCCat] ||
+                [locale[@"petMoves"] count]!=(NSUInteger)counts[PCCat]) return nil;
+        }
+        NSMutableDictionary *saved=[NSMutableDictionary dictionary];
+        if ([v[@"outfits"] isKindOfClass:NSDictionary.class]) {
+            for (NSString *key in v[@"outfits"]) {
+                NSArray *entry=v[@"outfits"][key];
+                if (validAppearance(entry,_data[@"styles"][key])) saved[key]=[entry copy];
+            }
+        }
+        _outfits=[saved copy];
         _images=[NSMutableDictionary dictionary];
         _firstLaunch=!v;
         _language=integer(v[@"language"],0,4,testing ? 0 : defaultLanguage());
@@ -88,6 +122,8 @@ static NSInteger defaultLanguage(void) {
         if ([last isKindOfClass:NSDictionary.class]) {
             NSInteger k=integer(last[@"kind"],0,3,-1);
             if (k>=0) _previous=[PCPick load:last kind:k];
+            if (_previous && validAppearance(v[@"lastLook"],[self style:_previous]))
+                _previousLook=[v[@"lastLook"] copy];
         }
         _muted=integer(v[@"mute"],0,1,0);
         _paused=integer(v[@"pause"],0,1,0);
@@ -97,6 +133,7 @@ static NSInteger defaultLanguage(void) {
         _shortcut=integer(v[@"shortcut"],0,1,1);
         _reduced=integer(v[@"reduced"],0,1,0);
         _findSpace=integer(v[@"findSpace"],0,1,0);
+        _outline=integer(v[@"outline"],0,1,1);
         _distance=integer(v[@"distance"],0,2,0);
         _toy=integer(v[@"toy"],0,6,0);
         if ([v[@"png"] isKindOfClass:NSData.class]) {
@@ -111,12 +148,13 @@ static NSInteger defaultLanguage(void) {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
         @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),
-        @"distance":@(_distance)} mutableCopy];
+        @"distance":@(_distance),@"outline":@(_outline),@"outfits":_outfits} mutableCopy];
     for (NSUInteger k=0;k<4;k++) {
         v[[NSString stringWithFormat:@"slot%lu",(unsigned long)k]]=_slots[k].values;
         v[[NSString stringWithFormat:@"gain%lu",(unsigned long)k]]=_levels[k];
     }
     if (_previous) v[@"last"]=_previous.values;
+    if (_previousLook) v[@"lastLook"]=_previousLook;
     if (_userPNG) v[@"png"]=_userPNG;
     return v;
 }
@@ -124,14 +162,35 @@ static NSInteger defaultLanguage(void) {
     if (!_testing) [NSUserDefaults.standardUserDefaults setObject:self.values forKey:@"Studio1"];
 }
 - (PCPick *)live { return _slots[_active]; }
+- (NSDictionary *)style:(PCPick *)pick { return _data[@"styles"][pick.styleKey]; }
+- (NSArray<NSNumber *> *)appearance:(PCPick *)pick {
+    return _outfits[pick.styleKey] ?: [self style:pick][@"look"];
+}
+- (NSString *)titleForGroup:(NSDictionary *)group {
+    return group[_language<2 ? @"zh" : @"en"] ?: group[@"en"];
+}
 - (void)select:(PCPick *)pick {
-    if (![pick.values isEqual:self.live.values]) {
+    NSDictionary *next=_outfits;
+    if (pick==_previous && _previousLook) {
+        NSMutableDictionary *restored=[_outfits mutableCopy];
+        if ([_previousLook isEqual:[self style:pick][@"look"]]) [restored removeObjectForKey:pick.styleKey];
+        else restored[pick.styleKey]=_previousLook;
+        next=restored;
+    }
+    [self select:pick outfits:next];
+}
+- (void)select:(PCPick *)pick outfits:(NSDictionary *)outfits {
+    NSArray *before=[self appearance:self.live];
+    NSArray *after=outfits[pick.styleKey] ?: [self style:pick][@"look"];
+    if (![pick.values isEqual:self.live.values] || (before!=after && ![before isEqual:after])) {
+        _previousLook=before;
         _previous=[self.live copy];
         _active=pick.kind;
         NSMutableArray *a=[_slots mutableCopy];
         a[_active]=[pick copy];
         _slots=a;
     }
+    _outfits=[outfits copy];
     _paused=NO;
     [self save];
 }
@@ -201,6 +260,7 @@ static NSInteger defaultLanguage(void) {
 @implementation PCSound {
     NSMutableDictionary<NSNumber *,AVAudioPlayer *> *_bank;
     NSInteger _gain;
+    AVAudioPlayer *_voice;
 }
 - (instancetype)initWithNames:(NSArray *)names {
     if ((self=[super init])) {
@@ -220,16 +280,34 @@ static NSInteger defaultLanguage(void) {
     }
     return self;
 }
-- (void)stop { for (AVAudioPlayer *p in _bank.allValues) if (p.playing) [p stop]; }
-- (void)play:(uint32_t)bits gain:(NSInteger)gain {
+- (void)stop {
+    [_voice stop]; _voice=nil;
+    for (AVAudioPlayer *p in _bank.allValues) if (p.playing) [p stop];
+}
+- (void)playFrame:(const DisplayFrame *)frame gain:(NSInteger)gain {
+    uint32_t bits=(uint32_t)frame->sounds;
     if (gain!=_gain) {
         _gain=gain;
+        _voice.volume=gain/100.f;
         for (AVAudioPlayer *p in _bank.allValues) p.volume=gain/100.f;
         if (gain==0) [self stop];
     }
     if (!bits || gain==0) return;
-    if (bits & (1u<<16)) {
+    if (bits & PCStopVoice) {
+        [_voice stop]; _voice=nil;
         for (NSNumber *k in @[@7,@9,@10]) [_bank[k] stop];
+    }
+    if ((bits & PCPlayVoice) && frame->wav && frame->wavLength>44 && frame->wavLength<=8*1024*1024) {
+        // The renderer may reuse this memory as soon as the next tick starts.
+        NSData *pcm=[NSData dataWithBytes:frame->wav length:(NSUInteger)frame->wavLength];
+        AVAudioPlayer *player=[[AVAudioPlayer alloc] initWithData:pcm error:nil];
+        if (player.duration>0) {
+            [_voice stop];
+            _voice=player;
+            _decodedVoices++;
+            player.volume=gain/100.f;
+            if ([player play]) _triggered++;
+        }
     }
     for (NSUInteger i=0;i<16;i++) if (bits & (1u<<i)) {
         AVAudioPlayer *p=_bank[@(i)];

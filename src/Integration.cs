@@ -14,11 +14,13 @@ partial class DesktopCat
     readonly Overlay overlay = new Overlay();
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
     readonly string[] predecessors={
-#if PAWCURSOR_PREVIEW
+#if PAW_ANIMAL_LAB
+        @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.RedPanda.Exit",
+#elif PAWCURSOR_PREVIEW
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit", @"Local\PawCursor.Nearby.Exit",
-        @"Local\PawCursor.Nearby2.Exit",
+        @"Local\PawCursor.Nearby2.Exit", @"Local\PawCursor.Nearby3.Exit",
 #else
-        @"Local\PawCursor.Nearby3.Exit",
+        @"Local\PawCursor.AnimalLab.Exit", @"Local\PawCursor.RedPanda.Exit", @"Local\PawCursor.Nearby3.Exit",
 #endif
         @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
     EventWaitHandle openRequested, desktopRequested;
@@ -254,15 +256,27 @@ partial class DesktopCat
         studio.PreviewSound+=delegate(Kitten cat,int id)
         {
             if(studio.Visible && !test && !paused)
+#if PAW_ANIMALS
+                effects.PartnerStep(id,cat.state,clock.Elapsed.TotalSeconds,cat.hit,cat.voice,cat.motionCue);
+#else
                 effects.Step(cat.state,clock.Elapsed.TotalSeconds,Cat.UsesChirp(id),cat.hit,cat.voice,cat.motionCue);
+#endif
         };
         studio.FigureSound+=delegate(Cue cue)
         {
+#if PAW_ANIMALS
+            if(studio.Visible && !test && !paused)effects.FigureCue(studio.Selection,cue,clock.Elapsed.TotalSeconds);
+#else
             if(studio.Visible && !test && !paused)effects.Doll(cue,clock.Elapsed.TotalSeconds);
+#endif
         };
         companions.Sound+=delegate(Cue cue)
         {
+#if PAW_ANIMALS
+            if(!studio.Visible && !paused && !legacy && guide.Audible)effects.FigureCue(companions.Role,cue,clock.Elapsed.TotalSeconds);
+#else
             if(!studio.Visible && !paused && !legacy && guide.Audible)effects.Doll(cue,clock.Elapsed.TotalSeconds);
+#endif
         };
     }
 

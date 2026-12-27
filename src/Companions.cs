@@ -92,6 +92,13 @@ internal sealed class Companions
             case 9: if(Role.Duo) Duet.Settle(); break;
             case 10: Actors.Wake(); if(Role.ArtId==0)Actors.Actor(0).ClearExpression();break;
         }
+#if PAW_ANIMALS
+        if(Sound!=null){
+            if((key==6||key==7)&&Role.ArtId==0)Sound(key==6?Cue.Wow:Cue.Grin);
+            if((key==8||key==9)&&Role.Duo)Sound(key==8?Cue.Chase:Cue.Settle);
+            if(key==10)Sound(Cue.Rise);
+        }
+#endif
     }
     public void Step(double dt,Vec pointer,bool input)
     {

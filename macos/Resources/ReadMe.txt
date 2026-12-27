@@ -1,4 +1,4 @@
-PawCursor 2.2  ·  macOS
+PawCursor 2.3  ·  macOS
 Apple 芯片和 Intel Mac 共用一个安装包，系统要求 macOS 14 或更高版本。
 
 安装
@@ -15,7 +15,11 @@ https://support.apple.com/zh-cn/102445
 
 怎么玩
   左键、右键、滚轮分别试一试。按住 ⌥ 再点按可以模拟中键。
-  选一只猫咪或小熊猫，再试试小鱼干、激光红点或毛线球。玩具在系统指针旁显示。
+  在“小伙伴”里点选种类。鸟类、仓鼠和貂类还能通过下拉菜单切换品种。
+  在“花色与配件”里选图案、帽子、围巾等，再点色块调颜色。仓鼠也可切换长短毛。
+  卜卜和单球各有自己的搭配。五球同台时会沿用五颗基础单球的装扮。
+  “换到桌面”会保存本次编辑的全部搭配，关闭窗口则放弃试搭。设置中可关闭身体描边。
+  到“动作”点“试听”可听当前伙伴的声音，玩具在系统指针旁显示。
   在“伙伴”页选择“智能陪伴”“贴身互动”或固定位置。所有伙伴都可以按 F2 取点。
   智能陪伴下，单击松开时小猫拍爪，拖选时会等你。快速甩远指针再停下试试飞扑。
   围着小猫的身体画一圈，看看它会不会晕倒。可在“设置”里调整跟随距离。
@@ -27,12 +31,19 @@ https://support.apple.com/zh-cn/102445
   在智能陪伴模式下，指针停稳后按需读取附近一小块画面，每秒最多一次。
   仅在本机分析颜色和边缘，不保存或上传采样图像。在“设置”中随时可以关闭。
 
-PawCursor 2.2  ·  macOS
+PawCursor 2.3  ·  macOS
 One Universal app for Apple silicon and Intel Macs running macOS 14 or later.
 Drag PawCursor to Applications. Eject the disk image and launch the installed copy.
 If you chose the ZIP, unzip it and move PawCursor.app to Applications instead.
 Use the menu bar paw or Option-P to open Studio. Choose a companion and select
 “Use on desktop”. Option-click acts as a middle click. Quit from the paw menu.
+
+Pick a species in Friends. Birds, hamsters and mustelids also have a variety menu.
+In Customize, choose a pattern and accessories, then click a swatch to edit its
+color. Hamsters can have short or long hair. Each preset keeps its own look.
+Five Balls uses the looks of its five individual members. Use on desktop saves
+all current edits. Close Studio to discard draft looks. The body outline can
+be turned off in Settings. Preview each companion's voice in Actions.
 
 Choose Smart, Playful or a fixed spot in Partners. In Smart mode, clicks register
 on release and the companion waits while you drag. Flick the pointer away and

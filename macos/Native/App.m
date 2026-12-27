@@ -20,7 +20,7 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     NSInteger _buttons, _wheel, _action, _rest;
     NSUInteger _down;
     BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen, _manualTest;
-    NSInteger _menuLanguage;
+    NSInteger _menuLanguage, _soundRole;
     int _foreground;
     CFTimeInterval _nextFocus;
 }
@@ -40,7 +40,10 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     _studio=[[PCStudio alloc] initWithModel:_model];
     _studio.host=self;
     _item=[NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    _item.button.image=PCSymbol(@"pawprint.fill",16);
+    NSString *glyphPath=[NSBundle.mainBundle pathForResource:@"TrayTemplate" ofType:@"png"];
+    NSImage *glyph=glyphPath ? [[NSImage alloc] initWithContentsOfFile:glyphPath] : nil;
+    glyph.size=NSMakeSize(17,17);
+    _item.button.image=glyph ?: PCSymbol(@"pawprint.fill",16);
     _item.button.image.template=YES;
     if (!_item.button.image) _item.button.title=@"P";
     _item.button.accessibilityLabel=@"PawCursor";
@@ -212,7 +215,9 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
 }
 - (void)apply:(PCPick *)pick {
     if (!pick || _studio.window.attachedSheet) return;
-    [_model select:pick];
+    if (self.onStage && pick==_studio.draft)
+        [_model select:pick outfits:_studio.draftOutfits];
+    else [_model select:pick];
     [self dismiss];
     [self configureMenu];
 }
@@ -359,7 +364,22 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
         ((_drag && _model.yarn) ? PCGrab : 0) | (_model.play ? PCPlay : 0) |
         (_drag ? PCDrag : 0) | ((down&1) ? PCHeld : 0) | (_menuOpen ? PCMenu : 0) |
         ((_model.reduced && !stage) ? PCReduce : 0) | ((int)_model.distance*PCDistance) |
-        (sample ? PCSample : 0);
+        (sample ? PCSample : 0) | (_model.outline ? 0 : PCHideOutline);
+    if (pick.group) {
+        NSDictionary *saved=stage ? _studio.draftOutfits : _model.outfits;
+        for (NSUInteger j=0;saved.count && j<5;j++) {
+            NSArray<NSNumber *> *look=saved[@(256+25+j).stringValue];
+            if (look.count!=13) continue;
+            request.flags|=PCHasLook;
+            for (NSUInteger i=0;i<13;i++) request.look[13*j+i]=look[i].intValue;
+        }
+    } else {
+        NSArray<NSNumber *> *look=stage ? _studio.appearance : [_model appearance:pick];
+        if (look.count==13) {
+            request.flags|=PCHasLook;
+            for (NSUInteger i=0;i<13;i++) request.look[i]=look[i].intValue;
+        }
+    }
     request.buttons=(int)_buttons; request.scroll=(int)_wheel; request.action=(int)_action;
     request.toy=pick.kind==PCCat ? (int)_model.toy : 0;
     request.volume=(int)[_model gain:pick.kind];
@@ -377,7 +397,12 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     _frames++;
     _rest=f.rest;
     _model.samples=f.samples;_model.sampleState=f.sampleState;_model.sampleTenths=f.sampleTenths;
-    [_sound play:(uint32_t)f.sounds gain:request.volume];
+    NSInteger soundRole=(pick.kind<<16)|pick.model;
+    if (_soundRole!=soundRole) {
+        [_sound stop];
+        _soundRole=soundRole;
+    }
+    [_sound playFrame:&f gain:request.volume];
     NSInteger toy=f.holding ? 3 : request.toy;
     NSImage *image=toy>0 ? [_model toyImage:toy] : nil;
     BOOL trail=(toy==1 && _model.trail && (stage || !_model.reduced));

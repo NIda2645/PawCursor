@@ -122,6 +122,9 @@ internal sealed partial class Cat
     void DrawCall(Graphics g,double alpha)
     {
         if(alpha<=.02)return;
+#if PAW_ANIMALS
+        if(animal!=null){VoiceRipple(g,alpha);return;}
+#endif
         double pop=.74+.26*Ease.Smooth(alpha)+.095*Ease.Pulse(p.phase,.204,.079);
         float bx=(float)Ease.Bound(head.x+body.nose.x*17,-60,60);
         float by=(float)Ease.Bound(head.y-62,-124,-52)+(float)(Math.Sin(p.phase*Math.PI*2)*1.5);
@@ -227,6 +230,7 @@ internal sealed partial class Cat
             double fade=Ease.Window(u,0,.16,.74,1)*alpha;
             if(fade<=.02)continue;
             float side=k==0?-19f:k==1?21f:14f;
+            if(coat==RedPanda && p.cradle.y>0)side=k==0?-31f:k==1?30f:25f;
             float hx=cx+side+(float)(Math.Sin(u*Math.PI*2+k)*3.5);
             float hy=cy-(float)(u*24)+(k==2?6:0);
             float sz=3.8f+(float)(Math.Sin(u*Math.PI)*2.0);
@@ -234,7 +238,7 @@ internal sealed partial class Cat
             DrawHeart(g,hx,hy,sz,FadeColor(baseCol,fade),Color.FromArgb((int)(90*fade),255,255,255));
         }
         // Subtle purr vibration arcs flanking the spinning body.
-        if(alpha>.5)
+        if(alpha>.5 && !(coat==RedPanda && p.cradle.y>0))
         {
             double vib=Ease.Ramp(alpha,.5,.85);
             int a=(int)Math.Round(125*vib);
@@ -346,7 +350,11 @@ internal sealed partial class Cat
         }
         if(p.spinner>.02)DrawSpinner(g,p.spinner);
         if(p.snooze>.02)DrawSnooze(g,p.snooze);
+#if PAW_ANIMALS
+        if(p.hearts>.02&&animal==null&&coat!=RedPanda)DrawHearts(g,p.hearts);
+#else
         if(p.hearts>.02)DrawHearts(g,p.hearts);
+#endif
         if(p.stars>.02)DrawStars(g,p.stars);
         if(p.call>.02)DrawCall(g,p.call);
     }

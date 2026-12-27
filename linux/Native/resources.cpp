@@ -65,6 +65,27 @@ void Settings::load(string directory) {
     play=integer(file,"studio","reaction",0,1,1);
     yarn=integer(file,"studio","yarn",0,1,1);
     windowed=integer(file,"studio","windowed",0,1,0);
+    outline=integer(file,"studio","outline",0,1,1);
+    // Keep the old family indices stable. Styling uses the renderer's
+    // identity, including the gaps in the Bubu artwork numbering.
+    looks.clear();
+    if(g_key_file_has_group(file,"looks")){
+        gsize length=0;
+        auto entries=g_key_file_get_keys(file,"looks",&length,nullptr);
+        for(gsize i=0;i<length;i++){
+            gint64 id=g_ascii_strtoll(entries[i],nullptr,10);
+            if(id<0 || id>296 || to_string(id)!=entries[i])continue;
+            gsize n=0;
+            auto values=g_key_file_get_integer_list(file,"looks",entries[i],&n,nullptr);
+            Look v{};
+            if(values && n==v.size()){
+                std::copy_n(values,n,v.begin());
+                looks[int(id)]=v;
+            }
+            g_free(values);
+        }
+        g_strfreev(entries);
+    }
     for(int k=0;k<4;k++){
         slots[k]=load_pick(file,k,keys[k]);
         gain[k]=integer(file,keys[k],"volume",0,100,35);
@@ -81,6 +102,9 @@ bool Settings::save() const {
     set("active",active);set("language",lang);set("toy",toy);set("muted",muted);
     set("distance",distance);set("reduced",reduced);set("find_space",find_space);
     set("paused",paused);set("trail",trail);set("reaction",play);set("yarn",yarn);set("windowed",windowed);
+    set("outline",outline);
+    for(auto row:looks)g_key_file_set_integer_list(file,"looks",to_string(row.first).c_str(),
+                                                   row.second.data(),row.second.size());
     for(int k=0;k<4;k++) {
         save_pick(file,keys[k],slots[k]);
         g_key_file_set_integer(file,keys[k],"volume",gain[k]);
@@ -114,10 +138,82 @@ bool Resources::custom(const string& path,const string& save_to) {
     toys[6]=b;
     return true;
 }
+bool Style::valid(const Look& v) const {
+    if(std::find(patterns.begin(),patterns.end(),v[0])==patterns.end())return false;
+    if(v[1]<0 || v[1]>(hair?1:0) || v[2]<0 || v[2]>4 || v[3]<0 || v[3]>4)return false;
+    for(int i=0;i<9;i++)if(v[4+i] && ((uint32_t(v[4+i])>>24)!=255 || !allows(i)))return false;
+    return true;
+}
+bool Resources::load_catalog(Settings& s) {
+    auto locales=get(catalog,"locales"),families=get(catalog,"groups"),all=get(catalog,"styles");
+    if(items(locales)!=5 || items(families)<1 || !json_object_is_type(all,json_type_object))return false;
+    for(int j=0;j<items(locales);j++){
+        auto locale=at(locales,j),moves=get(locale,"petMoves");
+        if(items(get(locale,"cat"))!=count[Cats] || items(moves)!=count[Cats] ||
+           items(get(locale,"prints"))<17)return false;
+        for(int k=0;k<count[Cats];k++)if(items(at(moves,k))!=13)return false;
+    }
+    group_of.fill(-1);
+    groups.clear();
+    styles.clear();
+    for(int j=0;j<items(families);j++){
+        auto entry=at(families,j),lines=get(entry,"lines");
+        Group group{str(get(entry,"key")),str(get(entry,"zh")),str(get(entry,"en")),{}};
+        if(group.key.empty() || items(lines)==0)return false;
+        for(int k=0;k<items(lines);k++){
+            auto line=at(lines,k),ids=get(line,"ids");
+            Line set{str(get(line,"zh")),str(get(line,"en")),{}};
+            if(items(ids)==0)return false;
+            for(int n=0;n<items(ids);n++){
+                int id=json_object_get_int(at(ids,n));
+                if(id<0 || id>=count[Cats] || group_of[id]!=-1)return false;
+                group_of[id]=j;
+                line_of[id]=k;
+                set.ids.push_back(id);
+            }
+            group.lines.push_back(std::move(set));
+        }
+        groups.push_back(std::move(group));
+    }
+    for(int group:group_of)if(group<0)return false;
+    for(int k=0;k<3;k++)for(int i=0;i<count[k];i++){
+        int id=Pick{k,i}.style_id();
+        auto data=get(all,to_string(id).c_str());
+        if(!data && k==Balls && i==15)continue;
+        if(!data)return false;
+        auto look=get(data,"look"),palette=get(data,"palette"),parts=get(data,"parts"),patterns=get(data,"patterns");
+        if(items(look)!=13 || items(palette)!=9 || items(patterns)==0)return false;
+        Style style;
+        style.hair=json_object_get_boolean(get(data,"hair"));
+        for(int n=0;n<13;n++)style.original[n]=json_object_get_int(at(look,n));
+        for(int n=0;n<9;n++)style.palette[n]=json_object_get_int(at(palette,n));
+        for(int n=0;n<items(parts);n++){
+            int part=json_object_get_int(at(parts,n));
+            if(part<0 || part>=9)return false;
+            style.parts.push_back(part);
+        }
+        for(int n=0;n<items(patterns);n++){
+            int pattern=json_object_get_int(at(patterns,n));
+            if(pattern<0 || pattern>16 || pattern==5)return false;
+            style.patterns.push_back(pattern);
+        }
+        if(!style.valid(style.original))return false;
+        styles.emplace(id,std::move(style));
+    }
+    // A corrupt entry must neither invalidate another preset nor reach
+    // the renderer as an unchecked pattern, part, or transparent colour.
+    for(auto it=s.looks.begin();it!=s.looks.end();){
+        auto style=styles.find(it->first);
+        if(style==styles.end() || !style->second.valid(it->second) || it->second==style->second.original)
+            it=s.looks.erase(it);
+        else ++it;
+    }
+    return true;
+}
 bool Resources::init(string dir,Settings& s) {
     root=dir+"/";
     catalog=json_object_from_file((root+"Catalog.json").c_str());
-    if (!catalog || !get(catalog,"locales") || json_object_array_length(get(catalog,"locales"))!=5)return false;
+    if(!catalog || !load_catalog(s))return false;
     icon=png(root+"AppIcon.png",128);
     if(!icon)return false;
     for (int k=0;k<3;k++)for(int i=0;i<count[k];i++){
@@ -146,5 +242,13 @@ const char* App::word(const char* key,int index) const {
 const char* App::name(Pick p) const {
     static const char* groups[]={"cat","bubu","balls","duo"};
     return word(groups[p.kind],p.index);
+}
+const char* App::move(Pick p,int action) const {
+    if(p.kind!=Cats)return word("figMove",action);
+    auto table=get(at(get(res.catalog,"locales"),prefs.lang),"petMoves");
+    auto label=str(at(at(table,p.index),action));
+    if(*label)return label;
+    if(p.index==panda && (action==3 || action==8))return word(action==3?"chirp":"tailHug");
+    return word("catMove",action);
 }
 }

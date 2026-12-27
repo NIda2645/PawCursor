@@ -1,3 +1,4 @@
+#include <stddef.h>
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
@@ -7,6 +8,9 @@ typedef struct {
     double width, height, scale, x, y, delta, pinX, pinY;
     int32_t kind, model, size, spot, flags, buttons, scroll, action, toy, volume;
     int32_t display, left, top, foreground;
+    // 13 integers per actor (print, hair, hat, collar, nine ARGB channels).
+    // Five Balls sends five consecutive looks, solo actors only use the first.
+    int32_t look[65];
 } Tick;
 
 typedef struct {
@@ -19,11 +23,16 @@ typedef struct {
     ImagePlane front, back;
     double alpha;
     int32_t sounds, rest, holding, samples, sampleTenths, sampleState;
+    const uint8_t *wav; // Borrowed until the next PawTick, just like the image planes.
+    int32_t wavLength;
 } DisplayFrame;
 
 enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16, PCDrag=32, PCReduce=64,
-       PCNoPointer=128, PCMenu=256, PCHeld=512, PCDistance=1024, PCSample=4096 };
-_Static_assert(sizeof(Tick)==120 && sizeof(DisplayFrame)==144, "scene layout");
+       PCNoPointer=128, PCMenu=256, PCHeld=512, PCDistance=1024, PCSample=4096,
+       PCHideOutline=16384, PCHasLook=32768 };
+enum { PCStopVoice=1<<16, PCPlayVoice=1<<17, PCTestSound=99 };
+_Static_assert(sizeof(Tick)==384 && sizeof(DisplayFrame)==160 &&
+    offsetof(Tick,look)==120 && offsetof(DisplayFrame,wav)==144, "scene layout");
 enum { PCSmart=0, PCCustom=5, PCPlayful=6 };
 typedef int (*PawTick)(const Tick *, DisplayFrame *);
 enum { PCCat, PCBubu, PCBalls, PCDuo };
@@ -33,6 +42,7 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) double pinX, pinY;
 @property (nonatomic) uint32_t display;
 @property (nonatomic, readonly) NSInteger model;
+@property (nonatomic, readonly) NSString *styleKey;
 @property (nonatomic, readonly) BOOL group, figure, fixed;
 @property (nonatomic, readonly) int spot;
 @property (nonatomic, readonly) NSDictionary *values;
@@ -48,7 +58,8 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic, readonly) BOOL testing, firstLaunch;
 @property (nonatomic) BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
 @property (nonatomic) NSInteger language, toy, distance;
-@property (nonatomic) BOOL reduced, findSpace;
+@property (nonatomic) BOOL reduced, findSpace, outline;
+@property (nonatomic, readonly) NSDictionary<NSString *,NSArray<NSNumber *> *> *outfits;
 @property (nonatomic) int samples, sampleTenths, sampleState;
 @property (nonatomic) NSImage *custom;
 - (instancetype)initForTest:(BOOL)testing;
@@ -56,6 +67,10 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 - (NSDictionary *)values;
 - (void)save;
 - (void)select:(PCPick *)pick;
+- (void)select:(PCPick *)pick outfits:(NSDictionary *)outfits;
+- (NSDictionary *)style:(PCPick *)pick;
+- (NSArray<NSNumber *> *)appearance:(PCPick *)pick;
+- (NSString *)titleForGroup:(NSDictionary *)group;
 - (NSString *)local:(NSString *)pipe;
 - (NSArray<NSString *> *)names:(NSInteger)kind;
 - (NSString *)name:(PCPick *)pick;
@@ -67,9 +82,9 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @end
 
 @interface PCSound : NSObject
-@property (nonatomic, readonly) NSUInteger loaded, triggered;
+@property (nonatomic, readonly) NSUInteger loaded, triggered, decodedVoices;
 - (instancetype)initWithNames:(NSArray *)names;
-- (void)play:(uint32_t)bits gain:(NSInteger)gain;
+- (void)playFrame:(const DisplayFrame *)frame gain:(NSInteger)gain;
 - (void)stop;
 @end
 
@@ -102,6 +117,8 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic, readonly) NSWindow *window;
 @property (nonatomic, readonly) PCCanvas *stage;
 @property (nonatomic, readonly) PCPick *draft;
+@property (nonatomic, readonly) NSDictionary<NSString *,NSArray<NSNumber *> *> *draftOutfits;
+@property (nonatomic, readonly) NSArray<NSNumber *> *appearance;
 @property (nonatomic, readonly) PCModel *model;
 @property (nonatomic, readonly) NSInteger tab;
 @property (nonatomic, weak) id<PCStudioHost> host;

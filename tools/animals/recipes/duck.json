@@ -1,0 +1,38 @@
+{
+  "species": ["birds", "鸟类", "Birds", "bib", "tips", "splash", "freckles"],
+  "gait": "waddle",
+  "ears": "tuft",
+  "mask": "plain",
+  "muzzle": "beak",
+  "tail": "none",
+  "wear": "none",
+  "length": 0,
+  "fluff": 1,
+  "bands": 0,
+  "ear": 5.1,
+  "spread": 0,
+  "step": 29,
+  "dash": 69,
+  "drop": 0,
+  "cheek": 2.9,
+  "wag": 0.64,
+  "eye": 4.72,
+  "socks": 0,
+  "bounce": 2.65,
+  "nose": 6.2,
+  "marks": [[13.25,-5.6,3.54,1.75,0.14,"inner"]],
+  "skins": [
+    {
+      "id": 64, "label": "小黄鸭", "english": "Duckling",
+      "coat": "#ffd058", "cream": "#fff2bc", "ink": "#342022",
+      "detail": "#ff9132", "inner": "#fb9170", "iris": "#ac6236",
+      "accent": "#1eafa3", "edge": "#8b472a", "sole": "#f78324"
+    },
+    {
+      "id": 65, "label": "绿头鸭", "english": "Mallard",
+      "coat": "#168670", "cream": "#fdf8e4", "ink": "#211929",
+      "detail": "#ffc340", "inner": "#edb77c", "iris": "#cc833c",
+      "accent": "#b84743", "edge": "#3b3439", "sole": "#f58a31"
+    }
+  ]
+}

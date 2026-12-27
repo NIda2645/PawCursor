@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
 using Pocket;
 
-// The Mac host owns playback. The simulation emits events at the same
-// contacts as the Windows edition, including both passes of the face wash.
-internal sealed class Effects : IDisposable
+// Both native hosts own playback and volume. PartnerSounds builds a single
+// bank for the selected partner and delivers PCM only on an actual event.
+internal sealed partial class Effects : IDisposable
 {
     internal static readonly string[] Names = {
         "meow","chirp","pat","tap","both","rub","drop","roll","fall","purr","sleep",
@@ -15,29 +17,84 @@ internal sealed class Effects : IDisposable
     readonly bool testing;
     string previous = "", playing = "";
     double lastPat = -1, lastVoice = -1, lastSleep = -10, sleepStart, lastFoley = -2;
-    int volume = 35, pending;
+    readonly Dictionary<string,byte[]> players = new();
+    readonly object gate = new();
+    GCHandle pinned;
+    byte[] queued;
+    int events, pending;
+    internal const int StopFlag=1<<16, WaveFlag=1<<17;
+    internal int LastEvents { get; private set; }
+    internal int Volume { get; private set; }
     public Effects(bool testing) => this.testing = testing;
-    public void SetVolume(int gain) => volume = gain;
+    public void SetVolume(int gain)
+    {
+        int next=gain>0?100:0;
+        if (next==Volume) return;
+        ResetScene();
+        Volume=next;
+        if (next==0 || players.Count!=0) return;
+        foreach(string name in Names)
+        {
+            int synth=Array.IndexOf(Extras,name);
+            if(synth>=0)players.Add(name,Foley.Synthesize(synth));
+            else
+            {
+                using var stream=typeof(Effects).Assembly.GetManifestResourceStream(name+".wav")
+                    ?? throw new InvalidDataException(name);
+                byte[] bytes=new byte[checked((int)stream.Length)];
+                stream.ReadExactly(bytes);
+                players.Add(name,bytes);
+            }
+        }
+    }
     void Play(string name)
     {
-        if (volume <= 0) return;
-        int id = Array.IndexOf(Names, name);
-        if (id < 0) throw new InvalidOperationException(name);
-        if (testing) Tested.Add(name);
-        pending |= 1 << id;
+        if (Volume==0) return;
+        if (testing) { Tested.Add(name); return; }
+        string key=ResolveClip(name);
+        if(!players.TryGetValue(key,out queued))throw new InvalidDataException(key);
+        AuditedClip=key;
+        int id=Array.IndexOf(Names,name=="wave"?"cheer":name=="dizzy"?"fall":name);
+        if(id>=0)events|=1<<id;
         playing = name;
+    }
+    public void Example(Partner role)
+    {
+        if (Volume==0) return;
+        ChooseVoice(role.Kind, role.Id);
+        Play(role.Kind==Partner.Cat?"meow":role.Group?"wave":"pop");
     }
     public void Stop()
     {
-        if (playing.Length > 0) pending |= 1 << 16;
+        if (playing.Length > 0) pending |= StopFlag;
+        queued=null;
         previous = playing = "";
     }
-    public void Reset()
+    public void ResetScene()
     {
         Stop();
+        pendingStep=false;
+        events=0;
         lastPat = lastVoice = lastFoley = lastSleep = -10;
     }
-    public int Take() { int x = pending; pending = 0; return x; }
+    public void Take(ref DisplayFrame result)
+    {
+        // The host copies the WAV before the next callback. Pin only the
+        // selected array during that interval, never the whole sound bank.
+        if(pinned.IsAllocated)pinned.Free();
+        result.Sounds=pending;
+        result.Wav=0;result.WavLength=0;
+        if(queued!=null && Volume>0)
+        {
+            pinned=GCHandle.Alloc(queued,GCHandleType.Pinned);
+            result.Wav=pinned.AddrOfPinnedObject();
+            result.WavLength=queued.Length;
+            result.Sounds|=WaveFlag;
+        }
+        LastEvents=events;
+        queued=null;
+        events=pending=0;
+    }
     public void Doll(Cue cue, double now)
     {
         if (cue == Cue.Dizzy) { lastFoley=now; Play("fall"); return; }
@@ -101,5 +158,9 @@ internal sealed class Effects : IDisposable
             Play(chirp ? "chirp" : "meow");
         }
     }
-    public void Dispose() => Stop();
+    public void Dispose()
+    {
+        Stop();
+        if(pinned.IsAllocated)pinned.Free();
+    }
 }

@@ -63,12 +63,17 @@ sealed partial class StudioWindow
     {
         foreach(var b in heads)if(b!=null)b.Dispose();
         Array.Clear(heads,0,heads.Length);
+        foreach(Bitmap b in wordmarks)if(b!=null)b.Dispose();
+        Array.Clear(wordmarks,0,wordmarks.Length);
         foreach(var f in fonts.Values)f.Dispose();
         fonts.Clear();
         centered.Dispose(); start.Dispose();
     }
     void Portrait(Graphics g,int coat,RectangleF box)
     {
+#if PAW_ANIMALS
+        if((!Cat.BodyOutline||coat>Cat.Cameo) && heads[coat]==null)heads[coat]=AnimalBook.Portrait(coat);
+#endif
         if(heads[coat]==null)
         {
             using(var stream=typeof(StudioWindow).Assembly.GetManifestResourceStream("cat"+coat+".png"))
@@ -98,15 +103,24 @@ sealed partial class StudioWindow
         }
     }
 
-    static void DrawPawIcon(Graphics g, float x, float y, Color ink, float scale)
+    readonly Bitmap[] wordmarks=new Bitmap[2];
+    void PaintWordmark(Graphics g)
     {
-        using (var br = new SolidBrush(ink))
+        int key=dark?1:0;
+        if(wordmarks[key]==null)
         {
-            g.FillEllipse(br, x - 4.8f * scale, y - 0.6f * scale, 9.6f * scale, 7.0f * scale);
-            g.FillEllipse(br, x - 6.8f * scale, y - 5.6f * scale, 3.4f * scale, 4.0f * scale);
-            g.FillEllipse(br, x - 1.8f * scale, y - 7.6f * scale, 3.6f * scale, 4.2f * scale);
-            g.FillEllipse(br, x + 3.2f * scale, y - 5.6f * scale, 3.4f * scale, 4.0f * scale);
+            string file=dark?"pawcursor-horizontal-dark.png":"pawcursor-horizontal.png";
+            using(var stream=typeof(StudioWindow).Assembly.GetManifestResourceStream(file))
+            {
+                if(stream==null){Write(g,"PawCursor Studio",R(24,0,201,62),18,ink,true,true);return;}
+                using(var src=new Bitmap(stream))wordmarks[key]=new Bitmap(src);
+            }
         }
+        var mode=g.InterpolationMode;
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+        g.DrawImage(wordmarks[key],R(22,14,162.56f,34));
+        g.InterpolationMode=mode;
+        Write(g,"Studio",R(190,1,46,62),12,muted,true,true);
     }
 
     void AddZone(RectangleF r, string tag, int index, string label="",bool selected=false)
@@ -162,9 +176,7 @@ sealed partial class StudioWindow
     void Header(Graphics g)
     {
         Divider(g,0,TitleH,LogicalW);
-        FillRound(g,R(24,15,32,32),10,accent,Color.Transparent,0);
-        DrawPawIcon(g,40,32,Color.White,1.42f);
-        Write(g,"PawCursor Studio",R(64,0,176,62),18,ink,true,true);
+        PaintWordmark(g);
         if(current.HasKey && current.StudioKey)
         {
             var key=R(241,19,57,24);
@@ -189,7 +201,13 @@ sealed partial class StudioWindow
         }
         AddZone(close,"hide",0,words.ClosePanel);
     }
-    float KittenZoom {get{return Selection.Size==0?1.16f:Selection.Size==1?1.38f:1.56f;}}
+    float KittenZoom {get{
+        float s=Selection.Size==0?1.16f:Selection.Size==1?1.38f:1.56f;
+#if PAW_ANIMALS
+        if(family==0)s*=AnimalBook.Scale(Selection.Id);
+#endif
+        return s;
+    }}
     Vec StageFoot()
     {
         // Share this projection with pointer gestures near the stage edges.
@@ -199,15 +217,29 @@ sealed partial class StudioWindow
     void PaintActors(Graphics g)
     {
         if(previewCat==null)previewCat=new Cat(3);
+#if PAW_ANIMALS
+        previewCat.Preview=family==0&&looks!=null?(PetLook?)looks[Selection.Id]:null;
+#endif
         if(family==0)
         {
             float u=KittenZoom;
             Vec feet=StageFoot();
             g.TranslateTransform((float)feet.X,(float)feet.Y);
             g.ScaleTransform(u,u);
+#if PAW_ANIMALS
+            previewCat.Draw(g,Selection.Id,Inspecting?InspectionPose():previewKitten.pose,now);
+#else
             previewCat.Draw(g,Selection.Id,previewKitten.pose,now);
+#endif
         }
+#if PAW_ANIMALS
+        else{
+            Art.StylePreview=looks;
+            try{cast.Draw(g,previewCat);}finally{Art.StylePreview=null;}
+        }
+#else
         else cast.Draw(g,previewCat);
+#endif
     }
     void PaintStage(Graphics g,bool full)
     {
@@ -253,6 +285,11 @@ sealed partial class StudioWindow
                 if(full)AddZone(sound,"audio",0,words.Audio+" "+soundText);
                 if(!full) {g.Restore(before);return;}
                 Write(g,words.Name(Selection),R(39,370,332,36),21,ink,true);
+#if PAW_ANIMALS
+                if(family==0&&activeTab==0&&detailView)
+                    ViewButtons(g);
+                else
+#endif
                 if(family==1 && Selection.Id==0)
                 {
                     string[] text={words.Normal,words.Moves[6],words.Moves[7]};
@@ -269,6 +306,9 @@ sealed partial class StudioWindow
                 else
                 {
                     string label=family==0?words.CatHint:family==3?words.PairTip:Selection.Group?words.GroupTip:words.Help;
+#if PAW_ANIMALS
+                    if(family==0&&Effects.Voice(Selection.Id)!="cat")label=T("试试下方互动，点右上角调节音量","Try a gesture below. Tap the volume above to adjust.");
+#endif
                     Write(g,label,R(36,409,338,31),12.5f,muted);
                 }
             }
@@ -280,28 +320,47 @@ sealed partial class StudioWindow
         PaintStage(g,true);
         for(int i=0;i<3;i++)
         {
+#if PAW_ANIMALS
+            int id=PartnerShortcut(i);
+#else
             int id=family==0?(i==2?12:i):i==2?(Selection.Group?4:3):i;
+#endif
             string tag=family==0?"cat":"move";
             RectangleF box=R(24+i*122,473,118,59);
             bool hover=IsHover(tag,id);
             if(hover) FillRound(g,box,12,peach,Color.Transparent,0);
             if(i>0)using(var p=new Pen(line))g.DrawLine(p,box.X-2,484,box.X-2,521);
             Write(g,family==0?words.Quick+(i+1):words.Keys[i],R(box.X,476,box.Width,20),11.5f,muted);
-            Write(g,family==0?Loc.QuickChips[i]:words.Moves[id],R(box.X,496,box.Width,30),14,hover?accentInk:ink,true);
-            AddZone(box,tag,id,family==0?Loc.QuickChips[i]:words.Moves[id]);
+#if PAW_ANIMALS
+            string title=family==0?PartnerAction(id):words.Moves[id];
+#else
+            string title=family==0?Loc.QuickChips[i]:words.Moves[id];
+#endif
+            Write(g,title,R(box.X,496,box.Width,30),14,hover?accentInk:ink,true);
+            AddZone(box,tag,id,title);
         }
         bool pending=!Book.Current.Equals(Selection);
+#if PAW_ANIMALS
+        bool edited=ChangedLooks();
+        pending|=edited;
+        string applyCaption=edited?T("保存搭配并应用","Save & apply"):pending?words.Select:words.Close;
+#else
+        string applyCaption=pending?words.Select:words.Close;
+#endif
         var apply=R(24,548,LeftW,50);
         FillRound(g,apply,14,IsHover("apply",0)?C(0xa43d0c):C(0xba470e),Color.Transparent,0);
-        Write(g,pending?words.Select:words.Close,apply,15,Color.White,true);
+        Write(g,applyCaption,apply,15,Color.White,true);
         using(var p=new Pen(Color.White,1.8f){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round})
         {
             g.DrawLine(p,346,573,362,573);g.DrawLine(p,356,567,362,573);g.DrawLine(p,356,579,362,573);
         }
-        AddZone(apply,"apply",0,pending?words.Select:words.Close);
+        AddZone(apply,"apply",0,applyCaption);
         string note=!current.Saved?words.SaveError:!current.ArtReady?words.Missing:current.Legacy?words.OldHint:
             current.StudioKey&&!current.HasKey?words.LostKey:current.Paused?words.Paused:pending?words.Pending:
             current.HasPause?words.PauseKey+"    "+words.PauseKeys[current.PauseKey]:words.Applied;
+#if PAW_ANIMALS
+        if(edited&&current.Saved)note=T("保存所有改过的款式，关闭窗口则放弃本次修改","Saves all edits. Closing the window discards them.");
+#endif
         Write(g,note,R(24,604,LeftW,31),12,!current.Saved || !current.ArtReady?warning:muted);
     }
     public void RenderTo(Graphics g,bool darkMode,bool recordZones)
@@ -312,7 +371,11 @@ sealed partial class StudioWindow
         Colors(darkMode); SetQuality(g);
         using(var brush=new SolidBrush(paper))g.FillRectangle(brush,0,0,LogicalW,LogicalH);
         Header(g); LeftColumn(g);
+#if PAW_ANIMALS
+        Bar(g,R(Rx,82,Rw,43),new[]{T("小伙伴","Friends"),words.Pointer,words.Actions,words.Settings},activeTab,"tab",14);
+#else
         Bar(g,R(Rx,82,Rw,43),new[]{words.Partners,words.Pointer,words.Actions,words.Settings},activeTab,"tab",14);
+#endif
         switch(activeTab)
         {
             case 0: Gallery(g);break;

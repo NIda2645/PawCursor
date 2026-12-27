@@ -41,6 +41,7 @@ namespace Pocket
                     using(var studio=new StudioWindow())studio.Comfort();
                 if(args.Length==0 || args[0]=="steady")SteadyChecks.Run();
                 if(args.Length==0 || args[0]=="interactions")SteadyChecks.Interactions();
+                if(args.Length==0 || args[0]=="panda")PandaChecks.Run();
                 if(args.Length==0 || args[0]=="mouse")
                 {
                     SteadyChecks.MouseActions();
@@ -129,8 +130,8 @@ sealed partial class StudioWindow
     {
         var data=new Roster();
         var st=new State{Book=data,Dpi=1,Lang=0,CursorToy=1,Yarn=true,HideFromCapture=true,ToyReaction=true};
-        int chosen=0,sfx=0; Chosen+=delegate(Partner p){data.Select(p);chosen++;};
-        FigureSound+=delegate(Cue c){if(c!=Cue.Nap)sfx++;};
+        int chosen=0;var sounds=new System.Collections.Generic.List<Cue>(); Chosen+=delegate(Partner p){data.Select(p);chosen++;};
+        FigureSound+=delegate(Cue c){sounds.Add(c);};
         BeginDraft(st);
         Dispatch("family",1);Dispatch("page",1);Dispatch("role",24); Dispatch("size",2);
         Verify.Check(data.Active==0 && data.Slots[1].Id==0 && chosen==0 && Selection.Id==24,"preview leaked");
@@ -142,14 +143,16 @@ sealed partial class StudioWindow
         Dispatch("move",10);for(int i=0;i<30;i++)StepPreview(1.0/60);
         Verify.Check(cast.Actors.Actor(0).Read().Awe<.01,"expression reset");
         Dispatch("family",2); StepPreview(.016); Dispatch("move",4);
-        Verify.Check(sfx==1,"stage duplicate audio");
+        Verify.Check(sounds.Count==3 && sounds[0]==Cue.Wow && sounds[1]==Cue.Rise && sounds[2]==Cue.Wave,
+            "stage sound order "+string.Join(", ",sounds));
         for(int i=0;i<130;i++)StepPreview(1.0/60);
-        Verify.Check(sfx==2,"stage landing");
+        Verify.Check(sounds.Count==4 && sounds[3]==Cue.None,"stage landing "+string.Join(", ",sounds));
         Verify.Check(data.Current.Id==24 && chosen==1,"unconfirmed group");
         for(int lang=0;lang<5;lang++)
         for(int f=0;f<4;f++)
         {
             st.Lang=lang;BeginDraft(st); Dispatch("family",f);
+            if(f==0)Dispatch("lookAll",0);
             for(int tab=0;tab<4;tab++)
             {
                 Dispatch("tab",tab);
@@ -159,12 +162,14 @@ sealed partial class StudioWindow
                     Verify.Check(zones.Count>14 && bmp.Width>=984 && bmp.Height>=650,"UI render");
                     if(f==0 && tab==0)
                     {
-                        for(int i=0;i<Cat.CoatCount;i++)
-                        {
-                            int matches=0;
-                            foreach(var z in zones)if(z.Tag=="role" && z.Index==i)matches++;
-                            Verify.Check(matches==1,"pet card "+i);
-                        }
+                        // The first gallery page now contains groups, not
+                        // all skins. Check each visible entry exactly once.
+                        var featured=new System.Collections.Generic.HashSet<string>();
+                        foreach(var z in zones)
+                            if(z.Tag=="lookSpecies"||z.Tag=="lookCast")
+                                Verify.Check(featured.Add(z.Tag+z.Index),"duplicate group "+z.Index);
+                        Verify.Check(featured.Count==Math.Min(TileCount,AnimalBook.Groups.Length+2)+1 &&
+                            featured.Contains("lookCast"+Partner.Pair),"missing gallery cards "+featured.Count);
                     }
                 }
             }

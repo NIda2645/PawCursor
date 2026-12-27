@@ -24,19 +24,61 @@ internal static class Catalog
             json.WriteStartObject();
             List(json, "languages", Locale.NativeNames);
             List(json, "sounds", Effects.Names);
-            json.WriteStartArray("locales");
             var gallery = FusionChecks.Gallery();
+            json.WriteStartArray("groups");
+            foreach(var group in AnimalBook.Groups)
+            {
+                json.WriteStartObject();
+                json.WriteString("key",group.Code);
+                json.WriteString("zh",group.Zh);
+                json.WriteString("en",group.En);
+                json.WriteStartArray("lines");
+                foreach(var ids in AnimalBook.Lines(group))
+                {
+                    var item=AnimalBook.Get(ids[0]);
+                    json.WriteStartObject();
+                    json.WriteString("zh",group.Tabs?PartnerTitles.Breed(item,0):group.Zh);
+                    json.WriteString("en",group.Tabs?PartnerTitles.Breed(item,2):group.En);
+                    json.WriteStartArray("ids");
+                    foreach(int id in ids)json.WriteNumberValue(id);
+                    json.WriteEndArray();
+                    json.WriteEndObject();
+                }
+                json.WriteEndArray();
+                json.WriteEndObject();
+            }
+            json.WriteEndArray();
+            json.WriteStartObject("styles");
+            foreach(var p in gallery)NativeLook.Export(json,p);
+            json.WriteEndObject();
+            json.WriteStartArray("locales");
             for (int language=0;language<Locale.Count;language++)
             {
                 var w = new Words(language);
                 var l = Locale.Get(language);
                 json.WriteStartObject();
-                List(json, "family", w.Families);
+                string[] family=w.Families;
+                family[0]=language switch { 0=>"小伙伴", 1=>"小夥伴", 3=>"仲間", 4=>"친구", _=>"Friends" };
+                List(json, "family", family);
                 List(json, "cat", l.Coats);
+                json.WriteStartArray("petMoves");
+                for(int id=0;id<Cat.CoatCount;id++)
+                {
+                    json.WriteStartArray();
+                    for(int k=0;k<Simulation.Moves.Length;k++)
+                        json.WriteStringValue(PartnerTitles.Action(id,k,language));
+                    json.WriteEndArray();
+                }
+                json.WriteEndArray();
+                json.WriteStartArray("prints");
+                for(int k=0;k<=(int)PrintType.Wingmark;k++)
+                    json.WriteStringValue(PartnerTitles.Print(k,language));
+                json.WriteEndArray();
                 List(json, "bubu", gallery.Where(p=>p.Kind==1).Select(w.Name).ToArray());
                 List(json, "balls", gallery.Where(p=>p.Kind==2).Select(w.Name).ToArray());
                 List(json, "duo", [w.PairTitle]);
                 json.WriteString("chirp",w.Chirp);
+                json.WriteString("tailHug",w.TailHug);
                 List(json, "catMove", [..l.StudioActions,l.QuickChips[2]]);
                 List(json, "figMove", [..w.Moves, w.Normal]);
                 List(json, "toy", l.Cursors);
@@ -94,9 +136,8 @@ internal static class Catalog
             string file = Path.Combine(target, $"partner-{p.Kind}-{p.Id}.png");
             if (p.Kind==0)
             {
-                using var input = assembly.GetManifestResourceStream($"cat{p.Id}.png");
-                using var output = File.Create(file);
-                input.CopyTo(output);
+                using var portrait=AnimalBook.Portrait(p.Id);
+                Png(portrait.Native,file);
             }
             else
             {
@@ -109,7 +150,12 @@ internal static class Catalog
         }
         for (int i=0; i<CursorToys.Count; ++i)
             CursorToys.Export(i,Path.Combine(target,$"toy-{i}.png"));
-        Icon(Path.Combine(target,"AppIcon.png"));
+        foreach(string name in new[]{"AppIcon.png","TrayTemplate.png"})
+        {
+            using var input=assembly.GetManifestResourceStream(name);
+            using var output=File.Create(Path.Combine(target,name));
+            input.CopyTo(output);
+        }
     }
 
     static void List(Utf8JsonWriter w, string key, string[] labels)
@@ -119,50 +165,4 @@ internal static class Catalog
         w.WriteEndArray();
     }
 
-    static void Icon(string path)
-    {
-        using var b = new Bitmap(1024,1024);
-        using var g = Graphics.FromImage(b);
-        PenKit.Quality(g);
-        var c=g.Canvas;
-        using var paint = new SKPaint { IsAntialias=true };
-        var rect=SKRect.Create(92,92,840,840);
-        using (var blur=SKMaskFilter.CreateBlur(SKBlurStyle.Normal,19))
-        {
-            paint.Color=new SKColor(68,32,19,65);
-            paint.MaskFilter=blur;
-            c.DrawRoundRect(SKRect.Create(92,108,840,840),189,189,paint);
-            paint.MaskFilter=null;
-        }
-        using (var gradient=SKShader.CreateLinearGradient(new SKPoint(268,92),new SKPoint(685,932),
-            [new SKColor(255,195,98),new SKColor(255,133,58),new SKColor(232,73,23)],
-            [0f,.5f,1f],SKShaderTileMode.Clamp))
-        {
-            paint.Color=SKColors.White;
-            paint.Shader=gradient;
-            c.DrawRoundRect(rect,189,189,paint);
-            paint.Shader=null;
-        }
-        paint.Color=new SKColor(255,255,255,108);
-        paint.Style=SKPaintStyle.Stroke; paint.StrokeWidth=6;
-        c.DrawRoundRect(SKRect.Create(96,96,832,832),185,185,paint);
-        using (var cat=new Cat(8))
-        {
-            int state = g.Save();
-            g.TranslateTransform(439,784);
-            g.ScaleTransform(6.82f,6.82f);
-            cat.Draw(g,0,Moves.Sit(.8,false),.8);
-            g.Restore(state);
-        }
-        using var arrow=new SKPath();
-        arrow.MoveTo(640,521); arrow.LineTo(849,682); arrow.LineTo(757,693);
-        arrow.LineTo(810,804); arrow.LineTo(745,836); arrow.LineTo(693,724);
-        arrow.LineTo(630,786); arrow.Close();
-        paint.StrokeJoin=SKStrokeJoin.Round;
-        paint.Color=new SKColor(48,28,32,234); paint.StrokeWidth=38;
-        c.DrawPath(arrow,paint);
-        paint.Color=SKColors.White; paint.StrokeWidth=9; c.DrawPath(arrow,paint);
-        paint.Style=SKPaintStyle.Fill; c.DrawPath(arrow,paint);
-        Png(b.Native, path);
-    }
 }

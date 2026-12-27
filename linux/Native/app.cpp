@@ -18,7 +18,7 @@ bool has_owner(GDBusConnection* bus,const char* name) {
     return active;
 }
 constexpr const char* help=
-    "PawCursor 2.2.0\n"
+    "PawCursor 2.3.0\n"
     "  pawcursor [--studio | --desktop | --previous | --pause | --resume |\n"
     "             --toggle | --mute | --status | --quit | --version | --help]\n"
     "Open the studio again with the application launcher or pawcursor --studio.\n"
@@ -114,6 +114,17 @@ bool App::advance(bool force) {
     Tick q{double(w),double(h),double(scale),xy.x,xy.y,last?clamp(t-last,.001,.06):.016,
            p.x*w,p.y*h,p.kind,p.art(),p.size,stage?-1:p.spot,flags,pressed,wheel,action,id,
            prefs.muted?0:prefs.gain[p.kind],last_monitor,desk->bounds.x,desk->bounds.y,desk->focus_id};
+    if(!(preview?outline:prefs.outline))q.flags|=NoOutline;
+    const auto& looks=preview?fitting:prefs.looks;
+    // On the shared stage the five solo styles occupy independent slots.
+    // Keep unedited members zeroed so their original pigments are used.
+    for(int i=0;i<(p.band()?5:1);i++){
+        int style=p.band()?Pick{Balls,i}.style_id():p.style_id();
+        if(auto it=looks.find(style);it!=looks.end()){
+            q.look[i]=it->second;
+            q.flags|=HasLook;
+        }
+    }
     Frame f{};
     if(step(&q,&f) || !f.front.pixels) {
         picture={};
@@ -125,7 +136,9 @@ bool App::advance(bool force) {
     picture=f; request=q; ++frames;
     action=pressed=wheel=0;
     last=t; reset=false;
-    audio.play(f.sounds,q.volume);
+    audio.play(f.sounds,q.volume,f.wav,f.wav_length);
+    // The managed renderer can recycle the clip on its next call.
+    picture.wav=nullptr;
     bool can_point=stage?inside:desk->pointer_valid;
     desk->accessory(xy,can_point?(f.holding?3:id):0);
     if(stage)gtk_widget_queue_draw(area);
@@ -138,6 +151,12 @@ void App::open() {
         preview=true;
         restart();
         draft=prefs.current();
+        fitting=prefs.looks;
+        outline=prefs.outline;
+        ui->undo.clear();
+        ui->redo.clear();
+        ui->section=0;
+        ui->detail=false;
         ui->drafts=prefs.slots;
         ui->build();
     }
@@ -146,6 +165,8 @@ void App::open() {
 void App::close(bool apply) {
     if(apply && preview) {
         prefs.choose(draft);
+        prefs.looks=fitting;
+        prefs.outline=outline;
         prefs.paused=false;
         change();
     }
@@ -290,7 +311,7 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
-            "PawCursor 2.2.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
+            "PawCursor 2.3.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
             mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
             frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates,
             picture.samples,picture.sample_state);

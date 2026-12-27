@@ -21,7 +21,7 @@ bool decode(const uint8_t* data,size_t n,Samples& samples) {
             if(len<16 || u16(p)!=1 || u16(p+2)!=1 || u16(p+14)!=16)return false;
             rate=u32(p+4);
         } else if(!memcmp(data+start,"data",4)) {
-            if(rate<8000 || rate>48000 || len<16 || len>4000000)return false;
+            if(rate<8000 || rate>48000 || len<16 || len>4000000 || len%2)return false;
             size_t frames=len/2;
             samples.resize(frames*24000/rate);
             int peak=0;
@@ -44,9 +44,10 @@ bool decode(const uint8_t* data,size_t n,Samples& samples) {
 // without blocking frame presentation or opening a capture device.
 struct Sound::Impl {
     array<Samples,16> clips;
+    Samples queued;
     std::mutex lock;
     std::condition_variable ready;
-    std::atomic<int> played{0},requested{0};
+    std::atomic<int> played{0},requested{0},dynamic{0};
     bool stopping=false;
     int pending=-1,volume=0;
     std::thread worker;
@@ -71,6 +72,7 @@ struct Sound::Impl {
                 continue;
             }
             int id=pending,level=volume;
+            Samples local=std::move(queued);
             pending=-1;
             guard.unlock();
             if(device)pa_simple_flush(device,nullptr);
@@ -79,7 +81,7 @@ struct Sound::Impl {
                 if(!device)device=pa_simple_new(nullptr,"PawCursor",PA_STREAM_PLAYBACK,
                     nullptr,"Companions",&spec,nullptr,&attr,&error);
                 if(device) {
-                    auto& clip=clips[id];
+                    const auto& clip=id==16?local:clips[id];
                     int16_t out[384];
                     for(size_t i=0;i<clip.size();i+=384) {
                         size_t len=min<size_t>(384,clip.size()-i);
@@ -115,20 +117,30 @@ bool Sound::init(Resources& art) {
     impl->worker=std::thread([this]{impl->run();});
     return true;
 }
-void Sound::play(int bits,int gain) {
+void Sound::play(int bits,int gain,const uint8_t* wav,int length) {
     if(!bits)return;
+    Samples clip;
     int id=-1;
-    if(gain>0)for(int i=0;i<16;i++)if(bits&(1<<i))id=i;
-    if(id<0 && !(bits&(1<<16)))return;
+    if(gain>0){
+        // Decode synchronously while the engine still owns this frame.
+        // Never substitute a legacy cat sample for another species.
+        if(bits&WavVoice){
+            if(wav && length>=44 && length<=4004096 && decode(wav,size_t(length),clip))id=16;
+        }else for(int i=0;i<16;i++)if(bits&(1<<i))id=i;
+    }
+    if(id<0 && !(bits&StopVoice))return;
     {
         std::lock_guard<std::mutex> guard(impl->lock);
+        if(id==16)impl->dynamic++;
         if(id>=0)impl->requested++;
+        impl->queued=std::move(clip);
         impl->pending=id<0?-2:id;
         impl->volume=clamp(gain,0,100);
     }
     impl->ready.notify_one();
 }
-void Sound::stop(){play(1<<16,0);}
+void Sound::stop(){play(StopVoice,0);}
 int Sound::requests() const {return impl->requested.load();}
 int Sound::written() const {return impl->played.load();}
+int Sound::waves() const {return impl->dynamic.load();}
 }

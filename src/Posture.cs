@@ -81,6 +81,7 @@ internal struct Posture
     public double groom; // Elbow fold, positive for left and negative for right.
     public double earL,earR,spreadL,spreadR;
     public double tailRise,tailSide,bend,hook,ripple,wave,ground,tuck;
+    public V cradle; // signed side weight, wrap around the belly, lift into the arms
     public double open,gazeX,gazeY,happy,dizzy,mouth;
     public double snooze,hearts,stars,slapL,slapR,call,spinner,phase;
     public double smile,blush,spark,stretch,tiltTip,pupil;
@@ -116,6 +117,7 @@ internal struct Posture
         p.wristL=wristR;p.wristR=wristL;p.groom=-groom;
         p.earL=earR;p.earR=earL;p.spreadL=spreadR;p.spreadR=spreadL;
         p.tailSide=-tailSide;p.hook=-hook;p.ripple=-ripple;p.tiltTip=-tiltTip;
+        p.cradle.x=-cradle.x;
         p.gazeX=-gazeX;p.slapL=slapR;p.slapR=slapL;
         return p;
     }
@@ -160,6 +162,7 @@ internal struct Posture
         a.wave=Ease.Mix(a.wave,b.wave,tail);
         a.ground=Ease.Mix(a.ground,b.ground,tail);
         a.tuck=Ease.Mix(a.tuck,b.tuck,tail);
+        a.cradle=V.Mix(a.cradle,b.cradle,t);
         a.open=Ease.Mix(a.open,b.open,t);
         a.gazeX=Ease.Mix(a.gazeX,b.gazeX,t);
         a.gazeY=Ease.Mix(a.gazeY,b.gazeY,t);

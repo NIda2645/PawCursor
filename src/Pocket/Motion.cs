@@ -35,7 +35,11 @@ namespace Pocket
     }
 
     // Locations are ground contacts in logical pixels. The renderer adds height above each contact.
-    internal enum Cue { None, Pop, Love, Tumble, Cheer, Nap, Wave, Dizzy }
+    internal enum Cue { None, Pop, Love, Tumble, Cheer, Nap, Wave, Dizzy
+#if PAW_ANIMALS
+        , Wow, Grin, Rise, Chase, Settle
+#endif
+    }
     internal enum Stage { Ground, Gather, Air, Land }
     internal struct Frame
     {

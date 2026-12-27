@@ -1,0 +1,41 @@
+{
+  "species": ["insects", "昆虫", "Insects", "splash", "freckles", "cheeks", "dapple"],
+  "gait": "ladybird",
+  "ears": "none",
+  "mask": "plain",
+  "muzzle": "smooth",
+  "tail": "none",
+  "wear": "none",
+  "length": 0,
+  "fluff": 3,
+  "bands": 0,
+  "ear": 5,
+  "spread": 0,
+  "step": 28,
+  "dash": 53,
+  "drop": 0,
+  "cheek": 0,
+  "wag": 0.73,
+  "eye": 4.65,
+  "socks": 0,
+  "bounce": 4.8,
+  "nose": 0,
+  "marks": [],
+  "skins": [
+    {
+      "id": 58,
+      "label": "七星瓢虫",
+      "english": "Ladybird",
+      "layout": "seven",
+      "coat": "#3e3847",
+      "cream": "#ef5641",
+      "detail": "#242336",
+      "iris": "#a36646",
+      "sole": "#382a3e",
+      "inner": "#f49c38",
+      "edge": "#3d2530",
+      "accent": "#4cb28e",
+      "ink": "#231a26"
+    }
+  ]
+}

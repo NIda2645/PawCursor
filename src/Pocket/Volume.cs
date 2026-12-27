@@ -61,7 +61,7 @@ namespace Pocket
         // gives the radius of a circular section. Depth is the front root of x²+z²=r².
         // Store camera-space positions, positive depth and a normal per covered sample.
         // Material lookup and lighting stay independent of the output size and monitor DPI.
-        internal sealed class Body : IDisposable
+        internal sealed partial class Body : IDisposable
         {
             struct Sample
             {
@@ -126,6 +126,12 @@ namespace Pocket
                     right=Math.Max(right,119); bottom=Math.Max(bottom,146);
                 }
                 // Padding covers brow raises, angled mouths, blinks and glasses bounce.
+#if PAW_ANIMALS
+                left=Math.Min(left,core.PinX-core.Width*.40);
+                right=Math.Max(right,core.PinX+core.Width*.40);
+                top=Math.Min(top,core.PinY-core.Height*.35);
+                bottom=Math.Max(bottom,core.PinY+core.Height*.28);
+#endif
                 fx=(int)Math.Floor((left-7)*density); fy=(int)Math.Floor((top-8)*density);
                 fw=(int)Math.Ceiling((right+7)*density)-fx; fh=(int)Math.Ceiling((bottom+8)*density)-fy;
                 uv=new Rectangle(0,0,fw,fh);fr=new Rectangle(0,0,w,h);
@@ -250,6 +256,9 @@ namespace Pocket
             void PaintUV(Frame f)
             {
                 ink.Clear(Color.Transparent);
+#if PAW_ANIMALS
+                StampSticker();
+#endif
                 Piece eyes=null;
                 double closed=Ease(.58,.865,f.Lid);
                 double strength=id==Shelf.Classic ? Math.Max(f.Awe,f.Grin) : 0;
@@ -393,6 +402,9 @@ namespace Pocket
             }
             public unsafe Bitmap Render(Frame f,View v,double degrees)
             {
+#if PAW_ANIMALS
+                ChooseLook();
+#endif
                 bool same=initialized && SameUV(f,previousPrint,id);
                 double angle=Math.Round(degrees),ground=Math.Round((1-MathEx.Sat(f.Height/21))*18)/18.0;
                 bool relight=!initialized || angle!=litAngle || ground!=contact;

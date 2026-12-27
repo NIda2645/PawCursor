@@ -2,10 +2,11 @@ name: Windows
 
 on:
   push:
-    branches: [ux/steady-companions]
+    branches: [ux/steady-companions, feat/companion-studio]
     paths:
       - 'src/**'
       - 'checks/**'
+      - 'tools/animals/**'
       - 'sounds/**'
       - 'assets/**'
       - 'checks.ps1'
@@ -36,6 +37,12 @@ jobs:
           try {
             .\build.ps1 -Test
             .\checks.ps1
+            python tools/animals/catalog.py bin/AnimalBook.g.cs --recipes tools/animals/recipes
+            if ($LASTEXITCODE -ne 0) { throw 'Catalogue build failed' }
+            $generated = [IO.File]::ReadAllText((Resolve-Path 'bin/AnimalBook.g.cs')).Replace("`r","")
+            $saved = [IO.File]::ReadAllText((Resolve-Path 'tools/animals/generated/AnimalBook.g.cs')).Replace("`r","")
+            if ($generated -cne $saved) { throw 'Rebuild the checked-in catalogue from its recipes' }
+            .\tools\animals\build.ps1 -Check -Motion
           } finally {
             if (Test-Path -LiteralPath $env:PAWCURSOR_TEST_ERROR) {
               Get-Content -LiteralPath $env:PAWCURSOR_TEST_ERROR

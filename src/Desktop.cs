@@ -13,13 +13,15 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
 
-#if PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0-nearby-preview.3")]
+#if PAW_ANIMAL_LAB
+[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-animals-local.1")]
+#elif PAWCURSOR_PREVIEW
+[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-redpanda-preview.1")]
 #else
-[assembly: System.Reflection.AssemblyInformationalVersion("2.2.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0")]
 #endif
 partial class DesktopCat : Form
 {
@@ -106,7 +108,7 @@ partial class DesktopCat : Form
     readonly NotifyIcon tray = new NotifyIcon();
     readonly StudioWindow studio = new StudioWindow();
     readonly LaserOverlay laserOverlay = new LaserOverlay();
-    readonly Icon icon;
+    readonly Icon icon,smallIcon;
     readonly bool test;
     bool hotkeyRegistered, firstRun;
     [StructLayout(LayoutKind.Sequential)]
@@ -143,11 +145,14 @@ partial class DesktopCat : Form
     readonly HashSet<string> seen = new HashSet<string>();
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
-#if PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.2  ·  Nearby 3";
-    const string Profile="PawCursorFusion-Nearby", Channel=@"Local\PawCursor.Nearby3.", ProductLabel="PawCursor Nearby 3";
+#if PAW_ANIMAL_LAB
+    internal const string Edition="PawCursor   ·   Animal Lab";
+    const string Profile="PawCursor-AnimalLab", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
+#elif PAWCURSOR_PREVIEW
+    internal const string Edition="PawCursor   2.3  ·  Red Panda";
+    const string Profile="PawCursorFusion-RedPanda", Channel=@"Local\PawCursor.RedPanda.", ProductLabel="PawCursor Red Panda";
 #else
-    internal const string Edition="PawCursor   2.2";
+    internal const string Edition="PawCursor   2.3";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
 #endif
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");
@@ -299,7 +304,7 @@ partial class DesktopCat : Form
         try
         {
             saved = false;
-            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0);
+            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -364,6 +369,7 @@ partial class DesktopCat : Form
                                 if(values[15]>=0 && values[15]<=2)guide.Distance=values[15];
                                 // Permission to inspect pixels belongs to this profile only.
                                 findSpace=source==config && values[16]==1;
+                                Cat.BodyOutline=Cat.ReadOutline(values);
                             }
                         }
                     }
@@ -382,12 +388,29 @@ partial class DesktopCat : Form
             catch (Exception) {/* Invalid or unavailable settings use defaults. */}
         }
         LoadPartners(volume);
+#if PAW_ANIMAL_LAB
+        if(!test && !File.Exists(PartnerFile))
+        {
+            roster.Select(Partner.New(Partner.Cat,AnimalBook.StartId));
+            SyncCoat();firstRun=true;
+        }
+#elif PAWCURSOR_PREVIEW
+        if(!test && !File.Exists(PartnerFile))
+        {
+            roster.Select(Partner.New(Partner.Cat,Cat.RedPanda));
+            SyncCoat();
+            firstRun=true;
+        }
+#endif
         UseSound(roster.Active);
         UpdateTrayHint();
     }
     DesktopCat(EventWaitHandle stop, EventWaitHandle reopen, bool testing)
     {
         test = testing;
+#if PAW_ANIMALS
+        if(!test)Outfits.Load(Path.GetDirectoryName(config));
+#endif
         quit = stop;
         openRequested = reopen;
         FormBorderStyle = FormBorderStyle.None;
@@ -398,7 +421,9 @@ partial class DesktopCat : Form
         AutoScaleMode = AutoScaleMode.None;
         Text = "PawCursor";
         icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        tray.Icon = icon;
+        using(var images=typeof(DesktopCat).Assembly.GetManifestResourceStream("cat.ico"))
+            if(images!=null)smallIcon=new Icon(images,SystemInformation.SmallIconSize);
+        tray.Icon = smallIcon??icon;
         studio.Icon = icon;
         effects = new Effects(test);
         ConnectPartners();
@@ -429,6 +454,11 @@ partial class DesktopCat : Form
         studio.YarnToggled += delegate
         {
             yarn = !yarn;
+            SaveOptions();
+            SyncStudio();
+        };
+        studio.OutlineChanged += delegate
+        {
             SaveOptions();
             SyncStudio();
         };
@@ -537,6 +567,7 @@ partial class DesktopCat : Form
             studio.Dispose();
             overlay.Dispose();
             laserOverlay.Dispose();
+            if(smallIcon!=null)smallIcon.Dispose();
             icon.Dispose();
             Pocket.Art.Release();
             Pocket.Shelf.Release();
@@ -713,7 +744,11 @@ partial class DesktopCat : Form
             if (IsDisposed || paused || !ready)
                 return;
             if(test || (guide.Audible && !studio.Visible))
+#if PAW_ANIMALS
+                effects.PartnerStep(test?coat:role.Id,pose.state,input.time,pose.hit,pose.voice,pose.motionCue);
+#else
                 effects.Step(pose.state, input.time, Cat.UsesChirp(test?coat:role.Id), pose.hit, pose.voice, pose.motionCue);
+#endif
             else effects.Stop();
             bool laserActive = !test && !studio.Visible && !input.noPointer && !reducedMotion && cursorToy == CursorToys.Laser && laserTrail;
             if (!test)
@@ -835,6 +870,9 @@ partial class DesktopCat : Form
                     app.desktopRequested=desktop;
                     app.openOnLaunch=Array.IndexOf(args,"--studio")>=0;
                     app.startOnDesktop=Array.IndexOf(args,"--desktop")>=0;
+#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB
+                    if(!test && !app.startOnDesktop)app.openOnLaunch=true;
+#endif
                     Application.Run(app);
                     if (test && app.count != TestFrames)
                         return 2;

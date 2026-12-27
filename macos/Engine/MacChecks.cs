@@ -47,12 +47,97 @@ internal static unsafe class MacChecks
         X=stage ? 182 : 960, Y=stage ? 175 : 540, Flags=Tick.Reset | (stage ? Tick.Stage : 0)
     };
 
+    static uint Signature(nint pixels,int bytes)
+    {
+        uint code=2166136261;
+        foreach(byte part in new ReadOnlySpan<byte>((void*)pixels,bytes))
+            code=unchecked((code^part)*16777619);
+        return code;
+    }
+    static uint Image(Simulation sim,in Tick q)
+    {
+        var plane=sim.Render(q).Front;
+        return Signature(plane.Pixels,plane.PixelHeight*plane.Stride);
+    }
+    static uint Sample(in DisplayFrame frame)
+    {
+        Check((frame.Sounds & ~Effects.StopFlag)==Effects.WaveFlag &&
+            frame.Wav!=0 && frame.WavLength>64,"missing WAV");
+        var pcm=new ReadOnlySpan<byte>((void*)frame.Wav,frame.WavLength);
+        Check(pcm[..4].SequenceEqual("RIFF"u8) && pcm[8..12].SequenceEqual("WAVE"u8)
+            && BitConverter.ToInt16(pcm[20..])==1 && BitConverter.ToInt16(pcm[22..])==1
+            && BitConverter.ToInt32(pcm[24..])==24000 && BitConverter.ToInt16(pcm[34..])==16
+            && BitConverter.ToInt32(pcm[40..])==pcm.Length-44
+            && pcm[44..].IndexOfAnyExcept((byte)0)>=0,"invalid native PCM");
+        return Signature(frame.Wav,frame.WavLength);
+    }
+    static void NativeProfiles(List<Partner> list)
+    {
+        using var sim=new Simulation();
+        var calls=new HashSet<uint>();
+        int styles=0;
+        foreach(var p in list)
+        {
+            var q=Query(p,true,1,1);
+            q.Action=99;
+            sim.Advance(q);
+            var frame=sim.Render(q);
+            uint call=Sample(frame);
+            if(p.Kind==Partner.Cat)Check(calls.Add(call),"duplicate animal voice "+p.Id);
+            var repeat=sim.Render(q);
+            Check(repeat.Sounds==0 && repeat.Wav==0 && repeat.WavLength==0,"stale voice");
+            q.Volume=100;
+            q.Flags &= ~Tick.Reset;
+            sim.Advance(q);
+            Check(Sample(sim.Render(q))==call,"host gain applied twice");
+            q.Volume=0;
+            sim.Advance(q);
+            var silent=sim.Render(q);
+            Check((silent.Sounds&~Effects.StopFlag)==0 && silent.Wav==0 && silent.WavLength==0,"mute");
+            if(p.Duo)continue;
+            q.Action=0;
+            uint original=Image(sim,q);
+            if(p.Kind==Partner.Cat)
+            {
+                q.Flags|=Tick.HideOutline;
+                Check(Image(sim,q)!=original,"unchanged outline "+p.Id);
+                q.Flags&=~Tick.HideOutline;
+            }
+            q.Flags|=Tick.CustomLook;
+            uint previous=original;
+            for(int n=0;n<(p.Group?5:1);n++)
+            {
+                int id=p.Figure?Outfits.Figure+(p.Group?25+n:p.Id):p.Id;
+                var item=PetLook.Original(id);
+                item[0]=unchecked((int)0xffad36dd);
+                item.Hat=HatType.Knit;item.Collar=CollarType.Scarf;
+                item.Print=(p.Figure?Outfits.Stickers:AnimalBook.Patterns(id))[^1];
+                if(AnimalBook.Get(id)?.Ham!=null)item.Long=!item.Long;
+                NativeLook.Put(ref q.Look,n,item);
+                Check(NativeLook.Read(q,id,n).Equals(item),"look transport "+id);
+                uint adjusted=Image(sim,q);
+                Check(adjusted!=previous,"unchanged appearance "+id);
+                previous=adjusted;
+                styles++;
+            }
+            q.Flags&=~Tick.CustomLook;
+            Check(Image(sim,q)==original,"style leaked into next render "+p.Kind+"/"+p.Id);
+        }
+        Check(calls.Count==Cat.CoatCount,"incomplete voice bank");
+        Console.WriteLine($"Native: {calls.Count} animal calls, {list.Count} sound checks, {styles} looks, outfit reset and outlines OK.");
+    }
+
     public static void Verify(bool thorough=false)
     {
-        Check(sizeof(Tick)==120 && sizeof(ImagePlane)==56 && sizeof(DisplayFrame)==144, "interop sizes");
+        Tick packet=default;
+        DisplayFrame output=default;
+        Check(sizeof(Tick)==384 && sizeof(ImagePlane)==56 && sizeof(DisplayFrame)==160 &&
+            (byte*)&packet.Look-(byte*)&packet==120 && (byte*)&output.Wav-(byte*)&output==144,
+            "interop sizes and offsets");
         CompanionChecks.Verify();
         var list=FusionChecks.Gallery();
         list.Add(Partner.New(Partner.Pair,0));
+        NativeProfiles(list);
         using var sim=new Simulation();
         int count=0, audio=0;
         var clipped = new HashSet<string>();
@@ -60,7 +145,9 @@ internal static unsafe class MacChecks
         {
             sim.Advance(q);
             var frame=sim.Render(q);
-            audio |= frame.Sounds;
+            audio |= sim.LastEvents;
+            if((frame.Sounds&Effects.WaveFlag)!=0)Sample(frame);
+            else Check(frame.Wav==0 && frame.WavLength==0,"non-event playback");
             Check(frame.Alpha==1,"opacity");
             int margin=VerifyFrame(q,frame.Front,thorough);
             bool split=q.Kind==Partner.Pair && !q.Has(Tick.Stage);
@@ -116,24 +203,40 @@ internal static unsafe class MacChecks
         }
         if (thorough)
         {
-            foreach (var p in new[]{list[0],list[Cat.RedPanda],list[Cat.Cameo],list[Cat.CoatCount],list[^2],list[^1]})
+            // Exercise every animal body plan through the real native input
+            // path, including a non-default outfit at maximum size.
+            var actors=new List<Partner>{list[0],list[Cat.RedPanda],list[Cat.Cameo],
+                list[Cat.CoatCount],list[^2],list[^1]};
+            var tested=new HashSet<string>();
+            for(int id=AnimalBook.First;id<Cat.CoatCount;id++)
+                if(tested.Add(AnimalBook.LineKey(id)))actors.Add(list[id]);
+            foreach (var p in actors)
             {
                 for (int action=1;action<=(p.Kind==0 ? Simulation.Moves.Length : 11);action++)
                 {
                     foreach (bool stage in new[]{true,false})
                     {
                         var q=Query(p,stage,2,1);
+                        bool outfit=p.Kind==Partner.Cat && p.Id>=AnimalBook.First;
+                        if(outfit)
+                        {
+                            var style=PetLook.Original(p.Id);
+                            style.Hat=HatType.Knit;
+                            style.Collar=CollarType.Scarf;
+                            NativeLook.Put(ref q.Look,0,style);
+                            q.Flags|=Tick.CustomLook;
+                        }
                         Frame(q);
                         q.Flags &= ~Tick.Reset;
                         audio=0;
                         for (int i=0;i<170;i++)
                         {
                             q.Action=i==4 ? action : 0;
-                            if (i%9==0) Frame(q); else sim.Advance(q);
+                            if (i%(outfit?31:9)==0) Frame(q); else sim.Advance(q);
                         }
                         if (p.Kind==Partner.Cat && Simulation.Moves[action-1]=="meow")
                         {
-                            int expected=p.Id==Cat.RedPanda ? 2 : 1;
+                            int expected=Cat.UsesChirp(p.Id) ? 2 : 1;
                             Check((audio & 3)==expected, $"wrong call cue for {p.Id}, stage={stage}");
                         }
                     }

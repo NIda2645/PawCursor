@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 
-sealed class Effects : IDisposable
+sealed partial class Effects : IDisposable
 {
     readonly Dictionary<string, byte[]> players = new Dictionary<string, byte[]>();
     readonly bool silent;
@@ -82,6 +82,9 @@ sealed class Effects : IDisposable
         lock(gate)
         {
             players.Clear();
+#if PAW_ANIMALS
+            soundProfile=-1;
+#endif
             Volume = level;
             if (level == 0)
                 return;
@@ -118,6 +121,10 @@ sealed class Effects : IDisposable
     {
         if (Volume == 0)
             return;
+#if PAW_ANIMALS
+        string clip=ResolveClip(name);
+        if(silent)AuditedClip=clip;
+#endif
         if (silent)
         {
             Tested.Add(name);
@@ -127,7 +134,11 @@ sealed class Effects : IDisposable
         lock (gate)
         {
             pendingOp = 1;
+#if PAW_ANIMALS
+            pendingName = clip;
+#else
             pendingName = name;
+#endif
         }
         wake.Set();
     }

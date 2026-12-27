@@ -2,11 +2,12 @@ name: macOS
 
 on:
   push:
-    branches: [feature/macos, ux/steady-companions]
+    branches: [feature/macos, ux/steady-companions, feat/companion-studio]
     paths:
       - 'macos/**'
       - '!macos/**/*.md'
       - 'src/**'
+      - 'tools/animals/**'
       - 'sounds/**'
       - 'assets/**'
       - '.github/workflows/macos.yml'
@@ -51,7 +52,7 @@ jobs:
         include:
           # Use the same OS generation for both native preview builds.
           # Keep the normal Apple Silicon test on macOS 26.
-          - runner: ${{ github.ref_name == 'ux/steady-companions' && 'macos-15' || 'macos-26' }}
+          - runner: ${{ github.ref_name != 'feature/macos' && 'macos-15' || 'macos-26' }}
             rid: osx-arm64
           - runner: macos-15-intel
             rid: osx-x64

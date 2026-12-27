@@ -471,9 +471,18 @@ internal sealed partial class Cat
         }
     }
 
+    // A single preference for desktop, live preview, and generated portraits.
+    // Keep the same clearing bounds when switching while animating.
+    internal static bool BodyOutline=true;
+    internal static bool ReadOutline(int[] values)
+    {
+        return values.Length<18 || values[14]!=2 || values[17]!=0;
+    }
+
     // Grow the union of all parts once using fast branch-free horizontal runs.
     unsafe void Outline(int color)
     {
+        if(!BodyOutline)return;
         fixed (byte* pParts = parts)
         fixed (int* pPix = pixels)
         {
@@ -535,7 +544,16 @@ internal sealed partial class Cat
                 {
                     int score = pInt[i + down + d] - pInt[i + down - d - 1] - pInt[i - up + d] + pInt[i - up - d - 1];
                     if (score == fullArea && pParts[i] != 0) continue;
-                    if (score < low) { pParts[i] = 0; continue; }
+                    if (score < low) {
+#if PAW_ANIMALS
+                        // Keep the connecting strand of an antenna, a toe or
+                        // a thin wing edge even at the lowest render density.
+                        int part=pParts[i];
+                        if (IsWild && (part==WTip || part==WFoot || part==WBlack ||
+                            part==WSmile || (part>=WWing && part<WWing+4))) continue;
+#endif
+                        pParts[i] = 0; continue;
+                    }
                     if (pParts[i] != 0) continue;
                     for (int n = 1; n <= d; n++)
                     {

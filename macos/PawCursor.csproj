@@ -4,7 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>PawCursor</AssemblyName>
     <RootNamespace>PawMac</RootNamespace>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
+    <DefineConstants>$(DefineConstants);PAW_ANIMALS</DefineConstants>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <PublishAot Condition="'$(RuntimeIdentifier)' == 'osx-arm64' or '$(RuntimeIdentifier)' == 'osx-x64'">true</PublishAot>
@@ -26,9 +27,14 @@
     <!-- These are the Windows edition's unmodified, platform-independent models. -->
     <Compile Include="../src/Accents.cs;../src/Cat.cs;../src/CompanionCoats.cs;../src/Fur.cs;../src/Surface.cs" />
     <Compile Include="../src/Footwork.cs;../src/Gestures.cs;../src/Kitten.cs;../src/Movement.cs;../src/Posture.cs;../src/Pursuit.cs" />
+    <Compile Include="../src/PandaMotion.cs" />
     <Compile Include="../src/Companions.cs;../src/Together.cs;../src/Roster.cs;../src/StudioWords.cs;../src/Locale.cs;../src/MotionChecks.cs;../src/FusionChecks.cs" />
     <Compile Include="../src/Pocket/*.cs" Exclude="../src/Pocket/Windows.cs" />
-    <EmbeddedResource Include="../assets/cat*.png;../assets/Shelf.png;../assets/Parts.bin;../sounds/*.wav">
+    <!-- The committed catalogue keeps native builds independent of Python.
+         Windows-specific studio panes remain in the Windows project. -->
+    <Compile Include="../tools/animals/*.cs;../tools/animals/generated/AnimalBook.g.cs"
+             Exclude="../tools/animals/Collection.cs;../tools/animals/Dressing.cs;../tools/animals/Gallery.cs;../tools/animals/InteractionLabels.cs" />
+    <EmbeddedResource Include="../assets/cat*.png;../assets/Shelf.png;../assets/Parts.bin;../sounds/*.wav;../tools/animals/sounds/pal-*.wav;../assets/brand/AppIcon.png;../assets/brand/TrayTemplate.png">
       <LogicalName>%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

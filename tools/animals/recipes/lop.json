@@ -1,0 +1,43 @@
+{
+  "species": ["rabbit", "兔子", "Rabbit", "domino", "tips", "splash", "freckles"],
+  "gait": "bound",
+  "ears": "lop",
+  "mask": "blaze",
+  "muzzle": "split",
+  "tail": "bob",
+  "wear": "none",
+  "length": 8,
+  "fluff": 7.5,
+  "bands": 0,
+  "ear": 24,
+  "spread": 0.23,
+  "step": 36,
+  "dash": 77,
+  "drop": 6,
+  "cheek": 2.15,
+  "wag": 0.21,
+  "eye": 5.25,
+  "socks": 6,
+  "bounce": 8.5,
+  "nose": 2.4,
+  "marks": [
+    [10, 3.5, 7.85, 9, 0.09, "detail"],
+    [13.1, -3.5, 3.45, 1.75, 0.12, "inner"]
+  ],
+  "skins": [
+    {
+      "id": 6,
+      "label": "垂耳兔·可可",
+      "english": "Cocoa lop",
+      "coat": "#ffe5c1",
+      "cream": "#fffaf1",
+      "ink": "#352034",
+      "detail": "#996041",
+      "inner": "#fdaca1",
+      "iris": "#a56537",
+      "accent": "#c55454",
+      "edge": "#713f39",
+      "sole": "#fdf2da"
+    }
+  ]
+}

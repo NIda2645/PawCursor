@@ -2,11 +2,12 @@ name: Linux
 
 on:
   push:
-    branches: [feature/linux, ux/steady-companions]
+    branches: [feature/linux, ux/steady-companions, feat/companion-studio]
     paths:
       - 'linux/**'
       - '!linux/**/*.png'
       - 'src/**'
+      - 'tools/animals/**'
       - 'macos/Engine/**'
       - 'assets/**'
       - 'sounds/**'
@@ -126,7 +127,7 @@ jobs:
               extra=(kwin-wayland kwin-common kpackagetool6)
             fi
             sudo apt-get update -q
-            sudo apt-get install --no-install-recommends -y ./bundles/pawcursor_2.2.0_amd64.deb \
+            sudo apt-get install --no-install-recommends -y ./bundles/pawcursor_2.3.0_amd64.deb \
               xvfb xauth xdotool xwayland x11-utils dbus-x11 libgtk-layer-shell0 libgl1-mesa-dri \
               mesa-utils "${extra[@]}"
             pawcursor --version

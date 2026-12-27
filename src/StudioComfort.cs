@@ -20,6 +20,9 @@ sealed partial class StudioWindow
         var area=Screen.FromControl(this).WorkingArea;
         previousStudioBounds=Bounds;
         Trying=true;
+#if PAW_ANIMALS
+        Outfits.Fitting=looks;
+#endif
         focus=-1; places=inside=false; pinAt=0;zones.Clear();
         tryUntil=watch.Elapsed.TotalSeconds+5;
         int w=(int)Math.Ceiling(380*dpi),h=(int)Math.Ceiling(58*dpi);
@@ -32,6 +35,9 @@ sealed partial class StudioWindow
     {
         if(!Trying)return;
         Trying=false;focus=-1;zones.Clear();hoverTag="";
+#if PAW_ANIMALS
+        Outfits.Fitting=null;
+#endif
         var area=Screen.FromRectangle(previousStudioBounds).WorkingArea;
         var r=previousStudioBounds;
         r.X=Math.Max(area.Left,Math.Min(r.X,area.Right-r.Width));
@@ -143,7 +149,7 @@ sealed partial class StudioWindow
                 {
                     case "tab": case "family": case "preferences":return AccessibleRole.PageTab;
                     case "vol":case "lang":case "role":case "spot":case "size":case "pauseKey":case "cursor":return AccessibleRole.RadioButton;
-                    case "fullscreen":case "reduce":case "middleKey":case "studioKey":case "captureHide":
+                    case "fullscreen":case "reduce":case "middleKey":case "studioKey":case "captureHide":case "bodyOutline":
                     case "yarn":case "laserTrail":case "toyReaction":return AccessibleRole.CheckButton;
                     default:return AccessibleRole.PushButton;
                 }

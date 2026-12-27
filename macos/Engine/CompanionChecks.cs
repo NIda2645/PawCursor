@@ -33,7 +33,8 @@ internal static class CompanionChecks
         }
         q.Flags=flag&~Tick.Drag;
         Wait(sim,q,1.5);
-        int sound=sim.Render(q).Sounds;
+        sim.Render(q);
+        int sound=sim.LastEvents;
         Require(((sound&4)!=0)==(flag==0),$"left click/drag suppression {flag} {sound}");
         if(flag!=0)return;
         foreach(int mask in new[]{2,4}) {
@@ -41,7 +42,8 @@ internal static class CompanionChecks
             sim.Advance(q);
             q.Buttons=0;
             Wait(sim,q,1.8);
-            Require((sim.Render(q).Sounds&(mask==2?8:16))!=0,"right/middle tap "+mask);
+            sim.Render(q);
+            Require((sim.LastEvents&(mask==2?8:16))!=0,"right/middle tap "+mask);
         }
     }
     static void Orbit(int hz,int size,int direction,bool pair,bool stage)
@@ -71,7 +73,8 @@ internal static class CompanionChecks
         }
         string which=$"{hz}Hz size {size} dir {direction} pair {pair} stage {stage}";
         Require(fell>=hz*.67 && fell<=hz,$"orbit {which} frame {fell}");
-        Require((sim.Render(q).Sounds&256)!=0,"fall cue "+which);
+        sim.Render(q);
+        Require((sim.LastEvents&256)!=0,"fall cue "+which);
         Wait(sim,q,4);
         Require(sim.CatState!="spinFall" && !sim.Crossing,"recovery "+which);
     }
@@ -98,8 +101,8 @@ internal static class CompanionChecks
             if(sim.CatState=="pounce")height=Math.Max(height,sim.Lift);
         }
         var frame=sim.Render(q);
-        Require(ran && height>32 && clicked && sim.CatState!="pounce" && (frame.Sounds&68)==68,
-            $"run, jump, buffered swat and landing {hz}/{size}/{direction} lift {height} sounds {frame.Sounds}");
+        Require(ran && height>32 && clicked && sim.CatState!="pounce" && (sim.LastEvents&68)==68,
+            $"run, jump, buffered swat and landing {hz}/{size}/{direction} lift {height} sounds {sim.LastEvents}");
         Require(frame.Alpha==1 && !sim.Footprint.Contains((float)q.X,(float)q.Y),"covered pointer");
     }
     static void PreviewFlick(int hz,int size,int sign,double idle)
@@ -134,13 +137,15 @@ internal static class CompanionChecks
             sim.Advance(q);
             q.Scroll=0;
             Wait(sim,q,1.5);
-            Require((sim.Render(q).Sounds&128)!=0,"roll cue");
+            sim.Render(q);
+            Require((sim.LastEvents&128)!=0,"roll cue");
             q.Volume=0;
             q.Buttons=2;
             sim.Advance(q);
             q.Buttons=0;
             Wait(sim,q,1);
-            Require((sim.Render(q).Sounds&65535)==0,"muted reaction");
+            var silent=sim.Render(q);
+            Require((silent.Sounds&~Effects.StopFlag)==0 && silent.Wav==0 && silent.WavLength==0,"muted reaction");
         }
     }
     static void Budgets()

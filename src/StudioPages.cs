@@ -7,6 +7,9 @@ sealed partial class StudioWindow
 {
     void Gallery(Graphics g)
     {
+#if PAW_ANIMALS
+        CompanionGallery(g);
+#else
         string[] names=words.Families;
         string[] suffix={"   "+Cat.CoatCount,"   23","   15 + 1",""};
         for(int i=0;i<4;i++)
@@ -45,6 +48,7 @@ sealed partial class StudioWindow
             if(family==0)Grid(g,5,Cat.CoatCount,0,222,108,9);
             else Grid(g,4,page==1?11:12,page*12,222,108,9);
         }
+#endif
         Divider(g,Rx,579,Rx+Rw);
         Write(g,words.Label,R(Rx,589,40,38),13,muted,true,true);
         Bar(g,R(Rx+41,589,172,38),Loc.Sizes,Selection.Size,"size",12.5f);
@@ -61,7 +65,7 @@ sealed partial class StudioWindow
             int across=family==0?Math.Min(columns,total-i+i%columns):columns;
             float width=(Rw-(across-1)*gap)/across;
             Partner card=Selection;
-            card.Id=family==0?i:Shelf.IdAt(family==2,first+i);
+            card.Id=family==0?first+i:Shelf.IdAt(family==2,first+i);
             bool selected=Selection.Id==card.Id,hover=IsHover("role",card.Id);
             var tile=R(Rx+(i%columns)*(width+gap),top+(i/columns)*(height+gap),width,height);
             FillRound(g,tile,13,selected||hover?peach:soft,selected||hover?accent:line,selected?1.75f:1);
@@ -141,7 +145,11 @@ sealed partial class StudioWindow
     void Toys(Graphics g)
     {
         Write(g,Loc.CursorSection,R(Rx,142,Rw,34),15,ink,true,true);
+#if PAW_ANIMALS
+        Write(g,T("小伙伴可以追着指针玩具跑","Your companion can follow pointer toys."),R(Rx,173,Rw,24),12.5f,muted,false,true);
+#else
         Write(g,words.CatCursor,R(Rx,173,Rw,24),12.5f,muted,false,true);
+#endif
         for(int i=0;i<8;i++)
         {
             var box=R(Rx+(i%2)*280,207+(i/2)*57,269,48);
@@ -194,7 +202,7 @@ sealed partial class StudioWindow
             for(int i=0;i<moves.Length;i++)
             {
                 int key=moves[i];
-                Btn(g,R(Rx+(i%3)*186,365+(i/3)*66,176,56),key==12?Loc.QuickChips[2]:PetAction(key),"cat",key,false,13);
+                Btn(g,R(Rx+(i%3)*186,365+(i/3)*66,176,56),PetAction(key),"cat",key,false,13);
             }
         }
         else
@@ -248,17 +256,23 @@ sealed partial class StudioWindow
         Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus,words.Smart},settingsTab,"preferences",13);
         if(settingsTab==0)
         {
+#if PAW_ANIMALS
+            Write(g,words.Audio+"   ·   "+(family==0?T("动物和奶蛙","Animals & Milk Frog"):words.Families[family]),R(Rx,190,Rw-185,35),15,ink,true,true);
+#else
             Write(g,words.Audio+"   ·   "+words.Families[family],R(Rx,190,Rw-185,35),15,ink,true,true);
+#endif
             Btn(g,R(Rx+379,190,170,35),Book.Muted?words.SoundOn:words.MuteAll,"mute",0,Book.Muted,12.5f);
-            Bar(g,R(Rx,235,Rw,40),new[]{Loc.Mute,"15%","35%","65%","100%"},Book.Levels[family],"vol",13);
+            Bar(g,R(Rx,228,Rw,40),new[]{Loc.Mute,"15%","35%","65%","100%"},Book.Levels[family],"vol",13);
             string reason=current.Paused?words.WaitPause:Book.Muted?words.WaitAll:Book.Levels[family]==0?words.WaitGroup:words.SoundTip;
-            Write(g,reason,R(Rx,280,Rw-116,42),12.5f,muted,false,true);
-            Btn(g,R(Rx+445,285,104,33),words.TrySound,"listen",0,false,12.5f);
-            Flag(g,336,words.Privacy,"captureHide",current.HideFromCapture);
-            if(current.HideFromCapture && !current.PrivacyReady)Write(g,words.HideError,R(Rx,383,Rw,25),12,warning,false,true);
-            Write(g,Loc.LanguageSection,R(Rx,411,Rw,28),14,ink,true,true);
-            Bar(g,R(Rx,447,Rw,41),Locale.NativeNames,current.Lang,"lang",12.5f);
-            Write(g,words.AutoApply+"    ·    "+words.TrayTip,R(Rx,499,Rw,34),12.5f,muted,false,true);
+            Write(g,reason,R(Rx,269,Rw-116,42),12.5f,muted,false,true);
+            Btn(g,R(Rx+445,274,104,33),words.TrySound,"listen",0,false,12.5f);
+            Flag(g,316,words.BodyOutline,"bodyOutline",Cat.BodyOutline);
+            Flag(g,368,words.Privacy,"captureHide",current.HideFromCapture);
+            bool error=current.HideFromCapture && !current.PrivacyReady;
+            if(error)Write(g,words.HideError,R(Rx,415,Rw,23),12,warning,false,true);
+            Write(g,Loc.LanguageSection,R(Rx,error?437:424,Rw,28),14,ink,true,true);
+            Bar(g,R(Rx,error?465:455,Rw,40),Locale.NativeNames,current.Lang,"lang",12.5f);
+            Write(g,words.AutoApply+"    ·    "+words.TrayTip,R(Rx,508,Rw,32),12.5f,muted,false,true);
         }
         else if(settingsTab==2)PlaceOptions(g);
         else

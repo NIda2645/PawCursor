@@ -66,6 +66,7 @@ static NSDictionary *typeStyle(CGFloat size, NSFontWeight weight, NSColor *ink) 
         [NSColor colorWithSRGBRed:.79 green:.267 blue:.047 alpha:1];
     NSColor *fg=_picked ? accent : NSColor.labelColor;
     if (nav && !_picked && !hover) fg=NSColor.secondaryLabelColor;
+    if (!self.enabled) fg=NSColor.disabledControlTextColor;
     NSColor *bg=[NSColor.labelColor colorWithAlphaComponent:dark?.055:.035];
     if (_style==PCQuiet) bg=[NSColor.labelColor colorWithAlphaComponent:.06];
     if (nav || _style==PCIcon) bg=NSColor.clearColor;
@@ -100,6 +101,13 @@ static NSDictionary *typeStyle(CGFloat size, NSFontWeight weight, NSColor *ink) 
         font-=.5; attrs=typeStyle(font,wt,fg);
         ts=[title sizeWithAttributes:attrs];
     }
+    if (ts.width+occupied>w-9 && title.length) {
+        NSMutableParagraphStyle *paragraph=[[NSMutableParagraphStyle alloc] init];
+        paragraph.lineBreakMode=NSLineBreakByTruncatingTail;
+        attrs=@{NSFontAttributeName:attrs[NSFontAttributeName],
+            NSForegroundColorAttributeName:fg,NSParagraphStyleAttributeName:paragraph};
+        ts.width=MAX(1,w-occupied-9);
+    }
     CGFloat x=round((w-ts.width-occupied)*.5);
     if (_art) {
         NSSize a=_art.size;
@@ -122,7 +130,12 @@ static NSDictionary *typeStyle(CGFloat size, NSFontWeight weight, NSColor *ink) 
     }
     if (title.length) {
         CGFloat ty=card ? h-16-ts.height*.5 : (h-ts.height)*.5;
-        [title drawAtPoint:NSMakePoint(x+occupied,round(ty+y)) withAttributes:attrs];
+        [title drawInRect:NSMakeRect(x+occupied,round(ty+y),ceil(ts.width)+1,ceil(ts.height)+2)
+             withAttributes:attrs];
+    }
+    if (card && _styled) {
+        [NSColor.systemGreenColor setFill];
+        [[NSBezierPath bezierPathWithOvalInRect:NSMakeRect(8,8,7,7)] fill];
     }
     if (card && _picked) {
         [PCOrange() setFill];

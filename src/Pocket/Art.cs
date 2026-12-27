@@ -329,6 +329,9 @@ namespace Pocket
                 corners[2]=m.Map(p.X,p.Y+p.Height);
                 g.DrawImage(pixels,corners,new RectangleF(0,0,pixels.Width,pixels.Height),GraphicsUnit.Pixel);
             }
+#if PAW_ANIMALS
+            WornArt(g,id,model,f,topY);
+#endif
             Accent(g,f,width,height,topY,id);
             g.Restore(outer);
         }

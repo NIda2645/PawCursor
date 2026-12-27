@@ -12,9 +12,11 @@ internal struct Tick
     public double Width, Height, Scale, X, Y, Delta, PinX, PinY;
     public int Kind, Id, Size, Spot, Flags, Buttons, Scroll, Action, Toy, Volume;
     public int Display, Left, Top, Foreground;
+    public LookBuffer Look;
     public const int Stage = 1, Reset = 2, Inside = 4, Grab = 8, ToyPlay = 16,
         Drag = 32, Reduce = 64, NoPointer = 128, Menu = 256, Held = 512,
-        DistanceBit = 1024, Sample = 4096, Precision = 8192;
+        DistanceBit = 1024, Sample = 4096, Precision = 8192,
+        HideOutline = 16384, CustomLook = 32768;
     public readonly bool Has(int flag) => (Flags & flag) != 0;
 }
 
@@ -33,6 +35,8 @@ internal struct DisplayFrame
     public double Alpha;
     public int Sounds, Rest, Holding;
     public int Samples, SampleTenths, SampleState;
+    public nint Wav;
+    public int WavLength;
 }
 
 // Each moving panel owns one recycled backing store, independent of the
@@ -77,6 +81,7 @@ internal sealed class Simulation : IDisposable
         "roll", "purr360", "spinFall", "sleep", "wake", "swats3"
     };
     readonly Effects audio = new(false);
+    readonly PetLook[] figures = (PetLook[])Outfits.Saved.Clone();
     readonly Companions cast = new();
     readonly DesktopGuide guide = new();
     readonly MousePlay stagePlay = new();
@@ -99,7 +104,8 @@ internal sealed class Simulation : IDisposable
     public string CatState => role.Duo?cast.Duet.Cat.state:kitten.state;
     public double Lift => kitten.pose.offset.y;
     public RectangleF Footprint => guide.Footprint;
-    public Simulation() => cast.Sound += cue => { if(stage || guide.Audible)audio.Doll(cue,time); };
+    public int LastEvents => audio.LastEvents;
+    public Simulation() => cast.Sound += cue => { if(stage || guide.Audible)audio.FigureCue(role,cue,time); };
 
     public void Dispose()
     {
@@ -125,7 +131,8 @@ internal sealed class Simulation : IDisposable
         if (!p.Valid) throw new ArgumentOutOfRangeException(nameof(q.Id));
         return p;
     }
-    double Zoom => stage ? role.Size switch { 0 => 1.16, 1 => 1.38, _ => 1.56 } : role.CatScale;
+    double Zoom => stage ? (role.Size switch { 0 => 1.16, 1 => 1.38, _ => 1.56 })*
+        (role.Kind==Partner.Cat?AnimalBook.Scale(role.Id):1) : role.CatScale;
     Vec StageFoot() => new(sw*.5+64*Math.Tanh((kitten.x-sw*.5)/64),
         sh*.791+8*Math.Tanh((kitten.y-sh*.791)/8));
 
@@ -169,14 +176,14 @@ internal sealed class Simulation : IDisposable
         if (stage && !inside) cursor = new Vec(sw * .53, sh * .67);
         if (reset)
         {
-            audio.Reset();
+            audio.ResetScene();
             stagePlay.Clear();menuUntil=0;
             if (role.Kind == Partner.Cat) kitten = new Kitten();
             else if(stage)cast.Start(role, new RectangleF(0, 0, (float)sw, (float)sh), 1, cursor, true);
             started = true;
         }
         int press = input.Buttons & 7;
-        int action = input.Action - 1;
+        int action = input.Action==99 ? -1 : input.Action-1;
         var work=new RectangleF(0,0,(float)sw,(float)sh);
         var sample=new FrameInput {
             dt=dt,time=time,x=cursor.X,y=cursor.Y,width=sw,height=sh,unit=Zoom,
@@ -200,7 +207,7 @@ internal sealed class Simulation : IDisposable
                 x = inside ? Math.Clamp(x, sw*.22, sw*.78) : sw*.5-29.55*u;
                 y = inside ? Math.Clamp(y, sh*.64, sh*.88) : sh*.791+11.07*u;
             }
-            sample.x=x; sample.y=y;
+            sample.x=x; sample.y=y; sample.animal=role.Id;
             if(stage)
             {
                 Vec feet=StageFoot();
@@ -219,7 +226,7 @@ internal sealed class Simulation : IDisposable
             }
             else guide.Cat(kitten,role,work,1,sample);
             if(!stage && !guide.Audible){audio.Stop();return;}
-            audio.Step(kitten.state, time, Cat.UsesChirp(role.Id), kitten.hit, kitten.voice, kitten.motionCue);
+            audio.PartnerStep(role.Id,kitten.state,time,kitten.hit,kitten.voice,kitten.motionCue);
         }
         else
         {
@@ -233,6 +240,7 @@ internal sealed class Simulation : IDisposable
             }
             else if(!guide.Audible)audio.Stop();
         }
+        if(input.Action==99)audio.Example(role);
     }
 
     // Track the actors, not the pointer. A fast cursor move between opposite
@@ -279,8 +287,21 @@ internal sealed class Simulation : IDisposable
         var result = new DisplayFrame { Alpha=1 };
         var surface = front.Begin(Box(scale),scale,out result.Front);
         int state=surface.Save();
+        var oldStyles=Art.StylePreview;
+        bool oldOutline=Cat.BodyOutline;
         try
         {
+            Cat.BodyOutline=!q.Has(Tick.HideOutline);
+            if(role.Figure)
+            {
+                for(int n=0;n<(role.Group?5:1);n++)
+                {
+                    int index=Outfits.Figure+(role.Group?25+n:role.Id);
+                    figures[index]=NativeLook.Read(q,index,n);
+                }
+                Art.StylePreview=figures;
+            }
+            if(model!=null)model.Preview=role.Kind==Partner.Cat?NativeLook.Read(q,role.Id):null;
             if (role.Kind==0)
             {
                 float u=(float)Zoom;
@@ -315,13 +336,18 @@ internal sealed class Simulation : IDisposable
             }
             else cast.Draw(surface,model);
         }
-        finally { surface.Restore(state); }
+        finally
+        {
+            Art.StylePreview=oldStyles;
+            Cat.BodyOutline=oldOutline;
+            surface.Restore(state);
+        }
         if (!split) back.Dispose();
         bool cat = role.Kind==0;
         if (!stage) result.Alpha=guide.Alpha/255.0;
         bool sleep = cat ? kitten.state=="sleep" : cast.Actors.Sleeping && !role.Duo;
         bool calm = cat ? kitten.state is "sit" or "idle" or "lieDown" : cast.Calm;
-        result.Sounds=audio.Take();
+        audio.Take(ref result);
         result.Samples=probe.Gate.Count;
         result.SampleTenths=(int)Math.Round(Math.Min(9999,probe.Gate.LastMs)*10);
         result.SampleState=probe.Gate.Failed?2:probe.Gate.Cooling(time)?1:0;

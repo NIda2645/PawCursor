@@ -1,0 +1,41 @@
+{
+  "species": ["insects", "昆虫", "Insects", "splash", "freckles", "cheeks", "dapple"],
+  "gait": "bee",
+  "ears": "none",
+  "mask": "plain",
+  "muzzle": "smooth",
+  "tail": "none",
+  "wear": "none",
+  "length": 0,
+  "fluff": 3,
+  "bands": 0,
+  "ear": 5,
+  "spread": 0,
+  "step": 28,
+  "dash": 53,
+  "drop": 0,
+  "cheek": 0,
+  "wag": 0.73,
+  "eye": 4.65,
+  "socks": 0,
+  "bounce": 4.8,
+  "nose": 0,
+  "marks": [],
+  "skins": [
+    {
+      "id": 56,
+      "label": "小蜜蜂",
+      "english": "Bumblebee",
+      "layout": "honey",
+      "coat": "#ffca4c",
+      "cream": "#b8e4ec",
+      "detail": "#443041",
+      "iris": "#764936",
+      "sole": "#5d392e",
+      "inner": "#955328",
+      "edge": "#5a332f",
+      "accent": "#4c9e86",
+      "ink": "#231a26"
+    }
+  ]
+}

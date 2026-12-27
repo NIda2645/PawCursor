@@ -92,6 +92,7 @@ internal sealed class Words
     public string MuteAll {get{return T("全部静音|全部靜音|Mute all|すべて消音|전체 음소거");}}
     public string SoundOn {get{return T("恢复声音|恢復聲音|Unmute|消音を解除|음소거 해제");}}
     public string Privacy {get{return T("截图 / 录屏时隐藏伙伴|截圖或錄影時隱藏夥伴|Hide companions in screen captures|キャプチャから隠す|화면 캡처 시 숨기기");}}
+    public string BodyOutline {get{return T("身体描边|身體描邊|Body outline|体のふちどり|몸 윤곽선");}}
     public string CatCursor {get{return T("猫咪和小熊猫都能玩指针玩具|貓咪和小貓熊都能玩游標玩具|Toys work with cats and the red panda.|おもちゃは猫とレッサーパンダ用です。|고양이와 레서판다 전용 장난감입니다.");}}
     public string Help {get{return T("左键弹跳 · 右键比心 · 滚轮翻滚|左鍵彈跳 · 右鍵比心 · 滾輪翻滾|Left to bounce · Right for hearts · Scroll to roll|左でジャンプ・右でハート・ホイールで回転|왼쪽 점프 · 오른쪽 하트 · 휠 구르기");}}
     public string PairTitle {get{return T("暹罗猫 × 经典橙卜|暹羅貓 × 經典橙卜|Siamese × Bubu|シャム × ブブ|샴 × 부부");}}
@@ -113,6 +114,7 @@ internal sealed class Words
         "주황 부부/파랑 부부/별 눈/웃음/노래방/파란 용/분홍 용/꿀벌/우주/행운/판다/사자/순록/산타/진저브레드/트리/눈사람/파티/신사 모자/야구 모자/생일/왕관/파란 케이크/포옹/탕후루/비스트/관/신/마사/스톤/몬스터/5555/파란 공룡/갈색 공룡/야구/빵/축구/조랑말/왕자/핼러윈/다섯 친구".Split('/')
     };
     public string Chirp {get{return T("啾一声|啾一聲|Chirp|キュッ|짹짹");}}
+    public string TailHug {get{return T("抱抱尾巴|抱抱尾巴|Tail Hug|しっぽをぎゅっ|꼬리 안기");}}
     public string Name(Partner p)
     {
         if(p.Kind==0)return Locale.Get(lang).Coats[p.Id];

@@ -38,16 +38,25 @@ BOOL PCSnapshot(NSView *view, NSString *filename) {
     return data.length>1000 && [data writeToFile:[out stringByAppendingPathComponent:filename] atomically:YES];
 }
 
-static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
+static NSControl *control(NSView *root, SEL sel, NSInteger tag) {
     for (NSView *child in root.subviews) {
-        if ([child isKindOfClass:PCChoice.class]) {
-            PCChoice *choice=(PCChoice *)child;
-            if (choice.action==sel && choice.tag==tag) return choice;
+        if ([child isKindOfClass:NSControl.class]) {
+            NSControl *item=(NSControl *)child;
+            if (item.action==sel && item.tag==tag) return item;
         }
-        PCChoice *nested=button(child,sel,tag);
+        NSControl *nested=control(child,sel,tag);
         if (nested) return nested;
     }
     return nil;
+}
+static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
+    NSControl *result=control(root,sel,tag);
+    return [result isKindOfClass:PCChoice.class] ? (PCChoice *)result : nil;
+}
+static void selectMenu(NSView *root,NSString *action,NSInteger tag,NSInteger item) {
+    NSPopUpButton *menu=(NSPopUpButton *)control(root,NSSelectorFromString(action),tag);
+    check(menu && [menu selectItemWithTag:item],@"popup entry");
+    [menu sendAction:menu.action to:menu.target];
 }
 
 // Exercise bitmap conversion with a synthetic picture, without TCC access.
@@ -85,6 +94,14 @@ static void testSpace(void) {
     check([root hitTest:target]==ui.stage,@"live preview mouse target");
     check(!ui.stage.mouseDownCanMoveWindow,@"dragging the kitten must not drag Studio");
     check(self.sound.loaded==16,@"decode 16 offline audio clips");
+    check([model image:@"AppIcon"].valid && [model image:@"TrayTemplate"].valid &&
+          self.item.button.image.template,@"app icon and menu template");
+    PCModel *legacy=[[PCModel alloc] initForTest:YES values:@{
+        @"active":@0,@"slot0":@{@"index":@13,@"place":@4,@"size":@2,@"screen":@421},
+        @"gain0":@67,@"mute":@YES,@"reduced":@YES,@"language":@2}];
+    check(legacy.outline && legacy.live.model==13 && legacy.live.display==421 &&
+          legacy.live.size==2 && legacy.live.place==4 && legacy.reduced && legacy.muted &&
+          legacy.levels[0].integerValue==67 && !legacy.outfits.count,@"2.2 preference migration");
     check(self.item.menu!=nil && self.item.button!=nil,@"status bar");
     [self menuNeedsUpdate:self.item.menu];
     check(self.item.menu.numberOfItems>=11,@"status menu items");
@@ -125,9 +142,31 @@ static void testSpace(void) {
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameAqua];
     step(15);
     check(PCSnapshot(ui.stage,@"00-stage.png"),@"standalone live stage");
-    snap(@"01-cats");
-    check([model names:PCCat].count==14,@"pets gallery count");
+    snap(@"01-species");
+    check([model names:PCCat].count==89,@"pets gallery count");
+    NSMutableIndexSet *reachable=[NSMutableIndexSet indexSet];
+    NSInteger groupIndex=0;
+    for (NSDictionary *group in model.data[@"groups"]) {
+        NSButton *tile=button(root,NSSelectorFromString(@"openGroup:"),groupIndex++);
+        check(tile && [(PCChoice *)tile art].valid,@"species tile");
+        [tile performClick:nil];
+        for (NSDictionary *line in group[@"lines"]) {
+            if ([group[@"lines"] count]>1)
+                selectMenu(root,@"changeLine:",0,[line[@"ids"][0] integerValue]);
+            for (NSNumber *n in line[@"ids"]) {
+                NSInteger idx=n.integerValue;
+                check(idx>=0 && idx<89 && ![reachable containsIndex:idx],@"unique animal preset");
+                [reachable addIndex:idx];
+                PCChoice *choice=button(root,NSSelectorFromString(@"pick:"),idx);
+                check(choice.art.valid && [model.words[@"petMoves"][idx] count]==13,@"reachable preset and actions");
+            }
+        }
+        [button(root,NSSelectorFromString(@"showSpecies:"),0) performClick:nil];
+    }
+    check(reachable.count==89,@"all grouped presets reachable");
+    [ui look:0]; snap(@"01-cats");
     for (NSInteger idx=12;idx<=13;idx++) {
+        [ui look:idx==12 ? 14 : 0];
         PCChoice *pet=button(root,NSSelectorFromString(@"pick:"),idx);
         check(pet!=nil && pet.art.valid,@"new pet thumbnail");
         [pet performClick:nil]; step(30);
@@ -135,6 +174,52 @@ static void testSpace(void) {
         check([PCPick load:ui.draft.values kind:PCCat].index==idx,@"new pet settings");
         snap(idx==12 ? @"01-red-panda" : @"01-cameo");
     }
+    [ui look:34];
+    [button(root,NSSelectorFromString(@"editAppearance:"),0) performClick:nil];
+    selectMenu(root,@"wear:",0,13);
+    selectMenu(root,@"wear:",2,2);
+    selectMenu(root,@"wear:",3,1);
+    NSSegmentedControl *hair=(NSSegmentedControl *)control(root,NSSelectorFromString(@"hair:"),0);
+    check(hair!=nil,@"hamster coat length");
+    hair.selectedSegment=1;
+    [hair sendAction:hair.action to:hair.target];
+    NSColorWell *coatWell=(NSColorWell *)control(root,NSSelectorFromString(@"paint:"),0);
+    check(coatWell!=nil,@"coat color well");
+    coatWell.color=[NSColor colorWithSRGBRed:.2 green:.4 blue:.6 alpha:1];
+    [coatWell sendAction:coatWell.action to:coatWell.target];
+    NSArray *custom=[ui.appearance copy];
+    check([custom[0] intValue]==13 && [custom[1] intValue]==1 && [custom[2] intValue]==2 &&
+          [custom[3] intValue]==1 && [custom[4] unsignedIntValue]==0xff336699u,@"ARGB, markings, hair and accessories");
+    snap(@"01-hamster-look");
+    [button(root,NSSelectorFromString(@"resetLook:"),0) performClick:nil];
+    check([ui.appearance isEqual:[model style:ui.draft][@"look"]],@"reset preset");
+    [button(root,NSSelectorFromString(@"history:"),0) performClick:nil];
+    check([ui.appearance isEqual:custom] && !model.outfits.count,@"undo stays a draft");
+    [button(root,NSSelectorFromString(@"history:"),1) performClick:nil];
+    check(!ui.draftOutfits.count,@"redo reset");
+    [button(root,NSSelectorFromString(@"history:"),0) performClick:nil];
+    PCModel *saved=[[PCModel alloc] initForTest:YES];
+    [saved select:ui.draft outfits:ui.draftOutfits];
+    PCModel *copy=[[PCModel alloc] initForTest:YES values:saved.values];
+    check(copy.live.model==34 && [[copy appearance:copy.live] isEqual:custom],@"custom outfit survives relaunch");
+    [ui look:82]; step(4);
+    [button(root,NSSelectorFromString(@"showPresets:"),0) performClick:nil];
+    snap(@"01-parrots");
+    [ui page:1];
+    check([button(root,NSSelectorFromString(@"play:"),4).title isEqual:model.words[@"petMoves"][82][3]],
+        @"per-species action names");
+    NSUInteger before=self.sound.decodedVoices;
+    [button(root,NSSelectorFromString(@"play:"),PCTestSound) performClick:nil];
+    step(2);
+    check(self.sound.decodedVoices>before,@"species PCM preview decoded");
+    before=self.sound.decodedVoices;
+    model.muted=YES;
+    [self playAction:PCTestSound]; step(2);
+    check(self.sound.decodedVoices==before,@"mute suppresses preview");
+    model.muted=NO;
+    [ui page:0];
+    [ui look:34];
+    check([ui.appearance isEqual:custom],@"switching presets preserves drafts");
     [ui look:0]; step(2);
     NSEvent *optionClick=[NSEvent mouseEventWithType:NSEventTypeLeftMouseDown
         location:[ui.stage convertPoint:NSMakePoint(171,195) toView:nil]
@@ -166,6 +251,11 @@ static void testSpace(void) {
     model.language=2; model.hotkeyAvailable=YES;
     window.appearance=[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     [ui page:3]; [ui refresh];
+    NSSwitch *outline=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),9);
+    check(outline && model.outline,@"outline switch enabled by default");
+    outline.state=NSControlStateValueOff;
+    [outline sendAction:outline.action to:outline.target];
+    check(!model.outline,@"outline change");
     snap(@"07-settings-en-dark");
     [ui page:0]; [ui family:PCBubu]; [ui look:14]; step(18);
     snap(@"07-bubu-en-dark");
@@ -177,7 +267,8 @@ static void testSpace(void) {
         snap([NSString stringWithFormat:@"08-gallery-%d",lang]);
     }
     [self dismiss]; step(4);
-    check(!window.visible && model.live.kind==0 && model.live.index==0,@"dismiss cancels draft");
+    check(!window.visible && model.live.kind==0 && model.live.index==0 &&
+          !model.outfits.count,@"dismiss cancels draft");
     check(self.pet.visible && !self.pet.opaque && self.pet.ignoresMouseEvents &&
         !self.pet.canBecomeKeyWindow && !self.pet.hasShadow,@"transparent desktop panel");
     check(self.pet.canvas.picture.valid && self.accessory.visible && self.accessory.ignoresMouseEvents,
@@ -210,7 +301,7 @@ static void testSpace(void) {
     model.distance=2;model.findSpace=YES;model.reduced=YES;
     model.slots[PCCat].place=PCPlayful;model.slots[PCDuo].place=PCCustom;
     PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
-    check(restored.findSpace && restored.reduced && restored.distance==2 &&
+    check(!restored.outline && restored.findSpace && restored.reduced && restored.distance==2 &&
           restored.slots[PCCat].spot==-2 && restored.slots[PCDuo].spot==4,@"companion preferences");
     check([restored.values isEqual:model.values] && restored.custom.valid &&
         restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");

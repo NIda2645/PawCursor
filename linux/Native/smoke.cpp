@@ -40,6 +40,34 @@ bool has_pixels(Plane p) {
     for(int y=0;y<p.h;y+=3)for(int x=0;x<p.w;x+=3)if(p.pixels[y*p.stride+4*x+3]>90)return true;
     return false;
 }
+void legacy_settings(App& a) {
+    string dir=a.qa+"/legacy";
+    const char* ini="[studio]\nactive=0\nlanguage=4\ndistance=2\nfind_space=1\n"
+        "[pets]\nindex=13\nspot=4\nvolume=61\nx=3271\ny=7542\n"
+        "[previous]\nkind=1\nindex=22\n"
+        "[looks]\n34=1;0;\n77=0;0;0;0;1;0;0;0;0;0;0;0;0;\n";
+    expect(a,!g_mkdir_with_parents(dir.c_str(),0700) &&
+           g_file_set_contents((dir+"/settings.ini").c_str(),ini,-1,nullptr),"legacy fixture");
+    Settings s;
+    s.load(dir);
+    expect(a,a.res.load_catalog(s) && s.looks.empty(),"invalid partial and transparent looks ignored");
+    expect(a,s.current().index==cameo && s.current().spot==4 && s.lang==4 &&
+           std::abs(s.current().x-.3271)<.0001 && s.gain[Cats]==61 && s.outline && s.distance==2 &&
+           s.find_space && s.has_previous && s.previous.art()==24,"2.2 settings migration");
+}
+void check_voice(App& a) {
+    int before=a.audio.waves();
+    gtk_button_clicked(GTK_BUTTON(a.ui->voice));
+    expect(a,a.request.action==test_voice && (a.picture.sounds&WavVoice) &&
+           a.picture.wav_length>44 && a.audio.waves()==before+1,"selected partner test WAV");
+    a.mute();
+    int requests=a.audio.requests();
+    a.action=test_voice;
+    a.advance(true);
+    expect(a,!(a.picture.sounds&~StopVoice) && !a.picture.wav_length &&
+           a.audio.requests()==requests && !gtk_widget_get_sensitive(a.ui->voice),"mute test and no stale wave");
+    a.mute();
+}
 void run(App& a,int step) {
     auto& ui=*a.ui;
     auto& d=*a.desk;
@@ -50,6 +78,15 @@ void run(App& a,int step) {
             expect(a,a.request.scale==2 && a.picture.front.w==2*a.request.width,"HiDPI preview");
         expect(a,!a.prefs.find_space && !a.prefs.reduced && a.prefs.distance==0,"private by default");
         expect(a,!d.wayland || !d.can_sample(),"no capture in Wayland or XWayland");
+        expect(a,a.res.styles.size()==127 && a.res.groups.size()>=14,"group and style coverage");
+        snapshot(a,ui.win,"partners");
+        legacy_settings(a);
+        for(int id=0;id<count[Cats];id++){
+            auto& group=a.res.groups[a.res.group_of[id]];
+            auto& set=group.lines[a.res.line_of[id]].ids;
+            expect(a,std::find(set.begin(),set.end(),id)!=set.end(),"all presets reachable from gallery");
+            for(int j=0;j<13;j++)expect(a,*a.move(Pick{Cats,id},j),"animal action label");
+        }
         for(int kind=0;kind<4;++kind)for(int mode=0;mode<7;++mode) {
             Pick p{kind};p.choose_spot(mode);
             expect(a,p.choice()==mode && p.spot==(mode==6?-2:mode-1),"picker mode mapping");
@@ -191,6 +228,77 @@ void run(App& a,int step) {
         break;
     case 13:
         snapshot(a,ui.win,"smart");
+        ui.page=0;ui.section=1;ui.select(Cats,34);
+        break;
+    case 14: {
+        auto initial=ui.current_look(),changed=initial;
+        changed[0]=a.res.styles.at(34).patterns.at(1);
+        changed[1]=1;changed[4]=int32_t(0xff36ab83);changed[12]=int32_t(0xffc28ad8);
+        ui.edit(changed);
+        expect(a,(a.request.flags&HasLook) && a.request.look[0]==changed &&
+               !a.prefs.looks.count(34),"draft hamster pattern and long hair");
+        ui.restore(false);
+        expect(a,ui.current_look()==initial && !(a.request.flags&HasLook),"undo back to native pattern");
+        ui.restore(true);
+        expect(a,ui.current_look()==changed,"redo look");
+        check_voice(a);
+        break;
+    }
+    case 15:
+        snapshot(a,ui.win,"hamster");
+        a.close(false);
+        expect(a,!a.prefs.looks.count(34),"cancel look");
+        a.open();ui.section=2;ui.select(Cats,75);
+        break;
+    case 16: {
+        ui.section=2;
+        auto v=ui.current_look();
+        v[2]=3;v[3]=1;v[10]=int32_t(0xffce5b41);v[11]=int32_t(0xff45858d);
+        a.outline=false;
+        ui.edit(v);
+        expect(a,a.request.look[0]==v && (a.request.flags&NoOutline) &&
+               a.prefs.outline && a.prefs.looks.empty(),"clothes and outline preview");
+        check_voice(a);
+        break;
+    }
+    case 17: {
+        snapshot(a,ui.win,"accessories");
+        ui.section=0;ui.select(Balls,0);
+        auto one=ui.current_look();
+        one[4]=int32_t(0xff14788a);one[3]=2;
+        ui.edit(one);
+        ui.select(Balls,4);
+        auto five=ui.current_look();
+        five[2]=1;
+        ui.edit(five);
+        ui.select(Balls,15);
+        a.advance(true);
+        expect(a,a.request.id==40 && (a.request.flags&HasLook) && a.request.look[0]==one &&
+               a.request.look[1]==Look{} && a.request.look[4]==five,"independent styles on five-ball stage");
+        ui.select(Bubu,22);
+        auto bubu=ui.current_look();
+        bubu[0]=7;bubu[12]=int32_t(0xff66aabb);
+        ui.edit(bubu);
+        expect(a,a.fitting.count(280) && a.request.look[0]==bubu && a.request.look[4]==Look{},"Bubu artwork id");
+        ui.select(Cats,80);
+        ui.page=1;ui.view();
+        check_voice(a);
+        break;
+    }
+    case 18: {
+        snapshot(a,ui.win,"duck-actions");
+        ui.page=0;ui.select(Cats,75);
+        a.close(true);
+        a.save();
+        Settings loaded;
+        loaded.load(a.prefs.dir);
+        expect(a,a.res.load_catalog(loaded) && loaded.looks.size()==4 && loaded.looks==a.prefs.looks &&
+               !loaded.outline && loaded.current().art()==75,"apply and reload all edited looks");
+        a.open();ui.page=0;ui.select(Cats,88);
+        break;
+    }
+    case 19:
+        snapshot(a,ui.win,"crow");
         g_print("Native check %s: x11=%d wayland=%d layer=%d frames=%d audio=%d/%d\n",
             a.failed?"FAILED":"passed",d.x11,d.wayland,d.layer,a.frames,a.audio.written(),a.audio.requests());
         break;
@@ -202,7 +310,7 @@ gboolean next_capture(gpointer data) {
     auto& a=*static_cast<App*>(data);
     static int step=0;
     run(a,step++);
-    if(a.failed || step>13)a.quit();
+    if(a.failed || step>19)a.quit();
     else g_timeout_add(360,next_capture,data);
     return G_SOURCE_REMOVE;
 }
