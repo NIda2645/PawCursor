@@ -69,7 +69,7 @@ internal struct Partner : IEquatable<Partner>
     }
 }
 
-internal sealed class Roster
+internal sealed partial class Roster
 {
     public readonly Partner[] Slots={
         Partner.New(Partner.Cat,0),Partner.New(Partner.Bubu,0),
@@ -87,7 +87,16 @@ internal sealed class Roster
     public void Select(Partner next)
     {
         if(!next.Valid)throw new ArgumentException("Invalid partner");
+#if PAW_PACKS
+        if(Current.Equals(next)){
+            if(next.Kind==Partner.Cat)selectedPack=PawCatalog.KeyFor(next.Id);
+            return;
+        }
+        previousPack=Current.Kind==Partner.Cat?selectedPack:null;
+        if(next.Kind==Partner.Cat)selectedPack=PawCatalog.KeyFor(next.Id);
+#else
         if(Current.Equals(next))return;
+#endif
         Previous=Current;
         HasPrevious=true;
         Active=next.Kind;
@@ -95,6 +104,9 @@ internal sealed class Roster
     }
     public void Import(int coat,int size,int volume,Settings live)
     {
+#if PAW_PACKS
+        selectedPack=PawCatalog.KeyFor(coat);previousPack=null;
+#endif
         Slots[0]=Partner.New(0,coat);Slots[0].Size=size;
         Levels[0]=volume;
         if(live==null)return;
@@ -122,8 +134,13 @@ internal sealed class Roster
     {
         var b=new StringBuilder();
         b.AppendLine(String.Join(",",2,Active,Muted?1:0,Levels[0],Levels[1],Levels[2],Levels[3]));
+#if PAW_PACKS
+        foreach(Partner role in Slots)b.AppendLine(StoredRole(role,role.Kind==Partner.Cat?selectedPack:null));
+        if(HasPrevious||previousPack!=null)b.AppendLine(StoredRole(Previous,previousPack));
+#else
         foreach(Partner role in Slots)b.AppendLine(role.Serialize());
         if(HasPrevious)b.AppendLine(Previous.Serialize());
+#endif
         return b.ToString();
     }
     public bool Parse(string text)
@@ -133,15 +150,27 @@ internal sealed class Roster
         int[] header;
         if(lines.Length<5||lines.Length>6||!Decode(lines[0],7,out header)||header[0]!=2||
            header[1]<0||header[1]>3||header[2]<0||header[2]>1)return false;
+#if PAW_PACKS
+        string nextKey,backKey=null;
+        if(!UnpackKey(ref lines[1],out nextKey) || (lines.Length==6&&!UnpackKey(ref lines[5],out backKey)))return false;
+#endif
         var roles=new Partner[4];
         for(int i=0;i<4;i++)
             if(!Partner.TryRead(lines[i+1],out roles[i])||roles[i].Kind!=i||header[i+3]<0||header[i+3]>4)return false;
         Partner prev=new Partner();
         if(lines.Length==6&&!Partner.TryRead(lines[5],out prev))return false;
+#if PAW_PACKS
+        if(roles[0].Id>=PawCatalog.BuiltInCount || (lines.Length==6&&prev.Kind==Partner.Cat&&prev.Id>=PawCatalog.BuiltInCount))return false;
+        if(nextKey!=null && roles[0].Id!=0 || backKey!=null && (prev.Kind!=Partner.Cat||prev.Id!=0))return false;
+        selectedPack=nextKey;previousPack=backKey;
+#endif
         Array.Copy(roles,Slots,4);
         Array.Copy(header,3,Levels,0,4);
         Active=header[1];Muted=header[2]!=0;
         Previous=prev;HasPrevious=lines.Length==6&&!Current.Equals(prev);
+#if PAW_PACKS
+        if(selectedPack!=null||previousPack!=null)ResolvePacks(lines.Length==6);
+#endif
         return true;
     }
     public static void AtomicWrite(string file,string text)

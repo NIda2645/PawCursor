@@ -40,7 +40,11 @@ namespace Pocket
         static void Ensure()
         {
             if(atlas!=null) return;
+#if PAW_SPLIT
+            using(var stream=MediaStore.Open("Shelf.png"))
+#else
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Shelf.png"))
+#endif
             {
                 if(stream==null) throw new InvalidDataException("Missing Shelf.png");
                 using(var png=new Bitmap(stream))
@@ -49,6 +53,14 @@ namespace Pocket
                     atlas=png.Clone(new Rectangle(0,0,png.Width,png.Height),PixelFormat.Format32bppPArgb);
                 }
             }
+        }
+        // Validation may run without a picker. Keep an existing picker atlas
+        // alive but never turn a one-off probe into a persistent 1440x2304 cache.
+        public static void Validate(Graphics g,int id)
+        {
+            bool temporary=atlas==null;
+            try { Paint(g,id,12,12,16); }
+            finally { if(temporary) Release(); }
         }
         public static void Release() { if(atlas!=null) atlas.Dispose(); atlas=null; }
         public static void PaintExpression(Graphics g,int plate,double x,double y)

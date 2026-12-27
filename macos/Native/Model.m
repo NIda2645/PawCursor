@@ -31,12 +31,99 @@ static BOOL validAppearance(id entry, NSDictionary *style) {
     return YES;
 }
 
+#ifdef PAW_PACKS
+static BOOL packKey(id value) {
+    if (![value isKindOfClass:NSString.class] || [value length]<3 || [value length]>49) return NO;
+    NSCharacterSet *allowed=[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz0123456789.-"];
+    return [value rangeOfCharacterFromSet:allowed.invertedSet].location==NSNotFound &&
+        [[value componentsSeparatedByString:@"."] count]==2 && ![value hasPrefix:@"."] && ![value hasSuffix:@"."];
+}
+static BOOL storedLook(id entry) {
+    // Offline packs have no active style to compare against. Check the record
+    // shape now, then check the template's allowed patterns upon reinstall.
+    return validAppearance(entry,@{@"patterns":@[@0,@1,@2,@3,@4,@6,@7,@8,@9,@10,@11,@12,@13,@14,@15,@16],
+                                   @"hair":@YES});
+}
+static NSUserDefaults *labPreferences(void) {
+    return [[NSUserDefaults alloc] initWithSuiteName:@"com.miniongk.pawcursor.lab"];
+}
+
+@implementation PCPackCatalog
++ (instancetype)readDirectory:(NSString *)folder {
+    if (!folder.isAbsolutePath) return nil;
+    NSData *json=[NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:@"Catalog.json"]];
+    if (!json.length) return nil;
+    NSDictionary *data=[NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+    if (![data isKindOfClass:NSDictionary.class] || [data[@"locales"] count]!=5 ||
+        [data[@"sounds"] count]!=16 || ![data[@"groups"] count] ||
+        ![data[@"styles"] isKindOfClass:NSDictionary.class]) return nil;
+    NSDictionary *keys=data[@"packKeys"] ?: @{};
+    if (![keys isKindOfClass:NSDictionary.class] || keys.count>PCLimit-PCFirstPack) return nil;
+    NSUInteger count=PCFirstPack+keys.count;
+    for (NSDictionary *locale in data[@"locales"]) {
+        if ([locale[@"cat"] count]!=count || [locale[@"petMoves"] count]!=count) return nil;
+        for (NSUInteger i=0;i<count;i++) {
+            if (![locale[@"cat"][i] isKindOfClass:NSString.class] || [locale[@"petMoves"][i] count]!=13)
+                return nil;
+        }
+    }
+    NSMutableIndexSet *members=[NSMutableIndexSet indexSet];
+    for (NSDictionary *group in data[@"groups"]) {
+        if (![group[@"key"] length] || ![group[@"lines"] count]) return nil;
+        for (NSDictionary *line in group[@"lines"]) {
+            if (![line[@"ids"] count]) return nil;
+            for (NSNumber *number in line[@"ids"]) {
+                NSInteger i=integer(number,0,(NSInteger)count-1,-1);
+                if (i<0 || [members containsIndex:(NSUInteger)i]) return nil;
+                [members addIndex:(NSUInteger)i];
+            }
+        }
+    }
+    if (members.count!=count) return nil;
+    NSMutableDictionary *styles=[data[@"styles"] mutableCopy];
+    NSMutableDictionary *ids=[NSMutableDictionary dictionary], *images=[NSMutableDictionary dictionary];
+    for (NSUInteger i=0;i<count;i++) {
+        NSString *address=@(i).stringValue;
+        NSDictionary *style=styles[address];
+        if (!validAppearance(style[@"look"],style) || [style[@"palette"] count]!=9 ||
+            ![style[@"parts"] count] || [style[@"parts"] count]>9) return nil;
+        for (NSNumber *part in style[@"parts"]) if (integer(part,0,8,-1)<0) return nil;
+        for (NSNumber *print in style[@"patterns"]) if (integer(print,0,16,-1)<0) return nil;
+        if (i<PCFirstPack) continue;
+        NSString *key=keys[address];
+        if (!packKey(key) || ids[key]) return nil;
+        NSString *image=[NSString stringWithFormat:@"partner-0-%lu.png",(unsigned long)i];
+        NSData *png=[NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:image]];
+        NSImage *portrait=png.length ? [[NSImage alloc] initWithData:png] : nil;
+        if (!portrait.valid) return nil;
+        images[@(i)]=portrait;
+        ids[key]=@(i);
+        // Studio drafts and undo stacks use the same stable address as disk.
+        styles[[@"@" stringByAppendingString:key]]=style;
+    }
+    NSMutableDictionary *resolved=[data mutableCopy];
+    resolved[@"styles"]=[styles copy];
+    PCPackCatalog *catalog=[self new];
+    catalog->_data=[resolved copy];
+    catalog->_ids=[ids copy];
+    catalog->_images=[images copy];
+    return catalog;
+}
+@end
+#endif
+
 @implementation PCPick
 + (instancetype)load:(NSDictionary *)v kind:(NSInteger)kind {
     if (![v isKindOfClass:NSDictionary.class]) v=nil;
     PCPick *p=[PCPick new];
     p.kind=kind;
     p.index=integer(v[@"index"],0,counts[kind]-1,kind==PCBalls ? 15 : 0);
+#ifdef PAW_PACKS
+    if (kind==PCCat && packKey(v[@"pack"])) {
+        p.packKey=v[@"pack"];
+        p.index=0;
+    }
+#endif
     p.size=integer(v[@"size"],0,2,1);
     p.place=integer(v[@"place"],PCSmart,PCPlayful,PCSmart);
     p.pinX=pinFraction(v[@"x"]);
@@ -52,16 +139,30 @@ static BOOL validAppearance(id entry, NSDictionary *style) {
 - (BOOL)figure { return _kind==PCBubu || _kind==PCBalls; }
 - (NSString *)styleKey {
     if (_kind==PCDuo || self.group) return @"";
+#ifdef PAW_PACKS
+    if (_kind==PCCat && _index>=PCFirstPack && _packKey) return [@"@" stringByAppendingString:_packKey];
+#endif
     return @(self.model + (self.figure ? 256 : 0)).stringValue;
 }
 - (BOOL)fixed { return _place>PCSmart && _place<=PCCustom; }
 - (int)spot { return _place==PCPlayful ? -2 : (int)_place-1; }
 - (BOOL)group { return _kind==PCBalls && self.model==40; }
 - (NSDictionary *)values {
+#ifdef PAW_PACKS
+    if (_kind==PCCat && _packKey)
+        return @{@"kind":@(_kind),@"index":@0,@"pack":_packKey,@"size":@(_size),@"place":@(_place),
+                 @"screen":@(_display),@"x":@(_pinX),@"y":@(_pinY)};
+#endif
     return @{@"kind":@(_kind),@"index":@(_index),@"size":@(_size),@"place":@(_place),
              @"screen":@(_display),@"x":@(_pinX),@"y":@(_pinY)};
 }
-- (id)copyWithZone:(NSZone *)zone { return [PCPick load:self.values kind:_kind]; }
+- (id)copyWithZone:(NSZone *)zone {
+    PCPick *pick=[PCPick load:self.values kind:_kind];
+#ifdef PAW_PACKS
+    pick.index=_index;
+#endif
+    return pick;
+}
 @end
 
 static NSInteger defaultLanguage(void) {
@@ -80,14 +181,40 @@ static NSInteger defaultLanguage(void) {
     NSMutableDictionary<NSString *,NSImage *> *_images;
     NSData *_userPNG;
     NSArray<NSNumber *> *_previousLook;
+#ifdef PAW_PACKS
+    PCPick *_previous;
+    NSDictionary *_offline;
+#endif
 }
 - (instancetype)initForTest:(BOOL)testing {
+#ifdef PAW_PACKS
+    return [self initForTest:testing catalog:nil];
+}
+- (instancetype)initForTest:(BOOL)testing catalog:(PCPackCatalog *)catalog {
+    NSDictionary *v=testing ? nil : [labPreferences() dictionaryForKey:@"StudioLab1"];
+    if (!testing && !v) {
+        NSDictionary *legacy=[NSUserDefaults.standardUserDefaults persistentDomainForName:@"com.miniongk.pawcursor"];
+        if ([legacy[@"Studio1"] isKindOfClass:NSDictionary.class]) v=legacy[@"Studio1"];
+    }
+    return [self initForTest:testing values:v catalog:catalog];
+#else
     NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
     return [self initForTest:testing values:v];
+#endif
 }
 - (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)v {
+#ifdef PAW_PACKS
+    return [self initForTest:testing values:v catalog:nil];
+}
+- (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)v catalog:(PCPackCatalog *)catalog {
+#endif
     if ((self=[super init])) {
         _testing=testing;
+#ifdef PAW_PACKS
+        _catalog=catalog;
+        if (catalog) _data=catalog.data;
+        else {
+#endif
         NSURL *file=[NSBundle.mainBundle URLForResource:@"Catalog" withExtension:@"json"];
         NSData *raw=file ? [NSData dataWithContentsOfURL:file] : nil;
         _data=raw ? [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil] : nil;
@@ -97,6 +224,10 @@ static NSInteger defaultLanguage(void) {
             if ([locale[@"cat"] count]!=(NSUInteger)counts[PCCat] ||
                 [locale[@"petMoves"] count]!=(NSUInteger)counts[PCCat]) return nil;
         }
+#ifdef PAW_PACKS
+        }
+        [self readOutfits:v[@"outfits"]];
+#else
         NSMutableDictionary *saved=[NSMutableDictionary dictionary];
         if ([v[@"outfits"] isKindOfClass:NSDictionary.class]) {
             for (NSString *key in v[@"outfits"]) {
@@ -105,6 +236,7 @@ static NSInteger defaultLanguage(void) {
             }
         }
         _outfits=[saved copy];
+#endif
         _images=[NSMutableDictionary dictionary];
         _firstLaunch=!v;
         _language=integer(v[@"language"],0,4,testing ? 0 : defaultLanguage());
@@ -118,10 +250,18 @@ static NSInteger defaultLanguage(void) {
             [_levels addObject:@(integer(v[level],0,100,35))];
         }
         _slots=picks;
+#ifdef PAW_PACKS
+        [self resolve:_slots[PCCat]];
+#endif
         NSDictionary *last=v[@"last"];
         if ([last isKindOfClass:NSDictionary.class]) {
             NSInteger k=integer(last[@"kind"],0,3,-1);
             if (k>=0) _previous=[PCPick load:last kind:k];
+#ifdef PAW_PACKS
+            [self resolve:_previous];
+            if (_previous.packKey && storedLook(v[@"lastLook"])) _previousLook=[v[@"lastLook"] copy];
+            else
+#endif
             if (_previous && validAppearance(v[@"lastLook"],[self style:_previous]))
                 _previousLook=[v[@"lastLook"] copy];
         }
@@ -144,11 +284,53 @@ static NSInteger defaultLanguage(void) {
     }
     return self;
 }
+#ifdef PAW_PACKS
+- (PCPick *)previous {
+    return _previous.packKey && !_previous.index ? nil : _previous;
+}
+- (void)resolve:(PCPick *)pick {
+    if (pick.packKey) pick.index=_catalog.ids[pick.packKey].integerValue;
+}
+- (void)choose:(NSInteger)index forPick:(PCPick *)pick {
+    pick.index=index;
+    pick.packKey=pick.kind==PCCat ? _data[@"packKeys"][@(index).stringValue] : nil;
+}
+- (NSDictionary *)storedOutfits {
+    if (!_offline.count) return _outfits;
+    NSMutableDictionary *all=[_offline mutableCopy];
+    [all addEntriesFromDictionary:_outfits];
+    return all;
+}
+- (void)readOutfits:(NSDictionary *)all {
+    NSMutableDictionary *saved=[NSMutableDictionary dictionary], *offline=[NSMutableDictionary dictionary];
+    if ([all isKindOfClass:NSDictionary.class]) for (NSString *key in all) {
+        if (![key isKindOfClass:NSString.class]) continue;
+        BOOL external=[key hasPrefix:@"@"];
+        if (!external && key.integerValue>=PCFirstPack && key.integerValue<PCLimit) continue;
+        if (validAppearance(all[key],_data[@"styles"][key])) saved[key]=[all[key] copy];
+        else if (external && packKey([key substringFromIndex:1]) && storedLook(all[key]))
+            offline[key]=[all[key] copy];
+    }
+    _outfits=[saved copy];
+    _offline=[offline copy];
+}
+- (void)useCatalog:(PCPackCatalog *)catalog {
+    NSDictionary *stored=[self storedOutfits];
+    _catalog=catalog;
+    _data=catalog.data;
+    [self resolve:_slots[PCCat]];
+    [self resolve:_previous];
+    [self readOutfits:stored];
+}
+#endif
 - (NSDictionary *)values {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
         @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),
         @"distance":@(_distance),@"outline":@(_outline),@"outfits":_outfits} mutableCopy];
+#ifdef PAW_PACKS
+    v[@"outfits"]=[self storedOutfits];
+#endif
     for (NSUInteger k=0;k<4;k++) {
         v[[NSString stringWithFormat:@"slot%lu",(unsigned long)k]]=_slots[k].values;
         v[[NSString stringWithFormat:@"gain%lu",(unsigned long)k]]=_levels[k];
@@ -159,7 +341,11 @@ static NSInteger defaultLanguage(void) {
     return v;
 }
 - (void)save {
+#ifdef PAW_PACKS
+    if (!_testing) [labPreferences() setObject:self.values forKey:@"StudioLab1"];
+#else
     if (!_testing) [NSUserDefaults.standardUserDefaults setObject:self.values forKey:@"Studio1"];
+#endif
 }
 - (PCPick *)live { return _slots[_active]; }
 - (NSDictionary *)style:(PCPick *)pick { return _data[@"styles"][pick.styleKey]; }
@@ -171,7 +357,7 @@ static NSInteger defaultLanguage(void) {
 }
 - (void)select:(PCPick *)pick {
     NSDictionary *next=_outfits;
-    if (pick==_previous && _previousLook) {
+    if (pick==_previous && _previousLook && validAppearance(_previousLook,[self style:pick])) {
         NSMutableDictionary *restored=[_outfits mutableCopy];
         if ([_previousLook isEqual:[self style:pick][@"look"]]) [restored removeObjectForKey:pick.styleKey];
         else restored[pick.styleKey]=_previousLook;
@@ -191,6 +377,13 @@ static NSInteger defaultLanguage(void) {
         _slots=a;
     }
     _outfits=[outfits copy];
+#ifdef PAW_PACKS
+    if (_offline.count) {
+        NSMutableDictionary *left=[_offline mutableCopy];
+        [left removeObjectsForKeys:_outfits.allKeys];
+        _offline=[left copy];
+    }
+#endif
     _paused=NO;
     [self save];
 }
@@ -213,6 +406,9 @@ static NSInteger defaultLanguage(void) {
     return img;
 }
 - (NSImage *)thumb:(PCPick *)pick {
+#ifdef PAW_PACKS
+    if (pick.kind==PCCat && pick.index>=PCFirstPack) return _catalog.images[@(pick.index)];
+#endif
     NSString *key=[NSString stringWithFormat:@"partner-%ld-%ld",(long)pick.kind,(long)pick.model];
     if (pick.kind!=PCDuo) return [self image:key];
     if (!_images[key]) {
@@ -262,6 +458,9 @@ static NSInteger defaultLanguage(void) {
     NSInteger _gain;
     AVAudioPlayer *_voice;
 }
+#ifdef PAW_PACKS
+- (NSData *)voiceData { return _voice.data; }
+#endif
 - (instancetype)initWithNames:(NSArray *)names {
     if ((self=[super init])) {
         _bank=[NSMutableDictionary dictionary];

@@ -46,6 +46,9 @@ struct Frame {
     int32_t wav_length;
 };
 using Step = int (*)(const Tick*,Frame*);
+#ifdef PAW_PACKS
+using PackHook = int (*)(int op,const char* path,char* out,int capacity);
+#endif
 static_assert(sizeof(Tick)==384 && sizeof(Plane)==56 && sizeof(Frame)==160);
 static_assert(offsetof(Tick,look)==120 && offsetof(Frame,wav)==144);
 enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16,
@@ -59,7 +62,9 @@ constexpr int test_voice=99;
 inline double now() { return g_get_monotonic_time()/1e6; }
 inline bool env(const char* name) { auto v=g_getenv(name); return v && *v; }
 inline string take(gchar *s) { string r=s?s:"";g_free(s);return r; }
-inline json_object* get(json_object* obj,const char* key) { return json_object_object_get(obj,key); }
+inline json_object* get(json_object* obj,const char* key) {
+    return json_object_is_type(obj,json_type_object)?json_object_object_get(obj,key):nullptr;
+}
 inline int items(json_object* arr) {
     return json_object_is_type(arr,json_type_array)?int(json_object_array_length(arr)):0;
 }
@@ -79,6 +84,19 @@ struct Pick {
             monitor==r.monitor && x==r.x && y==r.y;
     }
 };
+#ifdef PAW_PACKS
+// Added cats have dense drawing indices 89..255. Persist only their stable
+// package names. Indices >=256 remain reserved for the original figure art.
+struct PackKeys {
+    std::vector<string> keys;
+    int id(const string& key) const;
+    string key(int id) const;
+    int remap(int id,const PackKeys& next) const;
+    static bool valid(const string& key);
+    bool parse(json_object* table,int total);
+};
+struct Resources;
+#endif
 struct Settings {
     string dir;
     array<Pick,4> slots{{{Cats},{Bubu},{Balls,15},{Duo}}};
@@ -92,6 +110,14 @@ struct Settings {
     void choose(Pick p);
     void load(string directory);
     bool save() const;
+#ifdef PAW_PACKS
+    PackKeys packs;
+    string selected_pack,previous_pack;
+    std::map<string,Look> unavailable;
+    void load_packs(GKeyFile* file);
+    void save_packs(GKeyFile* file) const;
+    void bind(const Resources& next);
+#endif
 };
 struct Style {
     Look original{};
@@ -116,10 +142,17 @@ struct Resources {
     GdkPixbuf *toys[7]{},*icon=nullptr;
     std::vector<Group> groups;
     std::map<int,Style> styles;
-    array<int,count[Cats]> group_of{},line_of{};
+    std::vector<int> group_of,line_of;
+    int size(int kind) const { return kind==Cats?int(group_of.size()):count[kind]; }
+#ifdef PAW_PACKS
+    PackKeys packs;
+    bool stage(const Resources& live,const string& dir,Settings& next);
+    void publish(Resources& next);
+#endif
     ~Resources();
     bool init(string dir,Settings &s);
     bool load_catalog(Settings &s);
+    void bind(Settings& s) const;
     GdkPixbuf* thumb(Pick p) const { return p.kind==Duo?nullptr:thumbs[p.kind][p.index]; }
     bool custom(const string& path, const string& save_to={});
 };
@@ -185,6 +218,18 @@ struct App {
     bool init();
     void dispose();
     void smoke();
+#ifdef PAW_PACKS
+    PackHook pack_hook=nullptr;
+    guint pack_timer=0;
+    bool pack_dialog=false;
+    string preview_key,test_wave_hash;
+    int pack_call(int op,const string& path,string& out);
+    int poll_packs();
+    bool import_pack(const string& path,string& error);
+    void choose_pack();
+    void open_packs();
+    const char* pack_label(bool folder) const;
+#endif
 };
 using Handler=void(*)(App&);
 struct Studio {
@@ -193,6 +238,12 @@ struct Studio {
     GtkWidget *gain=nullptr,*percent=nullptr,*content=nullptr,*tabs=nullptr,*sizes=nullptr,*main_button=nullptr;
     GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
     int page=0,section=0;
+#ifdef PAW_PACKS
+    int gallery_page=0,preset_page=0;
+    string draft_pack;
+    void locate(int kind,int index);
+    void catalog_changed(const PackKeys& old);
+#endif
     bool detail=false;
     GtkWidget* voice=nullptr;
     std::map<int,int> last_preset;

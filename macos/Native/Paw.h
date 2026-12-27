@@ -35,10 +35,26 @@ _Static_assert(sizeof(Tick)==384 && sizeof(DisplayFrame)==160 &&
     offsetof(Tick,look)==120 && offsetof(DisplayFrame,wav)==144, "scene layout");
 enum { PCSmart=0, PCCustom=5, PCPlayful=6 };
 typedef int (*PawTick)(const Tick *, DisplayFrame *);
+#ifdef PAW_PACKS
+// UTF-8 paths and keys. The caller owns the entire 8192-byte output buffer.
+typedef int (*PawPacks)(int op, const char *path, char *out, int capacity);
+enum { PCPoll, PCCommit, PCAbort, PCImport, PCFolder };
+enum { PCFirstPack=89, PCLimit=256 };
+
+@interface PCPackCatalog : NSObject
+@property (nonatomic, readonly) NSDictionary *data;
+@property (nonatomic, readonly) NSDictionary<NSString *,NSNumber *> *ids;
+@property (nonatomic, readonly) NSDictionary<NSNumber *,NSImage *> *images;
++ (instancetype)readDirectory:(NSString *)folder;
+@end
+#endif
 enum { PCCat, PCBubu, PCBalls, PCDuo };
 
 @interface PCPick : NSObject <NSCopying>
 @property (nonatomic) NSInteger kind, index, size, place;
+#ifdef PAW_PACKS
+@property (nonatomic, copy) NSString *packKey;
+#endif
 @property (nonatomic) double pinX, pinY;
 @property (nonatomic) uint32_t display;
 @property (nonatomic, readonly) NSInteger model;
@@ -64,6 +80,14 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) NSImage *custom;
 - (instancetype)initForTest:(BOOL)testing;
 - (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values;
+#ifdef PAW_PACKS
+@property (nonatomic, readonly) PCPackCatalog *catalog;
+- (instancetype)initForTest:(BOOL)testing catalog:(PCPackCatalog *)catalog;
+- (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values catalog:(PCPackCatalog *)catalog;
+- (void)useCatalog:(PCPackCatalog *)catalog;
+- (void)resolve:(PCPick *)pick;
+- (void)choose:(NSInteger)index forPick:(PCPick *)pick;
+#endif
 - (NSDictionary *)values;
 - (void)save;
 - (void)select:(PCPick *)pick;
@@ -83,6 +107,9 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 
 @interface PCSound : NSObject
 @property (nonatomic, readonly) NSUInteger loaded, triggered, decodedVoices;
+#ifdef PAW_PACKS
+@property (nonatomic, readonly) NSData *voiceData;
+#endif
 - (instancetype)initWithNames:(NSArray *)names;
 - (void)playFrame:(const DisplayFrame *)frame gain:(NSInteger)gain;
 - (void)stop;
@@ -130,6 +157,11 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 - (void)page:(NSInteger)tab;
 - (void)look:(NSInteger)index;
 - (void)pin;
+#ifdef PAW_PACKS
+@property (nonatomic, readonly) BOOL catalogBusy;
+- (void)catalogChanged;
+- (BOOL)previewPack:(NSString *)key;
+#endif
 @end
 
 NSImage *PCSymbol(NSString *name, CGFloat size);

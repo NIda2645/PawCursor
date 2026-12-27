@@ -7,12 +7,16 @@ using System.Diagnostics;
 using System.Threading;
 using System.ComponentModel;
 using System.IO;
-using System.Threading.Tasks;
 using System.Drawing.Drawing2D;
 using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
+#if PAW_PACKS
+[assembly: System.Reflection.AssemblyVersion("2.3.0.1")]
+[assembly: System.Reflection.AssemblyFileVersion("2.3.0.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-runtime.lab")]
+#else
 [assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
 
@@ -22,6 +26,7 @@ using System.Collections.Generic;
 [assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-redpanda-preview.1")]
 #else
 [assembly: System.Reflection.AssemblyInformationalVersion("2.3.0")]
+#endif
 #endif
 partial class DesktopCat : Form
 {
@@ -145,7 +150,10 @@ partial class DesktopCat : Form
     readonly HashSet<string> seen = new HashSet<string>();
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
-#if PAW_ANIMAL_LAB
+#if PAW_PACKS
+    internal const string Edition="PawCursor   ·   Runtime Lab";
+    const string Profile="PawCursorRuntimeLab", Channel=@"Local\PawCursor.RuntimeLab.", ProductLabel="PawCursor · Runtime Lab";
+#elif PAW_ANIMAL_LAB
     internal const string Edition="PawCursor   ·   Animal Lab";
     const string Profile="PawCursor-AnimalLab", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
 #elif PAWCURSOR_PREVIEW
@@ -176,7 +184,7 @@ partial class DesktopCat : Form
     Point anchor;
     bool dragging;
     string demo = "";
-    class Input
+    struct Input
     {
         public Point pointer;
         public int press, raw, scroll, volume, toy;
@@ -184,7 +192,7 @@ partial class DesktopCat : Form
         public string demo;
         public double time, dt;
     }
-    class Pose
+    struct Pose
     {
         public Point origin;
         public string state;
@@ -304,7 +312,11 @@ partial class DesktopCat : Form
         try
         {
             saved = false;
-            string line1 = String.Join(",", coat, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0);
+            int settingsId=coat;
+#if PAW_PACKS
+            if(settingsId>=PawCatalog.BuiltInCount)settingsId=0;
+#endif
+            string line1 = String.Join(",", settingsId, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -485,6 +497,9 @@ partial class DesktopCat : Form
         timer.Interval = 10;
         timer.Tick += Tick;
         Shown += Start;
+#if PAW_PACKS
+        if(!test)ConnectPackages();
+#endif
         FormClosed += delegate
         {
             shuttingDown = true;
@@ -493,7 +508,7 @@ partial class DesktopCat : Form
             EndRenderer();
         };
     }
-    async void Start(object sender, EventArgs args)
+    void Start(object sender, EventArgs args)
     {
         try
         {
@@ -507,7 +522,6 @@ partial class DesktopCat : Form
                 ApplyCursorToy();
             }
             timer.Start();
-            await BeginRenderer();
             started = true;
             if (!test && (firstRun || !File.Exists(config))) SaveOptions();
             if (!test && (openOnLaunch || legacy || firstRun && !startOnDesktop)) ToggleStudio();
@@ -558,6 +572,9 @@ partial class DesktopCat : Form
                 hotkeyRegistered = false;
             }
             shuttingDown=true;
+#if PAW_PACKS
+            StopPackages();
+#endif
             probe.Stop();
             timer.Dispose();
             effects.Dispose();
@@ -690,7 +707,7 @@ partial class DesktopCat : Form
         priorVol = vol;
         return input;
     }
-    async void Tick(object sender, EventArgs args)
+    void Tick(object sender, EventArgs args)
     {
         if (quit.WaitOne(0))
         {
@@ -740,7 +757,7 @@ partial class DesktopCat : Form
             ObserveBackground(input,role,input.reset);
             area=pocketArea;
             if(input.reset)CreateSurface();
-            Pose pose = await Render(input);
+            Pose pose = Render(input);
             if (IsDisposed || paused || !ready)
                 return;
             if(test || (guide.Audible && !studio.Visible))
@@ -864,13 +881,19 @@ partial class DesktopCat : Form
                     return 0;
                 }
                 Application.EnableVisualStyles();
+#if PAW_SPLIT
+                if(test)MediaStore.VerifyAll();
+#endif
+#if PAW_PACKS
+                if(!test)InitializePackages();
+#endif
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
                 using (var app = new DesktopCat(quit,open,test))
                 {
                     app.desktopRequested=desktop;
                     app.openOnLaunch=Array.IndexOf(args,"--studio")>=0;
                     app.startOnDesktop=Array.IndexOf(args,"--desktop")>=0;
-#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB
+#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB || PAW_PACKS
                     if(!test && !app.startOnDesktop)app.openOnLaunch=true;
 #endif
                     Application.Run(app);

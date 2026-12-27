@@ -15,7 +15,7 @@ internal static class Catalog
         data.SaveTo(output);
     }
 
-    public static void Write(string target)
+    public static void Write(string target,bool hot=false)
     {
         Directory.CreateDirectory(target);
         using (var fileStream = File.Create(Path.Combine(target,"Catalog.json")))
@@ -25,6 +25,12 @@ internal static class Catalog
             List(json, "languages", Locale.NativeNames);
             List(json, "sounds", Effects.Names);
             var gallery = FusionChecks.Gallery();
+#if PAW_PACKS
+            json.WriteStartObject("packKeys");
+            for(int id=PawCatalog.BuiltInCount;id<Cat.CoatCount;id++)
+                json.WriteString(id.ToString(System.Globalization.CultureInfo.InvariantCulture),PawCatalog.KeyFor(id));
+            json.WriteEndObject();
+#endif
             json.WriteStartArray("groups");
             foreach(var group in AnimalBook.Groups)
             {
@@ -122,12 +128,27 @@ internal static class Catalog
             json.WriteEndArray();
             json.WriteEndObject();
         }
+#if PAW_PACKS
+        if(hot)
+        {
+            for(int i=PawCatalog.BuiltInCount;i<Cat.CoatCount;i++)
+            {
+                using var portrait=AnimalBook.Portrait(i,PetLook.Original(i),-.58);
+                Png(portrait.Native,Path.Combine(target,$"partner-0-{i}.png"));
+            }
+            return;
+        }
+#endif
         var assembly=typeof(Catalog).Assembly;
         for (int i=0; i<Effects.Names.Length; i++)
         {
             string name = Effects.Names[i]+".wav";
             using Stream input = i>=11 ? new MemoryStream(Foley.Synthesize(i-11),false) :
+#if PAW_SPLIT
+                MediaStore.Open(name);
+#else
                 assembly.GetManifestResourceStream(name) ?? throw new InvalidDataException(name);
+#endif
             using var output = File.Create(Path.Combine(target,name));
             input.CopyTo(output);
         }

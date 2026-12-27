@@ -1,0 +1,16 @@
+<Project>
+  <!-- The release build remains available without Rust. The lab publishes
+       managed code against the same generated model and media ABI as Windows. -->
+  <PropertyGroup Condition="'$(RuntimeLab)'=='true'">
+    <DefineConstants>$(DefineConstants);PAW_PACKS;PAW_SPLIT;PAW_RUST;PAW_PORTABLE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RuntimeLab)'=='true'">
+    <Compile Remove="../tools/animals/generated/AnimalBook.g.cs"/>
+    <Compile Include="$(LabRoot)/obj/AnimalBook.g.cs;$(LabRoot)/obj/MediaIndex.g.cs"/>
+    <Compile Include="../src/CompanionLibrary.cs;../src/CompanionSeed.cs;../src/CompanionTrust.cs;../src/PawCatalog.cs;../src/MediaStore.cs;../src/PackRoster.cs;../src/RasterNative.cs"/>
+    <EmbeddedResource Remove="../assets/cat*.png;../assets/Shelf.png;../assets/Parts.bin;../sounds/*.wav;../tools/animals/sounds/pal-*.wav" />
+  </ItemGroup>
+  <Target Name="CheckPawBase" BeforeTargets="CoreCompile" Condition="'$(RuntimeLab)'=='true'">
+    <Error Condition="!Exists('$(LabRoot)/obj/AnimalBook.g.cs') Or !Exists('$(LabRoot)/obj/MediaIndex.g.cs')" Text="Missing lab inputs. Generate the split content and pass an absolute LabRoot."/>
+  </Target>
+</Project>

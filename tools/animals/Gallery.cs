@@ -84,7 +84,11 @@ sealed partial class StudioWindow
     }
     void Presets(Graphics g){
         if(family!=0){DollPresets(g);return;}
+#if PAW_PACKS
+        if(HamsterCards){HamsterPresets(g);return;}
+#else
         if(Group.Code=="hamster"){HamsterPresets(g);return;}
+#endif
         var presets=VisiblePresets;
         int cols=presets.Count>8?5:presets.Count>3?4:3;
         int rows=(presets.Count+cols-1)/cols;
@@ -107,12 +111,18 @@ sealed partial class StudioWindow
     }
     void FurEditor(Graphics g,int id,PetLook look){
         int index=0;
+#if PAW_PACKS
+        var animal=AnimalBook.Get(id);
+        bool frontal=animal!=null && animal.Group=="milkfrog";
+#else
+        bool frontal=Group.Code=="milkfrog";
+#endif
         foreach(PrintType print in AnimalBook.Patterns(id)){
             var v=look;v.Print=print;int n=(int)print;
             string label=PartnerTitles.Print(n,current.Lang);
             float width=(Rw+8f)/AnimalBook.Patterns(id).Length;
             var tile=R(Rx+index*width,268,width-8,98);
-            int angle=Group.Code=="milkfrog"?0:print==PrintType.Saddle||print==PrintType.Ring?-123:-53;
+            int angle=frontal?0:print==PrintType.Saddle||print==PrintType.Ring?-123:-53;
             ArtTile(g,tile,id,v,"lookPrint",n,label,look.Print==print,angle,12,null);
             index++;
         }

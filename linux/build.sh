@@ -17,20 +17,30 @@ bundle="$scratch/$base"
 mkdir -p "$bundle"/{resources,licenses,Wayland}
 native=(gtk+-3.0 x11 xcb xi xext libpulse-simple json-c)
 pkg-config --exists "${native[@]}" gtk-layer-shell-0
+compiler=(g++ -std=c++17)
+publish=(dotnet publish PawCursor.csproj -c Release -r "$rid" -o "$scratch/publish" --self-contained true)
+if [[ "${PAW_RUNTIME_LAB:-}" == 1 ]]; then
+    lab_root="$scratch/runtime"
+    bash ../tools/runtime/build-native.sh "$lab_root" "$bundle" "$rid"
+    compiler+=(-DPAW_PACKS)
+    publish+=(-p:RuntimeLab=true "-p:LabRoot=$lab_root")
+fi
 # Only use the gtk-layer-shell headers. Native Wayland can fall back to
 # a standalone interactive window if the optional library is absent.
-g++ -std=c++17 -O2 -fPIC -fvisibility=hidden -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+"${compiler[@]}" -O2 -fPIC -fvisibility=hidden -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
     -Wall -Wextra -Werror -Wno-deprecated-declarations \
     -shared Native/*.cpp -o "$bundle/libPawLinux.so" -pthread -ldl \
     $(pkg-config --cflags gtk-layer-shell-0) $(pkg-config --cflags --libs "${native[@]}") \
     -Wl,-z,defs,-z,relro,-z,now,-z,noexecstack
 strip --strip-unneeded "$bundle/libPawLinux.so"
-dotnet publish PawCursor.csproj -c Release -r "$rid" -o "$scratch/publish" --self-contained true \
-    -p:ContinuousIntegrationBuild=true -p:UseSharedCompilation=false
+"${publish[@]}" -p:ContinuousIntegrationBuild=true -p:UseSharedCompilation=false
 install -m755 "$scratch/publish/PawCursor" "$bundle/"
 install -m644 "$scratch/publish/libSkiaSharp.so" "$bundle/"
 "$bundle/PawCursor" --version
 "$bundle/PawCursor" --export-resources "$bundle/resources"
+if [[ "${PAW_RUNTIME_LAB:-}" == 1 && -n "${PAWCURSOR_PACK_TEST_DIR:-}" ]]; then
+    "$bundle/PawCursor" --check-packs "$PAWCURSOR_PACK_TEST_DIR"
+fi
 cp ../NOTICE.txt ../LICENSE README.md "$bundle/"
 nuget=${NUGET_PACKAGES:-$HOME/.nuget/packages}
 skia=$nuget/skiasharp.nativeassets.linux.nodependencies/3.119.4

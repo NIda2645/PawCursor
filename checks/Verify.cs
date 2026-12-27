@@ -95,7 +95,7 @@ partial class DesktopCat
                 {
                     app.area=SystemInformation.VirtualScreen;
                     app.dpi=1; app.CreateSurface();
-                    var pose=app.Render(frame).Result;
+                    var pose=app.Render(frame);
                     Verify.Check(!String.IsNullOrEmpty(pose.state),"cat render");
                 }
                 app.Withdraw();

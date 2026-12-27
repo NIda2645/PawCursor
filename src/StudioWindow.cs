@@ -592,6 +592,16 @@ sealed partial class StudioWindow : Form
     }
     void Dispatch(string tag,int idx)
     {
+#if PAW_PACKS
+        // A color dialog runs a nested message loop. Keep its target id
+        // stable until the command has either committed or been canceled.
+        if(activeTab==0 && (tag=="lookMore" || tag=="lookHex"))
+        {
+            choosingColour=true;
+            try{DressCommand(tag,idx);}finally{choosingColour=false;}
+            return;
+        }
+#endif
 #if PAW_ANIMALS
         if(activeTab==0 && DressCommand(tag,idx))return;
 #endif
@@ -653,7 +663,9 @@ sealed partial class StudioWindow : Form
         if(tag=="bodyOutline")
         {
             Cat.BodyOutline=!Cat.BodyOutline;
-#if PAW_ANIMALS
+#if PAW_PACKS
+            ClearCatalogArt();
+#elif PAW_ANIMALS
             ClearLooks();
             foreach(Bitmap head in heads)if(head!=null)head.Dispose();
             Array.Clear(heads,0,heads.Length);

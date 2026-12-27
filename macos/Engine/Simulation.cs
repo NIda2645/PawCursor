@@ -159,6 +159,14 @@ internal sealed class Simulation : IDisposable
             (IntPtr)q.Foreground,f.reset?RectangleF.Empty:guide.Footprint);
     }
 
+#if PAW_PORTABLE
+    public void CatalogChanged()
+    {
+        if(role.Kind!=Partner.Cat||role.Id<PawCatalog.BuiltInCount)return;
+        audio.FlushPackAudio();
+        started=false;
+    }
+#endif
     public void Advance(in Tick input)
     {
         if (!double.IsFinite(input.Width + input.Height + input.X + input.Y + input.Delta + input.Scale) ||

@@ -82,7 +82,164 @@ static void testSpace(void) {
     free(pixels);
 }
 
+#ifdef PAW_PACKS
+// Re-group the bundled portraits in memory so a two-pack fixture can also
+// exercise the overflow controls without creating any unsigned companions.
+@interface PCPagingModel : PCModel
+@property (nonatomic, copy) NSDictionary *largeGallery;
+@end
+@implementation PCPagingModel
+- (NSDictionary *)data { return _largeGallery ?: super.data; }
+@end
+static void testPaging(void) {
+    PCPagingModel *model=[[PCPagingModel alloc] initForTest:YES];
+    NSMutableArray *first=[NSMutableArray array], *second=[NSMutableArray array];
+    for (int i=0;i<47;i++) [(i<31 ? first : second) addObject:@(i)];
+    NSMutableArray *groups=[NSMutableArray array];
+    [groups addObject:@{@"key":@"test",@"en":@"Test",@"lines":@[
+        @{@"en":@"First",@"ids":first},@{@"en":@"Second",@"ids":second}]}];
+    for (int i=47;i<89;i++)
+        [groups addObject:@{@"key":[NSString stringWithFormat:@"g%d",i],@"en":@(i).stringValue,
+                            @"lines":@[@{@"ids":@[@(i)]}]}];
+    NSMutableDictionary *data=[model.data mutableCopy];
+    data[@"groups"]=groups;
+    model.largeGallery=data;
+    PCStudio *ui=[[PCStudio alloc] initWithModel:model];
+    ui.window.alphaValue=0;
+    [ui show];
+    NSView *root=ui.window.contentView;
+    SEL group=NSSelectorFromString(@"openGroup:"), pick=NSSelectorFromString(@"pick:");
+    SEL species=NSSelectorFromString(@"turnSpecies:"), presets=NSSelectorFromString(@"turnPresets:");
+    check(button(root,group,15).art.valid && !button(root,group,16),@"16 species per page");
+    [button(root,species,-1) performClick:nil];
+    check(button(root,group,42).art.valid && !button(root,group,0),@"wrap to the final species");
+    [button(root,species,1) performClick:nil];
+    [button(root,group,0) performClick:nil];
+    PCChoice *last=button(root,pick,14);
+    check(last.art.valid && NSMaxY(last.frame)<471 && !button(root,pick,15),@"15 presets above pager");
+    [button(root,presets,1) performClick:nil];
+    [button(root,presets,1) performClick:nil];
+    check(ui.draft.index==30 && button(root,pick,30).art.valid,@"reach the third preset page");
+    selectMenu(root,@"changeLine:",0,31);
+    [button(root,presets,-1) performClick:nil];
+    check(ui.draft.index==46 && button(root,pick,46).art.valid,@"wrap a second breed independently");
+    selectMenu(root,@"changeLine:",0,0);
+    check(ui.draft.index==30 && button(root,pick,30).art.valid && !model.live.index,
+          @"remember the first breed's page without changing the applied partner");
+    [ui close];
+}
+static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
+    double end=CACurrentMediaTime()+10;
+    while (!ready() && CACurrentMediaTime()<end) {
+        @autoreleasepool {
+            [app pollPackages];
+            if (!ready()) [NSThread sleepForTimeInterval:.05];
+        }
+    }
+    check(ready(),message);
+}
+#endif
+
 @implementation PCApp (Smoke)
+#ifdef PAW_PACKS
+- (void)smokePacks:(NSString *)fixtures step:(void (^)(int))step snap:(void (^)(NSString *))snap {
+    PCStudio *ui=self.studio;
+    NSView *root=ui.window.contentView;
+    PCModel *model=self.model;
+    NSString *fox=@"paw.fennec-dune", *moon=@"paw.moon-fox";
+    NSString *v1=[fixtures stringByAppendingPathComponent:@"packs/paw.fennec-dune.paw"];
+    NSString *v2=[fixtures stringByAppendingPathComponent:@"packs-v2/paw.fennec-dune.paw"];
+    NSString *other=[fixtures stringByAppendingPathComponent:@"packs/paw.moon-fox.paw"];
+    // Smoke uses a private managed library. Only remove the exact files
+    // installed below, never the signed fixtures themselves.
+    NSFileManager *files=NSFileManager.defaultManager;
+    NSString *directory=self.companionDirectory;
+    NSString *installedFox=[directory stringByAppendingPathComponent:[fox stringByAppendingString:@".paw"]];
+    NSString *installedMoon=[directory stringByAppendingPathComponent:[moon stringByAppendingString:@".paw"]];
+    check(self.testing && model.testing && directory.isAbsolutePath &&
+        ![files fileExistsAtPath:installedFox] && ![files fileExistsAtPath:installedMoon],
+        @"isolated smoke catalog");
+    testPaging();
+    model.language=0;
+    model.reduced=NO;
+    model.findSpace=NO;
+    NSDictionary *before=model.live.values;
+    check([self importPack:v1],@"install signed fennec from menu");
+    waitForPacks(self,^BOOL{
+        return ui.window.visible && [ui.draft.packKey isEqual:fox];
+    },@"open Studio to imported preview");
+    check([model.live.values isEqual:before] && !model.outfits.count && !ui.catalogBusy &&
+        [model names:PCCat].count==90 && ui.draft.index==89 &&
+        [[model name:ui.draft] containsString:@"沙丘"] &&
+        [model thumb:ui.draft].valid && [model toyImage:3].valid &&
+        button(root,NSSelectorFromString(@"pick:"),89).art.valid,@"non-destructive first preview");
+    NSData *portrait=[model thumb:ui.draft].TIFFRepresentation;
+    snap(@"10-fennec-dune");
+    NSUInteger voices=self.sound.decodedVoices;
+    [self playAction:PCTestSound]; step(2);
+    NSData *voice=self.sound.voiceData;
+    check(self.sound.decodedVoices>voices && voice.length>44,@"fennec voice");
+    [button(root,NSSelectorFromString(@"editAppearance:"),0) performClick:nil];
+    selectMenu(root,@"wear:",2,2);
+    NSArray *custom=[ui.appearance copy];
+    check([custom[2] intValue]==2 && ui.catalogBusy && !model.outfits.count &&
+          ![ui previewPack:fox] && ![self pollPackages],@"protect uncommitted pack edits");
+    [self apply:ui.draft]; step(3);
+    check([model.live.packKey isEqual:fox] && [[model appearance:model.live] isEqual:custom] &&
+          [model.values[@"slot0"][@"pack"] isEqual:fox] && ![model.values[@"slot0"][@"index"] intValue] &&
+          self.pet.canvas.picture.valid,@"apply fennec custom look using stable identity");
+    PCModel *copy=[[PCModel alloc] initForTest:YES values:model.values catalog:model.catalog];
+    check(copy.live.index==89 && [[copy appearance:copy.live] isEqual:custom],
+          @"resolve saved external look on launch");
+
+    [self open];
+    check([self importPack:v2],@"import fennec revision");
+    waitForPacks(self,^BOOL{
+        return [ui.draft.packKey isEqual:fox] && [[model name:ui.draft] containsString:@"暮沙"];
+    },@"refresh same-key preview");
+    check([model.live.packKey isEqual:fox] && [[model style:ui.draft][@"look"][3] intValue]==1 &&
+          [ui.appearance isEqual:custom] && [model thumb:ui.draft].valid &&
+          ![portrait isEqual:[model thumb:ui.draft].TIFFRepresentation],@"updated art with prior override");
+    snap(@"11-fennec-dusk-custom");
+    voices=self.sound.decodedVoices;
+    [self playAction:PCTestSound]; step(2);
+    check(self.sound.decodedVoices>voices && self.sound.voiceData.length>44 &&
+          ![voice isEqual:self.sound.voiceData],@"new revision plays a different voice");
+    check([self importPack:other],@"install second companion");
+    waitForPacks(self,^BOOL{ return [ui.draft.packKey isEqual:moon]; },@"preview moon fox");
+    check(ui.draft.index==90 && [model.live.packKey isEqual:fox],@"preview preserves previous choice");
+    [self apply:ui.draft]; step(2);
+    check([files removeItemAtPath:installedFox error:NULL],@"remove first test pack");
+    waitForPacks(self,^BOOL{
+        return !model.catalog.ids[fox] && [model.live.packKey isEqual:moon] && model.live.index==89;
+    },@"reindex remaining pack after removal");
+    [copy useCatalog:model.catalog];
+    check(!model.previous && !model.outfits.count &&
+          [model.values[@"outfits"][@"@paw.fennec-dune"] isEqual:custom] &&
+          !copy.live.index && [copy.live.packKey isEqual:fox] && [copy thumb:copy.live].valid,
+          @"preserve removed identity without applying it to the next occupant");
+    PCModel *offline=[[PCModel alloc] initForTest:YES values:model.values catalog:model.catalog];
+    check([self importPack:v2],@"reinstall removed companion");
+    waitForPacks(self,^BOOL{
+        return [ui.draft.packKey isEqual:fox] && ui.window.visible && model.live.index==90;
+    },@"reinstall reindexes current partner");
+    [copy useCatalog:model.catalog];
+    [offline useCatalog:model.catalog];
+    check([model.live.packKey isEqual:moon] && [ui.appearance isEqual:custom] &&
+          copy.live.index==89 && [[copy appearance:copy.live] isEqual:custom] &&
+          [offline.previous.packKey isEqual:fox] && offline.previous.index==89 &&
+          [[offline appearance:offline.previous] isEqual:custom],@"restore selection, history and clothes");
+    snap(@"12-reinstalled");
+    [self dismiss];
+    check([files removeItemAtPath:installedFox error:NULL] &&
+          [files removeItemAtPath:installedMoon error:NULL],@"clean up installed test packs");
+    waitForPacks(self,^BOOL{ return [model names:PCCat].count==89; },@"restore built-in catalog");
+    step(2);
+    check(!model.live.index && [model.live.packKey isEqual:moon] && self.pet.canvas.picture.valid,
+          @"render built-in fallback when the active pack disappears");
+    fprintf(stdout,"AppKit packs OK: install, preview, apply, voice, revision, reorder, removal and reinstall.\n");
+}
+#endif
 - (void)smoke {
     PCStudio *ui=self.studio;
     NSWindow *window=ui.window;
@@ -305,6 +462,10 @@ static void testSpace(void) {
           restored.slots[PCCat].spot==-2 && restored.slots[PCDuo].spot==4,@"companion preferences");
     check([restored.values isEqual:model.values] && restored.custom.valid &&
         restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");
+#ifdef PAW_PACKS
+    NSString *fixtures=NSProcessInfo.processInfo.environment[@"PAWCURSOR_PACK_TEST_DIR"];
+    if (fixtures.length) [self smokePacks:[NSURL fileURLWithPath:fixtures].path step:step snap:snap];
+#endif
     fprintf(stdout,"AppKit OK: %ld frames, %lu WAVs decoded, %lu play calls accepted, 5 languages, 4 roles, apply/back, pause and mouse passthrough.\n",
         (long)self.frames,(unsigned long)self.sound.loaded,(unsigned long)self.sound.triggered);
     fflush(stdout);

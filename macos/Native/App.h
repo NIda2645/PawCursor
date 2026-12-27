@@ -2,6 +2,12 @@
 
 @interface PCApp : NSObject <NSApplicationDelegate,PCStudioHost,NSMenuDelegate>
 @property (nonatomic) PawTick next;
+#ifdef PAW_PACKS
+@property (nonatomic) PawPacks packs;
+- (BOOL)pollPackages;
+- (BOOL)importPack:(NSString *)path;
+- (NSString *)companionDirectory;
+#endif
 @property (nonatomic) BOOL testing;
 @property (nonatomic) int result;
 @property (nonatomic, readonly) PCModel *model;

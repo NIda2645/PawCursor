@@ -1,5 +1,8 @@
 #include "paw.hpp"
 #include <X11/extensions/shape.h>
+#ifdef PAW_PACKS
+#include <glib/gstdio.h>
+#endif
 
 namespace paw {
 namespace {
@@ -78,10 +81,10 @@ void run(App& a,int step) {
             expect(a,a.request.scale==2 && a.picture.front.w==2*a.request.width,"HiDPI preview");
         expect(a,!a.prefs.find_space && !a.prefs.reduced && a.prefs.distance==0,"private by default");
         expect(a,!d.wayland || !d.can_sample(),"no capture in Wayland or XWayland");
-        expect(a,a.res.styles.size()==127 && a.res.groups.size()>=14,"group and style coverage");
+        expect(a,int(a.res.styles.size())==a.res.size(Cats)+38 && a.res.groups.size()>=14,"group and style coverage");
         snapshot(a,ui.win,"partners");
         legacy_settings(a);
-        for(int id=0;id<count[Cats];id++){
+        for(int id=0;id<a.res.size(Cats);id++){
             auto& group=a.res.groups[a.res.group_of[id]];
             auto& set=group.lines[a.res.line_of[id]].ids;
             expect(a,std::find(set.begin(),set.end(),id)!=set.end(),"all presets reachable from gallery");
@@ -219,7 +222,7 @@ void run(App& a,int step) {
         snapshot(a,ui.win,"window-settings");
         expect(a,a.frames>18 && a.audio.requests()>0,"native sound playback requested");
         if(env("PAW_REQUIRE_SOUND"))expect(a,a.audio.written()>0,"PCM data reached the sound server");
-        for(int k=0;k<4;k++)for(int i=0;i<count[k];++i){
+        for(int k=0;k<4;k++)for(int i=0;i<a.res.size(k);++i){
             a.draft=Pick{k,i};a.reset=true;
             expect(a,a.advance(true) && has_pixels(a.picture.front),"render each selectable partner");
         }
@@ -304,12 +307,155 @@ void run(App& a,int step) {
         break;
     }
 }
+#ifdef PAW_PACKS
+// Exercise the real watcher between GTK frames. Only move fixtures installed
+// by this test into its initially empty private Companions directory.
+struct PackSmoke {
+    App& a;
+    const string fixtures,moon="paw.moon-fox",fennec="paw.fennec-dune";
+    string folder,first_voice,second_voice,first_name;
+    int phase=0;
+    double deadline=now()+25;
+    Look moon_look{},dune_look{};
+    Settings offline;
+    explicit PackSmoke(App& app):a(app),fixtures(g_getenv("PAWCURSOR_PACK_TEST_DIR")){}
+    string path(const string& key) const {return folder+"/"+key+".paw";}
+    bool install(const string& key,bool second=false) {
+        string error;
+        bool ok=a.import_pack(fixtures+(second?"/packs-v2/":"/packs/")+key+".paw",error);
+        if(!ok)g_printerr("Import failed: %s\n",error.c_str());
+        expect(a,ok && a.preview_key==key,"signed companion import");
+        return !a.failed;
+    }
+    void toggle(const string& key,bool present) {
+        string src=path(key),dst=src+".disabled";
+        if(present)std::swap(src,dst);
+        expect(a,!g_file_test(dst.c_str(),G_FILE_TEST_EXISTS) && !g_rename(src.c_str(),dst.c_str()),
+               "temporarily move the installed fixture");
+    }
+    void voice(int id) {
+        a.test_wave_hash.clear();
+        gtk_button_clicked(GTK_BUTTON(a.ui->voice));
+        expect(a,a.request.id==id && has_pixels(a.picture.front) &&
+               !a.test_wave_hash.empty(),"added companion rendering and WAV");
+    }
+    bool advance() {
+        if(now()>deadline){
+            g_printerr("Companion test timed out at phase %d\n",phase);
+            expect(a,false,"companion watcher deadline");
+        }
+        if(a.failed)return false;
+        auto& ui=*a.ui;
+        auto& prefs=a.prefs;
+        int m=a.res.packs.id(moon),f=a.res.packs.id(fennec);
+        switch(phase){
+        case 0:
+            expect(a,a.pack_call(4,"",folder)==1 && g_path_is_absolute(folder.c_str()) &&
+                   a.res.packs.keys.empty() && !g_file_test(path(moon).c_str(),G_FILE_TEST_EXISTS) &&
+                   !g_file_test(path(fennec).c_str(),G_FILE_TEST_EXISTS),"isolated smoke pack folder");
+            if(a.failed || !install(moon))return false;
+            break;
+        case 1:
+            if(m<0 || !a.preview_key.empty())return true;
+            expect(a,m==89 && a.preview && a.draft.index==m && prefs.current().index==75,
+                   "import previews without switching desktop partner");
+            moon_look=ui.current_look();
+            moon_look[2]=2;
+            ui.edit(moon_look);
+            expect(a,a.request.id==m && a.request.look[0]==moon_look,"edit added companion");
+            a.close(true);
+            a.save();
+            if(a.failed || !install(fennec))return false;
+            break;
+        case 2:
+            if(f<0 || !a.preview_key.empty())return true;
+            expect(a,f==89 && m==90 && prefs.current().index==m && prefs.selected_pack==moon &&
+                   prefs.looks.count(m) && prefs.looks.at(m)==moon_look && !prefs.looks.count(f) &&
+                   a.draft.index==f,"stable selection and clothing after insertion");
+            if(a.failed)return false;
+            first_name=a.name(a.draft);
+            voice(f);
+            first_voice=a.test_wave_hash;
+            snapshot(a,ui.win,"pack-v1");
+            ui.detail=false;ui.gallery_page=1;ui.view();
+            expect(a,ui.gallery_page==1,"second companion gallery page");
+            snapshot(a,ui.win,"pack-gallery");
+            ui.select(Cats,f);
+            dune_look=ui.current_look();
+            dune_look[2]=3;
+            ui.edit(dune_look);
+            ui.restore(false);
+            expect(a,ui.current_look()!=dune_look,"added companion undo");
+            ui.restore(true);
+            expect(a,ui.current_look()==dune_look,"added companion redo");
+            a.close(true);a.save();
+            if(a.failed || !install(fennec,true))return false;
+            break;
+        case 3:
+            if(f<0 || !a.preview_key.empty() || first_name==a.name(Pick{Cats,f}))return true;
+            expect(a,prefs.current().index==f && prefs.selected_pack==fennec && a.draft.index==f &&
+                   ui.current_look()==dune_look && prefs.has_previous && prefs.previous.index==m,
+                   "same-key replacement preserved selection, outfit and previous");
+            voice(f);
+            second_voice=a.test_wave_hash;
+            expect(a,first_voice!=second_voice && a.request.look[0]==dune_look,"updated WAV and old outfit");
+            snapshot(a,ui.win,"pack-v2");
+            if(a.failed)return false;
+            toggle(fennec,false);
+            break;
+        case 4:
+            if(f>=0)return true;
+            expect(a,m==89 && prefs.current().index==0 && prefs.selected_pack==fennec &&
+                   prefs.looks.count(m) && prefs.looks.at(m)==moon_look && prefs.previous.index==m,
+                   "removal did not substitute the occupant of a recycled index");
+            a.save();
+            offline.load(prefs.dir);a.res.bind(offline);
+            expect(a,offline.selected_pack==fennec && offline.current().index==0,"remember missing pack");
+            toggle(fennec,true);
+            break;
+        case 5:
+            if(f<0)return true;
+            a.res.bind(offline);
+            expect(a,offline.current().index==f && prefs.current().index==f &&
+                   offline.looks==prefs.looks && ui.current_look()==dune_look,"reinstall restored saved outfit");
+            voice(f);
+            expect(a,a.test_wave_hash==second_voice,"reinstalled voice");
+            toggle(moon,false);
+            break;
+        case 6:
+            if(m>=0)return true;
+            expect(a,!prefs.has_previous && prefs.previous_pack==moon,"hide missing previous companion");
+            toggle(moon,true);
+            break;
+        case 7:
+            if(m<0)return true;
+            expect(a,prefs.has_previous && prefs.previous.index==m && prefs.looks.count(m) &&
+                   prefs.looks.at(m)==moon_look,"restored previous companion and look");
+            if(!a.failed)g_print("PASS native pack import, preview, pagination, reorder, clothes, hot WAV replacement and reinstall\n");
+            return false;
+        }
+        ++phase;
+        return !a.failed;
+    }
+};
+#endif
 // Schedule the next capture from the end of each step. A periodic timer
 // can be due again before GTK has allocated newly selected controls.
 gboolean next_capture(gpointer data) {
     auto& a=*static_cast<App*>(data);
     static int step=0;
     run(a,step++);
+#ifdef PAW_PACKS
+    if(!a.failed && step>19 && env("PAWCURSOR_PACK_TEST_DIR")){
+        g_timeout_add_full(G_PRIORITY_DEFAULT,150,[](gpointer data)->gboolean{
+            auto& check=*static_cast<PackSmoke*>(data);
+            if(check.advance())return G_SOURCE_CONTINUE;
+            check.a.quit();
+            return G_SOURCE_REMOVE;
+        },new PackSmoke(a),[](gpointer data){delete static_cast<PackSmoke*>(data);});
+        return G_SOURCE_REMOVE;
+    }
+#endif
     if(a.failed || step>19)a.quit();
     else g_timeout_add(360,next_capture,data);
     return G_SOURCE_REMOVE;
@@ -317,6 +463,9 @@ gboolean next_capture(gpointer data) {
 }
 void App::smoke() {
     prefs=Settings{};
+#ifdef PAW_PACKS
+    res.bind(prefs);
+#endif
     prefs.lang=0;
     prefs.dir=qa+"/settings";
     open();

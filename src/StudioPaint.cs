@@ -11,7 +11,11 @@ sealed partial class StudioWindow
 {
     Color paper,panel,muted,line,peach,accent,accentInk,ink,soft,green,warning;
     readonly Dictionary<int,Font> fonts=new Dictionary<int,Font>();
+#if PAW_PACKS
+    readonly Bitmap[] heads=new Bitmap[Outfits.Figure];
+#else
     readonly Bitmap[] heads=new Bitmap[Cat.CoatCount];
+#endif
     readonly StringFormat centered=new StringFormat(StringFormatFlags.NoWrap) { Alignment=StringAlignment.Center, LineAlignment=StringAlignment.Center, Trimming=StringTrimming.EllipsisCharacter };
     readonly StringFormat start=new StringFormat(StringFormatFlags.NoWrap) { Alignment=StringAlignment.Near, LineAlignment=StringAlignment.Center, Trimming=StringTrimming.EllipsisCharacter };
     bool recording;
@@ -76,7 +80,21 @@ sealed partial class StudioWindow
 #endif
         if(heads[coat]==null)
         {
+#if PAW_SPLIT
+            System.IO.Stream portrait;
+            try { portrait=MediaStore.Open("cat"+coat+".png"); }
+            catch(System.IO.InvalidDataException)
+            {
+#if PAW_ANIMALS
+                heads[coat]=AnimalBook.Portrait(coat);
+                g.DrawImage(heads[coat],box);
+#endif
+                return;
+            }
+            using(var stream=portrait)
+#else
             using(var stream=typeof(StudioWindow).Assembly.GetManifestResourceStream("cat"+coat+".png"))
+#endif
             using(var src=new Bitmap(stream))
                 heads[coat]=src.Clone(new Rectangle(0,0,src.Width,src.Height),PixelFormat.Format32bppPArgb);
         }
