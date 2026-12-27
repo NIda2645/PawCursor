@@ -12,11 +12,24 @@ Bring cats, a red panda, Bubu and five bouncing balls to your Windows, Mac or Li
 
 [Releases](https://github.com/miniongk/PawCursor/releases) · [Gitee downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.2.0) · [See Studio](docs/studio-duo-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
 
-<img src="docs/front-row.gif" width="1280" alt="Five colorful balls jump in a wave toward the pointer, reverse direction and send up a shower of hearts."/>
+</div>
 
-<sub>PawCursor animates the characters. The concert backdrop is just for the demo.</sub>
+## Who’s joining you today?
+
+<div align="center">
+
+<img src="docs/desktop-tour.gif" width="1240" alt="A calico pounces and swats. In Studio, Bubu cheers and all five balls roll. In Duo, Bubu vaults over a Siamese kitten and they share hearts before we switch back to the calico."/>
+
+<sub>Watch the top right for key presses and mouse buttons. When the pointer turns back, Bubu jumps right over the kitten. The demo uses Studio in Simplified Chinese.</sub>
 
 </div>
+
+| Companion | Give this a try |
+| --- | --- |
+| **[Cats & Panda](docs/studio-cat-en.png)**<br>[13 cats and 1 red panda](docs/coats.png) | Click left or right for a one-paw swat, or middle-click for both paws. Stroke the kitten’s head with the pointer and listen for a purr. |
+| **[Bubu](docs/studio-bubu-en.png)**<br>23 looks | Pick the classic orange Bubu. Left-click and watch for the tiny grin on landing. Middle-click to see those starry eyes. |
+| **[Balls](docs/studio-five-en.png)**<br>15 + 1 | Pick one of 15 solo looks or pin all five to a corner. A middle click makes a solo character cheer or sends a wave through the group. |
+| **[Duo](docs/studio-duo-en.png)**<br>Fixed pair | Click **Chase** to watch the Siamese kitten run after the classic orange Bubu. When they settle, right-click for a heart from Bubu and a head tilt from the kitten. |
 
 ## 2.2 · A little room for your cursor
 
@@ -51,33 +64,6 @@ Choose a partner, select **Use on desktop** and launch PawCursor again to reopen
 
 On the desktop, clicks pass through companions to the app underneath. Try moves in Studio’s preview to avoid clicking other windows.
 
-## Start a wave
-
-In Studio, choose **[Partners → Balls → All five](docs/studio-five-en.png)** and move your pointer into the preview on the left.
-
-- **Over on the right!** Middle-click in the right half of the preview. Monster jumps first, followed by Guan, Ashin, Masa and Stone.
-- **Encore!** Once Stone lands, middle-click in the left half. This time, Stone leads the way back.
-- **Everybody together!** Right-click to get a heart from each of the five.
-
-Press the wheel down for a middle click. If you roll it instead, they’ll roll too. On a trackpad, choose **Actions → Wave**.
-
-## Who’s joining you today?
-
-<div align="center">
-
-<img src="docs/desktop-tour.gif" width="1240" alt="A calico pounces and swats. In Studio, Bubu cheers and all five balls roll. In Duo, Bubu vaults over a Siamese kitten and they share hearts before we switch back to the calico."/>
-
-<sub>Watch the top right for key presses and mouse buttons. When the pointer turns back, Bubu jumps right over the kitten. The demo uses Studio in Simplified Chinese.</sub>
-
-</div>
-
-| Companion | Give this a try |
-| --- | --- |
-| **[Cats & Panda](docs/studio-cat-en.png)**<br>[13 cats and 1 red panda](docs/coats.png) | Click left or right for a one-paw swat, or middle-click for both paws. Stroke the kitten’s head with the pointer and listen for a purr. |
-| **[Bubu](docs/studio-bubu-en.png)**<br>23 looks | Pick the classic orange Bubu. Left-click and watch for the tiny grin on landing. Middle-click to see those starry eyes. |
-| **[Balls](docs/studio-five-en.png)**<br>15 + 1 | Pick one of 15 solo looks or pin all five to a corner. A middle click makes a solo character cheer or sends a wave through the group. |
-| **[Duo](docs/studio-duo-en.png)**<br>Fixed pair | Click **Chase** to watch the Siamese kitten run after the classic orange Bubu. When they settle, right-click for a heart from Bubu and a head tilt from the kitten. |
-
 <details>
 <summary><b>Windows · See Studio, pin a companion, switch back or try a toy cursor</b></summary>
 
@@ -99,6 +85,24 @@ Press the wheel down for a middle click. If you roll it instead, they’ll roll 
 - **Upgrading.** Quit the running copy from the tray before starting 2.2. The release uses your saved preferences in `%LOCALAPPDATA%\PawCursorFusion`. Separate preview preferences do not overwrite them.
 
 </details>
+
+## Start a wave
+
+<div align="center">
+
+<img src="docs/front-row.gif" width="1280" alt="Five colorful balls jump in a wave toward the pointer, reverse direction and send up a shower of hearts."/>
+
+<sub>PawCursor animates the characters. The concert backdrop is just for the demo.</sub>
+
+</div>
+
+In Studio, choose **[Partners → Balls → All five](docs/studio-five-en.png)** and move your pointer into the preview on the left.
+
+- **Over on the right!** Middle-click in the right half of the preview. Monster jumps first, followed by Guan, Ashin, Masa and Stone.
+- **Encore!** Once Stone lands, middle-click in the left half. This time, Stone leads the way back.
+- **Everybody together!** Right-click to get a heart from each of the five.
+
+Press the wheel down for a middle click. If you roll it instead, they’ll roll too. On a trackpad, choose **Actions → Wave**.
 
 ## Inspiration and credits
 
