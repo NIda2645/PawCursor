@@ -5,11 +5,9 @@
   <img src="assets/brand/pawcursor-horizontal.png" width="272" alt="PawCursor"/>
 </picture>
 
-**PawCursor 2.3.0**
+**PawCursor 2.3.0 · 离线桌宠**
 
-**看台区、摇滚区，还有工位区的WMLS，你们好吗？💙**
-
-今天是雪貂来探头，还是小鸭子来巡桌？打开「小伙伴」，猫咪、仓鼠、卜卜和五球也都在。支持 Windows、macOS 和 Linux。
+让三花追着光标跑，给赤狐戴顶贝雷帽，或者在屏幕一角养只捧着零食的仓鼠。
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
 
@@ -23,41 +21,53 @@
 
 <div align="center">
 
-<img src="docs/desktop-tour.gif" width="1240" alt="PawCursor 2.2 智能陪伴演示。拖选文字时，三花坐着等，松开鼠标才跟上。滚动手记后，光标停在原地，三花挪到正文下方的空白处。"/>
+<img src="docs/desktop-tour.gif" width="1240" alt="PawCursor 2.3 智能陪伴。拖选文字时三花坐着等，松开鼠标才跟上。向下滚动笔记，光标停在原地，三花走到正文下方的空白处。"/>
 
-<sub>滚动手记时，蓝色光标没动，三花却给文字让了座。演示中开启了「<a href="docs/studio-smart.png">就近找空白</a>」（默认关闭）。</sub>
+<sub>滚动笔记时，蓝色光标停在原地，三花挪到了文字下方。演示开启了「<a href="docs/studio-smart.png">就近找空白</a>」（默认关闭）。</sub>
 
 </div>
 
+在[小伙伴](docs/studio-friends.png)里挑个伴，把鼠标移到左侧预览区就能和它玩。14 个动物分组里有 89 款造型，从猫咪、柴犬到壁虎、青蛙都有。
+
 | 伙伴 | 可以试试 |
 | --- | --- |
-| **[猫咪与小熊猫](docs/studio-cat.png)**<br>[13 只猫和 1 只小熊猫](docs/coats.png) | 左键拍左爪，右键拍右爪，中键双爪一起拍。把鼠标移到头顶轻轻摸一摸，听它打呼噜。 |
-| **[仓鼠](docs/studio-hamster.png)** | 从五种仓鼠里选一只，试试长毛和短毛，看看它捧着零食吃。 |
+| **[猫咪与小熊猫](docs/studio-cat.png)** | 左键拍左爪，右键拍右爪，中键双爪一起拍。轻轻摸摸小猫的头，听它打呼噜。 |
+| **[仓鼠](docs/studio-hamster.png)** | 从五种仓鼠里挑一只，试试长毛和短毛，看看它捧着零食吃。 |
 | **[雪貂与黄鼠狼](docs/studio-ferret.png)** | 看它压低身子钻过去，再直立起来张望。 |
-| **[鸟类](docs/studio-bird.png)** | 小鸭子摇摇摆摆，鹦鹉、麻雀和乌鸦会振翅、收翅。听听它们不同的叫声。 |
-| **[卜卜](docs/studio-bubu.png)**<br>23 款造型 | 选经典橙卜，点左键看它落地时露出小牙。按中键应援，看看「哇卜卜」的星星眼。 |
-| **[五球](docs/studio-five.png)**<br>15 + 1 | 从 15 款单体里挑一颗，或让五颗一起守在屏幕角落。按下中键，单颗会应援，整队会接力跳。 |
-| **[双宠](docs/studio-duo.png)**<br>固定搭档 | 这一对是暹罗猫和经典橙卜。点「追逐」，卜卜先跳，小猫追。右键点一下，卜卜比心，小猫歪头。 |
+| **[鸟类](docs/studio-bird.png)** | 看小鸭子摇摇摆摆地走，听听鹦鹉、麻雀和乌鸦各自的叫声。 |
+| **[赤狐](docs/studio-wear.png)** | 试试红色贝雷帽配绿色围巾，或者给它换个小领结。 |
+| **[卜卜](docs/studio-bubu.png)与[五球](docs/studio-five.png)** | 点左键看卜卜落地时露出小牙。选「五球同台」，在预览区左右两侧分别按中键，看看[接力跳](docs/front-row.gif)的方向怎么变。 |
+| **[双宠](docs/studio-duo.png)** | 点「追逐」，暹罗猫就跟着橙卜跑。点右键，卜卜比心，小猫歪头。 |
 
-## 2.3 · 给今天的小伙伴换身衣服
+[13 只猫和 1 只小熊猫](docs/coats.png) · [貂类和鸟类图鉴](docs/friends.png) · [小熊猫与凯米尔色缅因动图](docs/new-friends.gif)
 
-在[小伙伴](docs/studio-friends.png)里选种类，再挑预设。14 个动物分组里有 89 款造型，狐狸、柴犬、兔子、浣熊、蛇、壁虎、蛙类、昆虫和奶蛙也都来了。
+## 怎么陪你，由你决定
 
-去[花色](docs/studio-pattern.png)分区调色，再到[配件](docs/studio-wear.png)试围巾和帽子。转到侧面和背面看看，喜欢再保存。想去掉轮廓线，在「设置 → 声音与通用」关闭「身体描边」。
+在「小伙伴」页底部点[当前模式](docs/studio-mode.png)，可以随时切换陪伴方式。
 
-[看新伙伴图鉴](docs/friends.png) · [在本机制作新伙伴](tools/animals/README.md)
+- **智能陪伴**　拖选文字时小猫在旁边等你，单击松开时才拍爪。把光标快速甩远再停住，试试让它追上来飞扑。
+- **贴身互动**　小伙伴会紧跟光标。试试连续滚动滚轮，或绕着小猫画一圈，看它会不会转晕。
+- **靠边休息**　让小伙伴待在屏幕一角，偶尔眨眨眼、打个盹。也可以用「自由定位」给它挑个位置。
 
-## 2.2 · 工位区，给鼠标留个座
+觉得小伙伴太近或太远？在[设置](docs/studio-smart.png)中把跟随距离调成「近一点」「适中」或「多留空间」。
 
-拖选文字时，小猫会在旁边等你。松开鼠标，往远处一甩再停住，它就有机会追上来扑一下。想逗逗它？试试绕着小猫的身体画一圈。
+**就近找空白**（实验功能，默认关闭）　在智能陪伴模式下开启它，指针停稳时，小伙伴会在附近找空位。Windows、macOS 和 Linux X11 会按需读取指针附近一小块画面的颜色，每秒最多一次。只在本机分析，不存图、不上传。Mac 需要屏幕录制权限。Wayland 和 XWayland 不取色。
 
-- **[选陪伴方式](docs/studio-mode.png)**　在「小伙伴」页底部点当前模式。猫咪、小熊猫、卜卜、五球和双宠都能选「智能陪伴」「贴身互动」，也能待在固定位置。
-- **[调跟随距离](docs/studio-smart.png)**　在「设置」里选「近一点」「适中」或「多留空间」。智能陪伴下，轻点松开才拍爪，滚动时翻一圈。飞扑途中点一下，落地后还会补拍。
-- **就近找空白**　这项实验功能默认关闭。开启后，Windows、macOS 和 Linux X11 会在指针停稳时按需读取附近一小块画面的颜色，每秒最多一次。只在本机分析，不存图、不上传。Mac 需要屏幕录制权限。Wayland 和 XWayland 不取色。
+## 换花色，试配件
 
-[小熊猫和凯米尔色缅因的 8 秒动图](docs/new-friends.gif) · [最初的 14 位伙伴](docs/coats.png)
+选好伙伴和预设造型，到[花色](docs/studio-pattern.png)分区调色，再去[配件](docs/studio-wear.png)试帽子和围巾。转到侧面和背面看看，喜欢再保存。想去掉轮廓线，在「设置 → 声音与通用」关闭「身体描边」。
 
-## 第一次入场
+想自己动手？看看[如何在本机制作新伙伴](tools/animals/README.md)。
+
+## 下载与上手
+
+**Windows 10/11 x64** · 单文件 · 离线运行
+
+1. 下载 [Windows x64 压缩包](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-win-x64.zip)。
+2. 解压后双击 `PawCursor.exe`，无需安装。按 <kbd>Alt</kbd> + <kbd>P</kbd> 可以随时打开或收起控制台。
+3. 在「小伙伴」里选一款造型，先在左侧预览。按 <kbd>Enter</kbd> 应用搭配，按 <kbd>Esc</kbd> 保留原来的伙伴。
+
+在桌面上，点击会穿过伙伴，传给下方的窗口。想放心试动作，留在控制台的预览区就好。
 
 **macOS 14 及以上** · Apple 芯片与 Intel 通用 · 离线运行
 
@@ -71,14 +81,6 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 - ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor_2.3.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor-2.3.0-1.aarch64.rpm)
 
 打开 PawCursor，选好伙伴后点「换到桌面」。再次启动程序即可打开控制台。X11 支持全桌面跟随和点击穿透。Wayland 可用互动小窗，兼容的桌面还能显示透明浮层，跨应用跟随需要桌面支持。[安装与扩展说明](linux/README.md) · [Linux 控制台预览](docs/linux-studio.png)
-
-**Windows 10/11 x64** · 单文件 · 离线运行
-
-1. 在 [Releases](https://github.com/miniongk/PawCursor/releases) 里选择标有 **2.3** 的 Windows x64 压缩包。**1.x** 是小猫独立版。
-2. 解压后双击 `PawCursor.exe`，无需安装。按 <kbd>Alt</kbd> + <kbd>P</kbd> 可以随时打开或收起控制台。
-3. 在「小伙伴」里选一款造型，先在左侧预览。按 <kbd>Enter</kbd> 应用搭配，按 <kbd>Esc</kbd> 保留原来的伙伴。
-
-在桌面上，点击会穿过伙伴，传给下方的窗口。想放心试动作，留在控制台的预览区就好。
 
 <details>
 <summary><b>Windows · 看看控制台，学会固定位置、换回上一位和逗猫</b></summary>
@@ -102,31 +104,15 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 
 </details>
 
-## 五球同台，来一波人浪
-
-<div align="center">
-
-<img src="docs/front-row.gif" width="1280" alt="五球跟着鼠标从兽球到石球接力跳，再反向跳回来，最后一起比心。"/>
-
-<sub>动作来自 PawCursor。蓝色荧光海仅用于演示，你的桌面会保留原来的背景。</sub>
-
-</div>
-
-在控制台选 **[小伙伴 → 五球 → 五球同台](docs/studio-five.png)**，把鼠标移到左侧预览区。
-
-- **右边的朋友！** 在预览区右半边按一下中键，兽球起跳，冠球、信球、玛球、石球依次跟上。
-- **安可！** 等石球落地，换到左半边再按一下中键。这次，换石球带头。
-- **全场一起！** 点一下右键，五颗球一起比心。
-
-中键就是把滚轮按下去。要是顺手滚了一下……它们就真的滚了一圈。用触控板也能玩，点「动作 → 波浪」就好。
-
 ## 灵感与致谢
 
-PawCursor 的起点，是 [Bitan 的 Cat Cursor](https://www.catcursor.space/) 里那只会追着光标跑的小猫。后来，我们独立绘制了小猫，写了自己的动作系统，又做了逗猫指针、控制台和双宠追逐。两款产品如今在外观、动作和玩法上已有很大差异，我们依然感谢 Bitan 最初带来的灵感。喜欢那只小猫的话，欢迎[去官网购买 Cat Cursor，支持原作者](https://www.catcursor.space/)。
+PawCursor 的灵感来自 [Bitan Paul 的 Cat Cursor](https://www.catcursor.space/) 里那只追着光标跑的小猫。我们独立绘制了小猫，编写了动作系统，后来又加入了更多伙伴、指针玩具和双宠追逐。两款产品如今在外观、动作和玩法上已有很大差异。感谢 Bitan 带来最初的灵感，也欢迎大家[购买 Cat Cursor，支持原作者](https://www.catcursor.space/)。
 
-这是送给五月天歌迷的非官方作品。自 v2.3.0 标签后的开发版本起，PawCursor 的程序代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。这是带使用限制的源码可见许可。第 2 条排除 Anthropic 及条款列明的关联方等主体，独立用户的工具使用说明见第 2(c) 条。再分发时请保留完整许可。2.3.0 及更早的版本沿用各自随附的许可。
+## 代码许可与角色素材
 
-卜卜、五球、奶蛙的角色形象、图鉴、标识及衍生图像不在这份代码许可内。
+自 v2.3.0 标签后的开发版本起，PawCursor 的程序代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。这是带使用限制的源码可见许可。第 2 条排除 Anthropic 及条款列明的关联方等主体，独立用户的工具使用说明见第 2(c) 条。再分发时请保留完整许可。2.3.0 及更早的版本沿用各自随附的许可。
+
+卜卜和五球的桌面互动是非官方歌迷创作。卜卜、五球、奶蛙的角色形象、图鉴、标识及衍生图像不在这份代码许可内，详见[作品与许可说明](NOTICE.txt)。
 
 <details>
 <summary><b>在 Windows 上构建和自测</b></summary>
@@ -152,9 +138,3 @@ PawCursor 的起点，是 [Bitan 的 Cat Cursor](https://www.catcursor.space/) �
 | <img src="docs/sponsor_wechat.png" alt="微信赞赏码" width="180"/> | <img src="docs/sponsor_alipay.jpg" alt="支付宝赞赏码" width="180"/> |
 
 </details>
-
----
-
-**五迷老师，散场有捡到彩带吗？[今天的票根](docs/ticket.png)给你留好了。💙**
-
-[![暹罗猫和哇卜卜的桌面场纪念票根。工位区 03 排 29 号，Alt + P 随时入场。下次见，还是这个老位子。](docs/ticket.png)](docs/ticket.png)
