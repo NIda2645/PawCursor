@@ -18,9 +18,9 @@ Bring cats, a red panda, Bubu and five bouncing balls to your Windows, Mac or Li
 
 <div align="center">
 
-<img src="docs/desktop-tour.gif" width="1240" alt="A calico pounces and swats. In Studio, Bubu cheers and all five balls roll. In Duo, Bubu vaults over a Siamese kitten and they share hearts before we switch back to the calico."/>
+<img src="docs/desktop-tour.gif" width="1240" alt="PawCursor 2.2 in Smart mode. The calico waits while you select text and follows when you release the mouse button. As the page scrolls, the pointer stays still and the cat moves into the space below the text."/>
 
-<sub>Watch the top right for key presses and mouse buttons. When the pointer turns back, Bubu jumps right over the kitten. The demo uses Studio in Simplified Chinese.</sub>
+<sub>Watch the blue pointer as the page scrolls. It stays put while the calico makes room for the text. This demo uses <a href="docs/studio-smart-en.png">Prefer clear areas nearby</a>, which is off by default.</sub>
 
 </div>
 

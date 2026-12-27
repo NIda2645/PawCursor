@@ -18,9 +18,9 @@
 
 <div align="center">
 
-<img src="docs/desktop-tour.gif" width="1240" alt="三花追上鼠标，飞扑后双爪拍下。打开控制台试试卜卜应援和五球翻滚，换到桌面看双宠追逐、越头跳和比心，最后切回三花。"/>
+<img src="docs/desktop-tour.gif" width="1240" alt="PawCursor 2.2 智能陪伴演示。拖选文字时，三花坐着等，松开鼠标才跟上。滚动手记后，光标停在原地，三花挪到正文下方的空白处。"/>
 
-<sub>右上角会提示用到的按键。留意双宠折返的那一刻，卜卜会从小猫头顶跳过去。</sub>
+<sub>滚动手记时，蓝色光标没动，三花却给文字让了座。演示中开启了「<a href="docs/studio-smart.png">就近找空白</a>」（默认关闭）。</sub>
 
 </div>
 
