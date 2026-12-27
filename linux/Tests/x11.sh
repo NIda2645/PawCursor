@@ -53,7 +53,7 @@ underlay=$!
 app=$!
 gdbus wait --session --timeout 15 io.github.miniongk.PawCursor
 sleep 1
-"$PAW_BIN" --status | grep 'mode=x11 state=desktop.*hotkey=1'
+"$PAW_BIN" --status | grep 'mode=x11 state=desktop.*hotkey=1.*samples=0 '
 xdotool mousemove 670 375
 sleep .5
 overlay=$(xdotool search --onlyvisible --name 'PawCursor .* Overlay' | head -1)
@@ -82,3 +82,34 @@ probe_output muted
 "$PAW_BIN" --quit
 wait "$app"
 echo "X11 input, native sound, hotkey, pause and single-instance controls passed"
+
+# An explicitly opted-in instance in this isolated Xvfb session exercises the
+# complete GTK -> NativeAOT -> XCB path, including suppression during a drag.
+export XDG_CONFIG_HOME
+XDG_CONFIG_HOME=$(mktemp -d "$XDG_RUNTIME_DIR/sample-options.XXXXXX")
+mkdir -p "$XDG_CONFIG_HOME/pawcursor"
+printf '[studio]\nfind_space=1\ndistance=1\n' > "$XDG_CONFIG_HOME/pawcursor/settings.ini"
+xdotool mousemove 408 513
+"$PAW_BIN" --desktop &
+app=$!
+gdbus wait --session --timeout 15 io.github.miniongk.PawCursor
+for _ in {1..35}; do
+    status=$("$PAW_BIN" --status)
+    if grep -Eq 'samples=[1-9]' <<< "$status"; then break; fi
+    sleep .1
+done
+echo "$status"
+grep -Eq 'samples=1 sample_state=[01]' <<< "$status"
+sleep 1.25
+"$PAW_BIN" --status | grep 'samples=1 '
+xdotool mousedown 1
+sleep .08
+xdotool mousemove 865 523
+sleep 1.35
+drag_status=$("$PAW_BIN" --status)
+xdotool mouseup 1
+echo "$drag_status"
+grep -q 'samples=1 ' <<< "$drag_status"
+"$PAW_BIN" --quit
+wait "$app"
+echo "X11 opt-in local sample passed, no resampling on idle or drag"

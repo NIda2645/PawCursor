@@ -21,6 +21,8 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     NSUInteger _down;
     BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen, _manualTest;
     NSInteger _menuLanguage;
+    int _foreground;
+    CFTimeInterval _nextFocus;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)note {
@@ -301,11 +303,12 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     }
     PCPick *pick=stage ? _studio.draft : _model.live;
     NSPoint global=NSEvent.mouseLocation;
-    BOOL fixed=pick.figure && pick.place>0 && !stage;
+    BOOL fixed=pick.fixed && !stage;
     NSScreen *screen=stage ? _studio.window.screen : PCScreen(global,fixed ? pick.display : 0);
     if (!screen) return;
     uint32_t display=PCScreenID(screen);
-    NSRect bounds=stage ? _studio.stage.bounds : (fixed ? screen.visibleFrame : screen.frame);
+    BOOL closeFollow=pick.place==PCPlayful && !_model.reduced;
+    NSRect bounds=stage ? _studio.stage.bounds : (closeFollow ? screen.frame : screen.visibleFrame);
     if (NSWidth(bounds)<80 || NSHeight(bounds)<80) return;
     NSPoint p=stage ? [_studio.stage convertPoint:[_studio.window convertPointFromScreen:global] fromView:nil] :
         PCLocal(global,bounds);
@@ -324,13 +327,14 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     }
     if (!(down&1) || (stage && !inside) || _menuOpen) {
         _drag=NO; _pressedAt=0;
-    } else if (_pressedAt>0 && now-_pressedAt>.10 && hypot(global.x-_origin.x,global.y-_origin.y)>5)
+    } else if (_pressedAt>0 && hypot(global.x-_origin.x,global.y-_origin.y)>8)
         _drag=YES;
+    BOOL buttonChanged=_down!=down;
     _down=down;
     double dt=_last ? now-_last : 1./60;
     BOOL moved=!NSEqualPoints(_cursor,p);
     if (_display!=display) { _reset=YES; _display=display; }
-    if (!_testing && !_reset && !moved && !_buttons && !_wheel && !_action && !_drag &&
+    if (!_testing && !_reset && !moved && !buttonChanged && !_buttons && !_wheel && !_action && !_drag &&
         dt<(_rest==2 ? .060 : _rest==1 ? .030 : .009)) return;
     _last=now; _cursor=p;
     Tick request={0};
@@ -339,9 +343,23 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     request.x=p.x; request.y=p.y; request.delta=dt;
     request.pinX=pick.pinX*request.width; request.pinY=pick.pinY*request.height;
     request.kind=(int)pick.kind; request.model=(int)pick.model;
-    request.size=(int)pick.size; request.spot=stage ? -1 : (int)pick.place-1;
+    request.size=(int)pick.size; request.spot=stage ? -1 : pick.spot;
+    BOOL sample=!stage && !_testing && _model.findSpace && !_model.reduced && pick.place==PCSmart;
+    if (sample) {
+        if (now>=_nextFocus) {
+            _foreground=NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier;
+            _nextFocus=now+.25;
+        }
+        request.display=(int32_t)display;
+        request.foreground=_foreground;
+        request.left=(int)round(NSMinX(bounds)-NSMinX(screen.frame));
+        request.top=(int)round(NSMaxY(screen.frame)-NSMaxY(bounds));
+    }
     request.flags=(stage ? PCStage : 0) | (_reset ? PCReset : 0) | (inside ? PCInside : 0) |
-        ((_drag && _model.yarn) ? PCGrab : 0) | (_model.play ? PCPlay : 0);
+        ((_drag && _model.yarn) ? PCGrab : 0) | (_model.play ? PCPlay : 0) |
+        (_drag ? PCDrag : 0) | ((down&1) ? PCHeld : 0) | (_menuOpen ? PCMenu : 0) |
+        ((_model.reduced && !stage) ? PCReduce : 0) | ((int)_model.distance*PCDistance) |
+        (sample ? PCSample : 0);
     request.buttons=(int)_buttons; request.scroll=(int)_wheel; request.action=(int)_action;
     request.toy=pick.kind==PCCat ? (int)_model.toy : 0;
     request.volume=(int)[_model gain:pick.kind];
@@ -358,10 +376,11 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     }
     _frames++;
     _rest=f.rest;
+    _model.samples=f.samples;_model.sampleState=f.sampleState;_model.sampleTenths=f.sampleTenths;
     [_sound play:(uint32_t)f.sounds gain:request.volume];
     NSInteger toy=f.holding ? 3 : request.toy;
     NSImage *image=toy>0 ? [_model toyImage:toy] : nil;
-    BOOL trail=(toy==1 && _model.trail);
+    BOOL trail=(toy==1 && _model.trail && (stage || !_model.reduced));
     NSPoint offset=toy==1 ? NSMakePoint(6,7) : NSMakePoint(16,17);
     if (stage) {
         PCCanvas *v=_studio.stage;

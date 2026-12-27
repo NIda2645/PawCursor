@@ -6,6 +6,7 @@
 typedef struct {
     double width, height, scale, x, y, delta, pinX, pinY;
     int32_t kind, model, size, spot, flags, buttons, scroll, action, toy, volume;
+    int32_t display, left, top, foreground;
 } Tick;
 
 typedef struct {
@@ -17,10 +18,13 @@ typedef struct {
 typedef struct {
     ImagePlane front, back;
     double alpha;
-    int32_t sounds, rest, holding;
+    int32_t sounds, rest, holding, samples, sampleTenths, sampleState;
 } DisplayFrame;
 
-enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16 };
+enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16, PCDrag=32, PCReduce=64,
+       PCNoPointer=128, PCMenu=256, PCHeld=512, PCDistance=1024, PCSample=4096 };
+_Static_assert(sizeof(Tick)==120 && sizeof(DisplayFrame)==144, "scene layout");
+enum { PCSmart=0, PCCustom=5, PCPlayful=6 };
 typedef int (*PawTick)(const Tick *, DisplayFrame *);
 enum { PCCat, PCBubu, PCBalls, PCDuo };
 
@@ -29,7 +33,8 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) double pinX, pinY;
 @property (nonatomic) uint32_t display;
 @property (nonatomic, readonly) NSInteger model;
-@property (nonatomic, readonly) BOOL group, figure;
+@property (nonatomic, readonly) BOOL group, figure, fixed;
+@property (nonatomic, readonly) int spot;
 @property (nonatomic, readonly) NSDictionary *values;
 + (instancetype)load:(NSDictionary *)values kind:(NSInteger)kind;
 @end
@@ -42,7 +47,9 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic, readonly) NSMutableArray<NSNumber *> *levels;
 @property (nonatomic, readonly) BOOL testing, firstLaunch;
 @property (nonatomic) BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
-@property (nonatomic) NSInteger language, toy;
+@property (nonatomic) NSInteger language, toy, distance;
+@property (nonatomic) BOOL reduced, findSpace;
+@property (nonatomic) int samples, sampleTenths, sampleState;
 @property (nonatomic) NSImage *custom;
 - (instancetype)initForTest:(BOOL)testing;
 - (instancetype)initForTest:(BOOL)testing values:(NSDictionary *)values;
@@ -114,3 +121,4 @@ uint32_t PCScreenID(NSScreen *screen);
 NSScreen *PCScreen(NSPoint point, uint32_t fixedDisplay);
 NSPoint PCLocal(NSPoint point, NSRect screen);
 BOOL PCSnapshot(NSView *view, NSString *filename);
+BOOL PCPaintSpace(CGImageRef frame, int width, int height, uint32_t *pixels);

@@ -22,6 +22,17 @@ internal sealed partial class Kitten
         restRight = side < 0;
     }
 
+    // Pair coordinates are already in model units. Use the solo tumble
+    // and recovery on the same planted feet, then resume the duet gait.
+    public void TumbleTogether(double dt)
+    {
+        pairVelocity=new V();
+        var f=new FrameInput{dt=dt,time=step+dt,unit=1,gazeX=x,gazeY=y};
+        Change("spinFall",.19);
+        WatchMouse(ref f,false);
+        Step(f);
+    }
+
     public void FollowFriend(double dt, Vec target, Vec foot, int side, bool holdPosition,
                              double rise, double tick, Cue cue, bool asleep)
     {
@@ -138,6 +149,8 @@ internal sealed class Together
 {
     public readonly Kitten Cat = new Kitten();
     public bool Crossing { get { return vault; } }
+    public bool CanCircle { get { return !vault && !preparing && rehearsal<=0 && Cat.CanWatchMouse; } }
+    public bool Watching, Tumble;
     public int Lane { get { return lane; } }
     public Vec CatFoot { get { return new Vec(Cat.x * unit, Cat.y * unit); } }
     const double Gap = 121, Stand = 128;
@@ -155,7 +168,7 @@ internal sealed class Together
         elapsed = cueTime = rehearsal = 0;
         lastVault = -2;
         cue = Cue.None;
-        vault = preparing = resting = false;
+        vault = preparing = resting = Watching = Tumble = false;
         double mid = (left + right) * .5;
         lane = !stage && pointer.X / unit < left + 240 ? -1 : 1;
         double cx = stage ? mid-55 : pointer.X / unit - lane*181;
@@ -169,6 +182,20 @@ internal sealed class Together
         scene.SetTarget(wanted*unit);
         lastInput = pointer;
     }
+    // Place both sets of feet once. Resist the urge to recenter a seated cat
+    // on every update. The normal duet solver can then idle and nap in place.
+    public void Pin(Vec center)
+    {
+        lane=center.X/unit < (left+right)*.5 ? 1 : -1;
+        double cx=Ease.Bound(center.X/unit-lane*Gap*.5,left+(lane<0?202:82),right-(lane>0?202:82));
+        double cy=Ease.Bound(center.Y/unit+44,top+138,bottom-23);
+        Cat.StartTogether(cx,cy,lane);
+        restPoint=wanted=new Vec(cx+lane*Gap,cy-7);
+        resting=true;
+        scene.Actor(0).Reset(wanted*unit);
+        scene.SetTarget(wanted*unit);
+    }
+
     public void React(Cue reaction)
     {
         cue = reaction;
@@ -188,7 +215,7 @@ internal sealed class Together
         restPoint = new Vec((left+right)*.5+lane*57,top+(bottom-top)*.78-7);
         resting = true;
     }
-    public void Guide(double dt,Vec pointer,bool input)
+    public void Guide(double dt,Vec pointer,bool input,bool centered=false)
     {
         elapsed+=dt; cueTime+=dt;
         Jumper a=scene.Actor(0);
@@ -204,11 +231,17 @@ internal sealed class Together
                 // cursor may have stopped while the hop was in the air.
                 if(!stage && input)
                 {
-                    wanted=new Vec(pointer.X/unit-lane*61,pointer.Y/unit+37);
+                    wanted=new Vec(pointer.X/unit+lane*(centered?Gap*.5:-61),pointer.Y/unit+37);
                     lastInput=pointer;
                 }
             }
             else { scene.SetTarget(fixedPass*unit); return; }
+        }
+        if(Watching || Tumble)
+        {
+            // Keep the other partner on its own side while the cat plays.
+            scene.SetTarget(new Vec(cx+lane*Gap,cy-7)*unit);
+            return;
         }
         if (stage && rehearsal>0)
         {
@@ -228,7 +261,7 @@ internal sealed class Together
             lastInput=pointer;
             double destX = pointer.X/unit, destY=pointer.Y/unit;
             // Keep the pointer free, avoiding a side change for a small hover.
-            if(!stage) destX-=lane*61;
+            if(!stage) destX+=lane*(centered?Gap*.5:-61);
             wanted = new Vec(destX,stage ? top+(bottom-top)*.77 : destY+37);
         }
         if(resting)wanted=restPoint;
@@ -265,6 +298,12 @@ internal sealed class Together
     double passY;
     public void Step(double dt)
     {
+        if(Tumble)
+        {
+            Cat.TumbleTogether(dt);
+            Tumble=Cat.state=="spinFall";
+            return;
+        }
         Jumper a=scene.Actor(0);
         Vec b=a.Foot*(1/unit);
         double aimX=b.X-lane*Gap;
@@ -279,6 +318,6 @@ internal sealed class Together
         // Reserve enough room for a full turn, a raised tail and each paw.
         aimX=Ease.Bound(aimX,left+(lane<0?202:82),right-(lane>0?202:82));
         double aimY=Ease.Bound((preparing?passY:b.Y)+7,top+109,bottom-22);
-        Cat.FollowFriend(dt,new Vec(aimX,aimY),b,lane,vault,a.Rise,cueTime,cue,a.Sleep>.65);
+        Cat.FollowFriend(dt,new Vec(aimX,aimY),b,lane,vault || Watching,a.Rise,cueTime,cue,a.Sleep>.65);
     }
 }

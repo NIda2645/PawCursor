@@ -22,7 +22,7 @@ static double pinFraction(id value) {
     p.kind=kind;
     p.index=integer(v[@"index"],0,counts[kind]-1,kind==PCBalls ? 15 : 0);
     p.size=integer(v[@"size"],0,2,1);
-    p.place=p.figure ? integer(v[@"place"],0,5,0) : 0;
+    p.place=integer(v[@"place"],PCSmart,PCPlayful,PCSmart);
     p.pinX=pinFraction(v[@"x"]);
     p.pinY=pinFraction(v[@"y"]);
     p.display=(uint32_t)integer(v[@"screen"],0,UINT32_MAX,0);
@@ -34,6 +34,8 @@ static double pinFraction(id value) {
     return _index;
 }
 - (BOOL)figure { return _kind==PCBubu || _kind==PCBalls; }
+- (BOOL)fixed { return _place>PCSmart && _place<=PCCustom; }
+- (int)spot { return _place==PCPlayful ? -2 : (int)_place-1; }
 - (BOOL)group { return _kind==PCBalls && self.model==40; }
 - (NSDictionary *)values {
     return @{@"kind":@(_kind),@"index":@(_index),@"size":@(_size),@"place":@(_place),
@@ -93,6 +95,9 @@ static NSInteger defaultLanguage(void) {
         _yarn=integer(v[@"yarn"],0,1,1);
         _trail=integer(v[@"trail"],0,1,1);
         _shortcut=integer(v[@"shortcut"],0,1,1);
+        _reduced=integer(v[@"reduced"],0,1,0);
+        _findSpace=integer(v[@"findSpace"],0,1,0);
+        _distance=integer(v[@"distance"],0,2,0);
         _toy=integer(v[@"toy"],0,6,0);
         if ([v[@"png"] isKindOfClass:NSData.class]) {
             _userPNG=v[@"png"];
@@ -105,7 +110,8 @@ static NSInteger defaultLanguage(void) {
 - (NSDictionary *)values {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
-        @"shortcut":@(_shortcut)} mutableCopy];
+        @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),
+        @"distance":@(_distance)} mutableCopy];
     for (NSUInteger k=0;k<4;k++) {
         v[[NSString stringWithFormat:@"slot%lu",(unsigned long)k]]=_slots[k].values;
         v[[NSString stringWithFormat:@"gain%lu",(unsigned long)k]]=_levels[k];

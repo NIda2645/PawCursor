@@ -50,6 +50,29 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     return nil;
 }
 
+// Exercise bitmap conversion with a synthetic picture, without TCC access.
+static void testSpace(void) {
+    uint32_t *pixels=calloc(320*224,sizeof(*pixels));
+    CGColorSpaceRef colors=CGColorSpaceCreateDeviceRGB();
+    CGContextRef ctx=CGBitmapContextCreate(NULL,640,448,8,640*4,colors,
+        kCGBitmapByteOrder32Little | (CGBitmapInfo)kCGImageAlphaPremultipliedFirst);
+    CGColorSpaceRelease(colors);
+    check(ctx && pixels,@"sample test allocation");
+    CGContextSetRGBFillColor(ctx,1,1,1,1);
+    CGContextFillRect(ctx,CGRectMake(0,0,640,448));
+    CGContextSetRGBFillColor(ctx,0,0,0,1);
+    CGContextFillRect(ctx,CGRectMake(0,224,320,224));
+    CGImageRef sample=CGBitmapContextCreateImage(ctx);
+    check(!PCPaintSpace(NULL,320,224,pixels) && !PCPaintSpace(sample,640,448,pixels),
+          @"reject invalid sample buffers");
+    check(PCPaintSpace(sample,320,224,pixels) && !(pixels[11*320+21]&0xffffff) &&
+          (pixels[11*320+280]&0xffffff)==0xffffff && (pixels[180*320+21]&0xffffff)==0xffffff,
+          @"sample orientation and scale");
+    CGImageRelease(sample);
+    CGContextRelease(ctx);
+    free(pixels);
+}
+
 @implementation PCApp (Smoke)
 - (void)smoke {
     PCStudio *ui=self.studio;
@@ -69,9 +92,16 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
         PCButtons(1,NSEventModifierFlagControl)==2 && PCButtons(2,0)==2,@"trackpad mapping");
     NSPoint local=PCLocal(NSMakePoint(-750,1040),NSMakeRect(-1280,80,1280,1000));
     check(local.x==530 && local.y==40,@"screen origins");
-    check([[PCPick load:@{@"index":@88,@"size":@4,@"place":@5} kind:PCCat].values[@"place"] intValue]==0,
+    check([[PCPick load:@{@"index":@88,@"size":@4,@"place":@7} kind:PCCat].values[@"place"] intValue]==0,
         @"invalid settings");
     check([PCPick load:@{@"index":@2} kind:PCBubu].model==4,@"reserved expression slots");
+    testSpace();
+    check(!model.findSpace && !model.reduced && model.distance==0,@"private by default");
+    for (int kind=0;kind<4;kind++) for(int i=0;i<7;i++) {
+        PCPick *p=[PCPick load:@{@"place":@(i)} kind:kind];
+        check(p.place==i && p.spot==(i==PCPlayful ? -2 : i-1) && p.fixed==(p.spot>=0),
+              @"all seven modes for all four partner groups");
+    }
     for (int i=0;i<7;i++) check([model toyImage:i].valid,@"toy assets");
     for (int k=0;k<4;k++) {
         PCPick *p=[model.slots[k] copy];
@@ -177,7 +207,11 @@ static PCChoice *button(NSView *root, SEL sel, NSInteger tag) {
     check([model gain:PCBalls]==0,@"mute");
     model.muted=NO;
     check([model gain:PCBalls]==61 && [model gain:PCCat]==35,@"independent gain");
+    model.distance=2;model.findSpace=YES;model.reduced=YES;
+    model.slots[PCCat].place=PCPlayful;model.slots[PCDuo].place=PCCustom;
     PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
+    check(restored.findSpace && restored.reduced && restored.distance==2 &&
+          restored.slots[PCCat].spot==-2 && restored.slots[PCDuo].spot==4,@"companion preferences");
     check([restored.values isEqual:model.values] && restored.custom.valid &&
         restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");
     fprintf(stdout,"AppKit OK: %ld frames, %lu WAVs decoded, %lu play calls accepted, 5 languages, 4 roles, apply/back, pause and mouse passthrough.\n",

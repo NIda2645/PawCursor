@@ -40,6 +40,7 @@ internal sealed class Effects : IDisposable
     public int Take() { int x = pending; pending = 0; return x; }
     public void Doll(Cue cue, double now)
     {
+        if (cue == Cue.Dizzy) { lastFoley=now; Play("fall"); return; }
         if (cue == Cue.Nap || now - lastFoley < (cue == Cue.None ? .245 : .105)) return;
         lastFoley = now;
         Play(cue switch

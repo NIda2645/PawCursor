@@ -7,6 +7,52 @@ internal sealed class Words
     public Words(int langId){lang=langId;}
     string T(string text){return text.Split('|')[lang];}
     public string[] Split(string list){return T(list).Split('/');}
+    public string FollowSpace {get{return T("跟随距离|跟隨距離|Following distance|ついてくる距離|따라오는 거리");}}
+    public string FindSpace {get{return T("就近找空白  ·  实验功能|就近找空白  ·  實驗功能|Prefer clear areas nearby  ·  Experimental|近くの余白を探す  ·  試験機能|주변 빈 곳 찾기  ·  실험 기능");}}
+    public string ShapeOnly {get{return T("仅按距离跟随，未读取屏幕颜色|僅依距離跟隨，未讀取螢幕顏色|Distance only · Screen sampling is off|距離のみ使用。画面の色は読み取りません|거리만 사용하며 화면 색을 읽지 않아요");}}
+    public string ShapeHint {get{return T("只影响「智能陪伴」，鼠标靠近时仍可摸摸它|只影響「智慧陪伴」，滑鼠靠近時仍可摸摸牠|For Smart mode only. Move slowly to pet your companion.|おまかせモードで有効。ゆっくり近づくとなでられます|스마트 모드에서만 적용돼요. 천천히 다가가 쓰다듬어 보세요");}}
+    public string SampleHint {get{return T("鼠标停稳后，读取附近一小块画面的颜色，每秒最多一次。|滑鼠停穩後，讀取附近一小塊畫面的顏色，每秒最多一次。|Samples the area around a still pointer at most once per second.|停止したポインタの周囲の色を毎秒最大1回読み取ります。|포인터가 멈추면 주변의 좁은 영역만 초당 최대 한 번 읽어요.");}}
+    public string LocalHint {get{return T("只在本机分析颜色和边缘，不存图、不上传。|只在本機分析顏色和邊緣，不存圖、不上傳。|Colors and edges stay on this PC. No images saved or sent.|端末内で色や輪郭を判定し、画像を保存・送信しません。|이 기기에서만 색과 윤곽을 분석하며 이미지를 저장하거나 전송하지 않아요.");}}
+    public string LimitHint {get{return T("遇到卡顿会自动降低频率，必要时只按距离跟随。|遇到延遲會自動降低頻率，必要時只依距離跟隨。|Slow samples trigger a cooldown. Distance tracking continues.|負荷が高いときは頻度を下げ、距離だけで追います。|부하가 크면 색상 확인 빈도를 줄이고 거리만 사용해요.");}}
+    public string SampleFailed {get{return T("上次取色未成功，暂时按距离跟随|上次取色未成功，暫時依距離跟隨|Last sample unavailable · Using distance only|前回の読み取りに失敗。距離のみ使用します|마지막 확인에 실패해 잠시 거리만 사용해요");}}
+    public string SampleReady {get{return T("已开启，回到桌面后等待鼠标停稳|已開啟，回到桌面後等待滑鼠停穩|Ready · Waiting for the pointer to settle on the desktop|オン · デスクトップでポインタの停止を待っています|켜짐 · 바탕 화면에서 포인터가 멈추기를 기다려요");}}
+    public string SampleCount {get{return T("本次取色 {0} 次    上次 {1} ms|本次取色 {0} 次    上次 {1} ms|{0} samples this session    Last {1} ms|今回 {0} 回    直近 {1} ms|이번 세션 {0}회    최근 {1} ms");}}
+    public string SampleCool {get{return T("已降频|已降頻|Cooling down|負荷軽減中|빈도 줄임");}}
+    public string SampleIdle {get{return T("已待命，使用智能陪伴并关闭「减少动作」后生效|已待命，使用智慧陪伴並關閉「減少動作」後生效|Standing by · Use Smart mode with reduced motion off|待機中 · おまかせで動きの軽減をオフにすると有効|대기 중 · 스마트 모드에서 동작 줄이기를 꺼 주세요");}}
+    public string[] Distances {get{return Split("近一点/适中/多留空间|近一點/適中/多留空間|Close/Medium/Extra space|近め/ふつう/広め|가까이/보통/넉넉하게");}}
+    public string Mode {get{return T("陪伴方式|陪伴方式|Mode|モード|동행 모드");}}
+    public string Smart {get{return T("智能陪伴|智慧陪伴|Smart|おまかせ|스마트");}}
+    public string Play {get{return T("贴身互动|貼身互動|Playful|いっしょに遊ぶ|가까이 놀기");}}
+    public string Park {get{return T("靠边休息|靠邊休息|Rest in place|指定位置で休む|자리 고정");}}
+    public string SmartTip {get{return T("点按有回应，滚动翻一圈，拖选时等你|點按有回應，捲動翻一圈，拖選時等你|React to clicks, roll once per scroll and wait during drags|クリックに反応し、スクロールで一回転。ドラッグ中は待ちます|클릭에 반응하고 스크롤하면 한 번 굴러요. 드래그할 땐 기다려요");}}
+    public string PlayTip {get{return T("紧跟鼠标，点按、连续滚动都能互动|緊跟滑鼠，點按、連續捲動都能互動|Follow closely and react to clicks and continuous scrolling|ポインタの近くでクリックや連続スクロールに反応|포인터를 가까이 따라가며 클릭과 연속 스크롤에 반응해요");}}
+    public string ParkTip {get{return T("留在选定位置，偶尔眨眼、打盹|留在選定位置，偶爾眨眼、打盹|Stay in place, blink and nap|指定した場所でまばたきやお昼寝|고른 자리에서 눈을 깜빡이고 낮잠을 자요");}}
+    public string PinLater {get{return T("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정");}}
+    public string TrySize {get{return T("试放 5 秒|試放 5 秒|Try for 5s|5 秒試す|5초 체험");}}
+    public string Fitting {get{return T("桌面试放|桌面試放|Desktop preview|デスクトップで試す|바탕 화면 미리 보기");}}
+    public string GoBack {get{return T("返回|返回|Back|戻る|돌아가기");}}
+    public string TryHint {get{return T("试放期间保持安静，不会更改已选伙伴|試放時保持安靜，不會變更已選夥伴|A silent preview that keeps your current choice|音を出さず、今の設定のまま試せます|기존 설정을 바꾸지 않고 조용히 체험해요");}}
+    public string PinHint {get{return T("把鼠标移到想停的位置，也可以直接按 F2|把滑鼠移到想停的位置，也可以直接按 F2|Move the pointer to a spot or press F2 there|移動先にポインタを合わせて F2 でも固定できます|원하는 위치로 옮기거나 그 위치에서 F2를 누르세요");}}
+    public string Focus {get{return T("专注与快捷键|專注與快捷鍵|Focus & shortcuts|集中とショートカット|집중 및 단축키");}}
+    public string Basics {get{return T("声音与通用|聲音與一般|Sound & general|サウンドと一般|소리 및 일반");}}
+    public string Reduce {get{return T("减少动作，安静陪伴|減少動作，安靜陪伴|Reduce motion and quiet desktop reactions|動きを減らして静かに過ごす|움직임과 소리 줄이기");}}
+    public string Fullscreen {get{return T("全屏时自动收起|全螢幕時自動收起|Hide automatically in full screen|フルスクリーン時は自動で隠す|전체 화면에서 자동으로 숨기기");}}
+    public string HotkeyOpen {get{return T("Alt + P  打开或收起控制台|Alt + P  開啟或收起控制台|Alt + P  Toggle Studio|Alt + P  パネルを開閉|Alt + P  설정 창 열기 및 닫기");}}
+    public string Middle {get{return T("Alt + 鼠标中键  打开或收起控制台|Alt + 滑鼠中鍵  開啟或收起控制台|Alt + middle click  Toggle Studio|Alt + 中クリック  パネルを開閉|Alt + 가운데 클릭  설정 창 열기 및 닫기");}}
+    public string PauseKey {get{return T("暂停或继续陪伴|暫停或繼續陪伴|Pause or resume|一時停止・再開|일시 정지 또는 계속");}}
+    public string Off {get{return T("关闭|關閉|Off|オフ|끄기");}}
+    public string AutoApply {get{return T("修改立即生效|變更立即生效|Changes apply immediately|変更はすぐに反映されます|변경 즉시 적용");}}
+    public string TrySound {get{return T("试听|試聽|Test sound|試聴|소리 듣기");}}
+    public string MutedAll {get{return T("已全部静音|已全部靜音|All muted|全体を消音|모두 음소거");}}
+    public string SilentGroup {get{return T("本组静音|本組靜音|Group muted|この組は消音|그룹 음소거");}}
+    public string WaitGroup {get{return T("选一个音量就能试听这一组伙伴|選擇音量就能試聽這組夥伴|Choose a volume to hear this group|音量を選ぶと、このグループの音を確認できます|이 그룹의 소리를 들으려면 볼륨을 선택하세요");}}
+    public string WaitAll {get{return T("先取消全部静音，保留每组原来的音量|先取消全部靜音，保留各組原本音量|Unmute all to restore saved levels|全体の消音を解除すると元の音量に戻ります|전체 음소거를 해제하면 저장한 볼륨으로 돌아와요");}}
+    public string WaitPause {get{return T("点右上角「继续」恢复桌面和声音|按右上角「繼續」恢復桌面和聲音|Resume at the top right to restore sound|右上の「再開」でサウンドを戻せます|오른쪽 위의 계속을 눌러 소리를 복원하세요");}}
+    public string TrayTip {get{return T("右键托盘图标也能随时暂停或继续|右鍵點選托盤圖示也能隨時暫停或繼續|Right-click the tray icon to pause or resume|トレイの右クリックで一時停止・再開できます|트레이 아이콘을 우클릭해 일시 정지하거나 계속하세요");}}
+    public string FitPaused {get{return T("继续陪伴后即可试放|繼續陪伴後即可試放|Resume before trying on desktop|再開後に試せます|바탕 화면 체험 전에 다시 시작하세요");}}
+    public string ClosePanel {get{return T("收起控制台|收起控制台|Close Studio|パネルを閉じる|설정 창 닫기");}}
+    public string[] Modes { get {return new[]{Smart,Scenes[1],Scenes[2],Scenes[3],Scenes[4],Scenes[5],Play};} }
+    public string[] PauseKeys {get{return new[]{Off,"Alt + Shift + P","Ctrl + Alt + P"};}}
     public string Partners {get{return T("伙伴|夥伴|Partners|仲間|친구");}}
     public string Actions {get{return T("动作|動作|Actions|アクション|동작");}}
     public string Settings {get{return T("设置|設定|Settings|設定|설정");}}
@@ -16,13 +62,14 @@ internal sealed class Words
     public string[] Keys {get{return Split("左键/右键/中键/滚轮/静置/试表情/移动鼠标|左鍵/右鍵/中鍵/滾輪/靜置/試表情/移動滑鼠|Left click/Right click/Middle click/Wheel/Idle/Expression/Move mouse|左クリック/右クリック/中クリック/ホイール/待機/表情/マウス移動|왼쪽/오른쪽/가운데/휠/대기/표정/마우스 이동");}}
     public string Pointer {get{return T("指针|游標|Cursor|カーソル|포인터");}}
     public string Normal {get{return T("日常|日常|Normal|通常|기본");}}
-    public string CatHint {get{return T("在这里点左键、右键或中键，试试拍爪|點左鍵、右鍵或中鍵，試試拍爪|Try a left, right or middle click for a swat.|左右と中クリックで猫パンチ|왼쪽, 오른쪽, 가운데 클릭으로 앞발 톡");}}
+    public string CatHint {get{return T("点击拍爪，绕着它画一圈，看看谁先晕|點擊拍爪，繞著牠畫一圈，看看誰先暈|Click to swat. Circle your pet to make it dizzy.|クリックで猫パンチ。周りを一周すると目が回るよ|클릭하면 앞발 톡! 한 바퀴 그리면 어질어질해요");}}
     public string Quick {get{return T("互动 0|互動 0|Play 0|遊び 0|놀이 0");}}
     public string Missing {get{return T("公仔资源无法读取，已保留猫咪模式|公仔資源無法讀取|Figure art unavailable · Cat mode|ネコのみ利用できます|캐릭터 파일 오류");}}
     public string OldHint {get{return T("旧版还在运行，可在顶部点按接管|舊版執行中，按上方切換|Use the top button to exit the old app.|上のボタンで旧版を終了|위에서 이전 앱을 닫으세요");}}
     public string AllFive {get{return T("五球同台|五球同台|All five|五人組|다섯 친구");}}
     public string Title {get{return T("选择造型|選擇造型|Choose a look|スタイル|모습 선택");}}
     public string Mouse {get{return T("鼠标互动|滑鼠互動|Mouse controls|操作|마우스 동작");}}
+    public string ChaseHint {get{return T("把鼠标快速甩远再停下，它就会追上来飞扑|把滑鼠快速移遠再停下，牠就會追上來飛撲|Flick the pointer away and stop for a pounce.|ポインタを遠くへサッと動かして止めると飛びつくよ|포인터를 멀리 휙 움직였다 멈추면 달려와 뛰어올라요");}}
     public string Gestures {get{return T("专属动作|專屬動作|More moves|ポーズ|특별한 동작");}}
     public string SoundTip {get{return T("每组伙伴单独记忆音量。全部静音不会更改各组音量。|各組分別記住音量。全部靜音不會變更音量。|Each group keeps its own volume, even when muted.|各グループの音量はミュート中も記憶されます。|그룹별로 음량을 기억합니다.");}}
     public string HideError {get{return T("系统未能启用截图隐身|系統未能啟用截圖隱身|Capture exclusion unavailable|キャプチャ非表示は未対応です|캡처 숨김을 지원하지 않습니다");}}

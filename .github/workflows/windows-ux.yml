@@ -1,0 +1,49 @@
+name: Windows
+
+on:
+  push:
+    branches: [ux/steady-companions]
+    paths:
+      - 'src/**'
+      - 'checks/**'
+      - 'sounds/**'
+      - 'assets/**'
+      - 'checks.ps1'
+      - 'build.ps1'
+      - '.github/workflows/windows-ux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paw-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows / x64
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the release executable and exercise the native studio, interactions and placement
+        shell: pwsh
+        run: |
+          $env:PAWCURSOR_TEST_ERROR = Join-Path $env:RUNNER_TEMP 'paw-error.log'
+          try {
+            .\build.ps1 -Test
+            .\checks.ps1
+          } finally {
+            if (Test-Path -LiteralPath $env:PAWCURSOR_TEST_ERROR) {
+              Get-Content -LiteralPath $env:PAWCURSOR_TEST_ERROR
+            }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PawCursor-Windows-x64
+          path: bin/PawCursor.exe
+          retention-days: 7
+          if-no-files-found: error

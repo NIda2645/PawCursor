@@ -28,6 +28,11 @@ sealed partial class StudioWindow : Form
     {
         public Roster Book;
         public bool Legacy, HasKey=true, Saved=true, ArtReady=true, PrivacyReady=true;
+        public bool HasPause=true, StudioKey=true, MiddleKey, Reduce, Fullscreen=true;
+        public int PauseKey=1;
+        public bool FindSpace,Cooling,SampleFailed;
+        public int Distance,SampleCount;
+        public double SampleMs;
         public int Coat, Size, VolumeIndex, Lang, CursorToy;
         public bool Yarn, HideFromCapture, Paused, LaserTrail, ToyReaction;
         public string CustomCursorPath;
@@ -49,11 +54,15 @@ sealed partial class StudioWindow : Form
     public event Action<int> LangPicked;
     public event Action PauseToggled;
     public event Action QuitRequested;
+    public event Action<string,int> ComfortChanged;
+    public event Action TryChanged;
+    public bool Trying {get;private set;}
 
     struct HitZone
     {
         public RectangleF Rect;
-        public string Tag;
+        public string Tag, Label;
+        public bool On;
         public int Index;
     }
 
@@ -84,6 +93,7 @@ sealed partial class StudioWindow : Form
     }
     Words words = new Words(0);
     readonly Kitten previewKitten = new Kitten();
+    readonly MousePlay stagePlay = new MousePlay();
     readonly List<HitZone> zones = new List<HitZone>();
     Cat previewCat;
     Bitmap customThumb;
@@ -184,6 +194,7 @@ sealed partial class StudioWindow : Form
         words = new Words(s.Lang);
         RefreshCustomThumb();
         if(!s.ArtReady && family!=0) SelectFamily(0);
+        if(Trying && (s.Paused || s.Legacy || !s.ArtReady))EndTry();
         if (Visible) Invalidate();
     }
 
@@ -218,6 +229,8 @@ sealed partial class StudioWindow : Form
 
     public void HidePanel()
     {
+        if(Trying)EndTry();
+        pinAt=0;
         stageTimer.Stop();
         if (Visible) Hide();
     }
@@ -233,7 +246,9 @@ sealed partial class StudioWindow : Form
         words=new Words(s.Lang);
         RefreshCustomThumb();
         Array.Copy(Book.Slots,drafts,4);
-        activeTab=0;
+        activeTab=settingsTab=0;
+        pinAt=0;
+        focus=-1;
         hoverTag=pressedTag=""; hoverIndex=pressedId=-1;
         SelectFamily(s.ArtReady?Book.Active:0);
     }
@@ -247,9 +262,10 @@ sealed partial class StudioWindow : Form
     void ResetStage()
     {
         stageReset=true;
+        stagePlay.Clear();
         currentActionLabel=queuedPreviewDemo="";
         activeExpression=10;
-        places=inside=false;
+        places=inside=false;pinAt=0;
         stagePointer=new PointF(181,178);
         if(RolePreviewed!=null)RolePreviewed(family);
         Invalidate();
@@ -260,6 +276,16 @@ sealed partial class StudioWindow : Form
         double time=watch.Elapsed.TotalSeconds;
         double dt=Math.Max(.004,Math.Min(.06,time-lastTick));
         lastTick=time;
+        if(Trying)
+        {
+            if(time>=tryUntil)EndTry();else Invalidate();
+            return;
+        }
+        if(pinAt>0)
+        {
+            if(time>=pinAt)Locate(Cursor.Position);
+            else Invalidate();
+        }
         StepPreview(dt);
         bool calm=previewKitten.state=="idle" || previewKitten.state=="sit";
         stageTimer.Interval=family==0?(previewKitten.state=="sleep"?45:calm&&!inside&&currentActionLabel==""?28:16):
@@ -274,22 +300,34 @@ sealed partial class StudioWindow : Form
             currentActionLabel=""; activeExpression=10;
             Invalidate();
         }
+        Vec point=new Vec(stagePointer.X,stagePointer.Y);
+        bool hand=inside && !stageReset && !current.Reduce && !current.Paused &&
+            String.IsNullOrEmpty(queuedPreviewDemo);
         if(family==0)
         {
+            // Use the visible feet and unbounded stage pointer. Projection
+            // and edge clamps on the follow goal would flatten a real loop.
+            Vec feet=StageFoot();
+            bool dizzy=stagePlay.Push(point,feet,KittenZoom,1,now,hand && previewKitten.CanWatchMouse);
             var f = new FrameInput{
                 time=now,dt=dt,x=inside?Math.Max(83,Math.Min(277,stagePointer.X)):Stage.Width*.5-29.55*KittenZoom,
                 y=inside?Math.Max(171,Math.Min(235,stagePointer.Y)):Stage.Height*.791+11.07*KittenZoom,
                 width=Stage.Width,height=Stage.Height,unit=KittenZoom,
+                gazeX=previewKitten.x+point.X-feet.X,gazeY=previewKitten.y+point.Y-feet.Y,
+                onStage=true,fastPull=stagePlay.Flick,
                 toy=current.CursorToy,toyReaction=current.ToyReaction,
                 demo=queuedPreviewDemo,reset=stageReset
             };
             queuedPreviewDemo="";
+            if(dizzy || stagePlay.Watching)previewKitten.WatchMouse(ref f,dizzy);
+            if(dizzy)Badge(PetAction(9),3.6);
+            string before=previewKitten.state;
             previewKitten.Step(f);
+            if(before!="pounce" && previewKitten.state=="pounce")Badge(PetAction(2),1.1);
             if(PreviewSound!=null)PreviewSound(previewKitten,Selection.Id);
         }
         else
         {
-            var point=new Vec(stagePointer.X,stagePointer.Y);
             if(stageReset)
             {
                 try{cast.Start(Selection,new RectangleF(0,0,Stage.Width,Stage.Height),1,point,true);}
@@ -301,6 +339,9 @@ sealed partial class StudioWindow : Form
                     return;
                 }
             }
+            bool tumbling=cast.Duet.Tumble;
+            cast.WatchCat(stagePlay,point,1,now,hand);
+            if(Selection.Duo && !tumbling && cast.Duet.Tumble)Badge(PetAction(9),3.6);
             cast.Step(dt,point,inside);
         }
         stageReset=false;
@@ -314,7 +355,7 @@ sealed partial class StudioWindow : Form
     void DoCat(int i)
     {
         queuedPreviewDemo=i==12?"swats3":ActionKeys[i];
-        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
+        Badge(i==12?Loc.QuickChips[2]:PetAction(i),i==10?4.1:i==9?3.6:i==0 || i==1 || i>=8 && i<12?2.55:1.2);
     }
     void DoFigure(int key)
     {
@@ -344,7 +385,7 @@ sealed partial class StudioWindow : Form
     }
     void Locate(Point position)
     {
-        if(!Selection.Figure)return;
+        pinAt=0;focus=-1;
         drafts[family].Pin=position;
         drafts[family].Spot=4;
         places=false; Invalidate();
@@ -362,18 +403,32 @@ sealed partial class StudioWindow : Form
     }
     protected override bool ProcessCmdKey(ref Message message,Keys key)
     {
+        if(Trying)
+        {
+            if(key==Keys.Escape || key==Keys.Enter || key==Keys.Space){EndTry();return true;}
+            return base.ProcessCmdKey(ref message,key);
+        }
         if(key==Keys.Escape)
         {
+            pinAt=0;focus=-1;
             if(places){places=false;Invalidate();} else HidePanel();
             return true;
         }
-        if(key==Keys.F2 && Selection.Figure){Locate(Cursor.Position);return true;}
-        if(key==Keys.Enter){Confirm();return true;}
-        if(key==Keys.Tab||key==(Keys.Shift|Keys.Tab))
+        if(key==Keys.F2){Locate(Cursor.Position);return true;}
+        if(key==Keys.Tab || key==(Keys.Shift|Keys.Tab))
+        {FocusNext(key==Keys.Tab?1:-1);return true;}
+        if((key==Keys.Space || key==Keys.Enter) && CanFocusZone(focus))
+        {InvokeZone(focus);return true;}
+        if(key==Keys.Enter){if(!places)Confirm();return true;}
+        if(key==(Keys.Control|Keys.Tab)||key==(Keys.Control|Keys.Shift|Keys.Tab))
         {
-            activeTab=(activeTab+(key==Keys.Tab?1:3))%4;
+            focus=-1;pinAt=0;
+            activeTab=(activeTab+((key&Keys.Shift)==0?1:3))%4;
             places=false; Invalidate(); return true;
         }
+        if(CanFocusZone(focus) && (key==Keys.Left || key==Keys.Up || key==Keys.Down || key==Keys.Right))
+        {FocusNext(key==Keys.Left||key==Keys.Up?-1:1); return true;}
+        if(places)return base.ProcessCmdKey(ref message,key);
         if(activeTab==0)
         {
             if(key==Keys.PageDown||key==Keys.PageUp)
@@ -457,10 +512,11 @@ sealed partial class StudioWindow : Form
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
+        focus=-1;
         FindZone(e.Location,out pressedTag,out pressedId);
-        if(places && pressedTag!="spot" && pressedTag!="place")
+        if(places && pressedTag!="spot" && pressedTag!="place" && pressedTag!="pin")
         {
-            places=false;
+            places=false;pinAt=0;
             pressedTag="";Invalidate();return;
         }
         if(pressedTag=="stage")
@@ -488,7 +544,19 @@ sealed partial class StudioWindow : Form
     void Dispatch(string tag,int idx)
     {
         if(tag=="stage") return;
-        if(tag=="audio"){activeTab=3;Invalidate();return;}
+        if(tag=="audio"){activeTab=3;settingsTab=0;Invalidate();return;}
+        if(tag=="preferences"){settingsTab=idx;Invalidate();return;}
+        if(tag=="try"){BeginTry();return;}
+        if(tag=="back"){EndTry();return;}
+        if(tag=="pin"){pinAt=pinAt>0?0:watch.Elapsed.TotalSeconds+3;Invalidate();return;}
+        if(tag=="listen")
+        {
+            if(!current.Paused && !Book.Muted && Book.Levels[family]!=0)TrySound();
+            else Badge(current.Paused?words.Paused:Book.Muted?words.MutedAll:words.SilentGroup,1.7);
+            return;
+        }
+        if(tag=="distance" || tag=="findSpace" || tag=="reduce" || tag=="fullscreen" || tag=="pauseKey" || tag=="middleKey" || tag=="studioKey")
+        {if(ComfortChanged!=null)ComfortChanged(tag,idx);return;}
         if(tag=="apply"){Confirm();return;}
         if(tag=="previous"){if(PreviousRequested!=null)PreviousRequested();return;}
         if(tag=="legacy"){if(HandoverRequested!=null)HandoverRequested();return;}
@@ -502,9 +570,10 @@ sealed partial class StudioWindow : Form
         if(tag=="role"){ChooseId(idx);return;}
         if(tag=="random"){ChooseId((Selection.Id+random.Next(1,Cat.CoatCount))%Cat.CoatCount);return;}
         if(tag=="size"){drafts[family].Size=idx;ResetStage();return;}
-        if(tag=="place"){places=!places;Invalidate();return;}
+        if(tag=="place"){pinAt=0;places=!places;Invalidate();return;}
         if(tag=="spot")
         {
+            pinAt=0;
             if(idx!=4)
             {
                 drafts[family].Spot=idx;
@@ -535,6 +604,7 @@ sealed partial class StudioWindow : Form
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.ScaleTransform(dpi,dpi);
+        if(Trying){PaintTry(e.Graphics);return;}
         if(!stageReset && e.ClipRectangle.Right <= (Rx-6)*dpi && e.ClipRectangle.Top > 94*dpi && e.ClipRectangle.Bottom<382*dpi)
         {
             recording=false;

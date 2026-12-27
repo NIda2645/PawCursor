@@ -92,6 +92,7 @@ namespace Pocket
             pinned = chasing = groupAbove = false;
             baseFoot = new Vec(viewport.Left+viewport.Width*.5,viewport.Top+viewport.Height*baseRatio);
             goal = Fit(stage ? baseFoot : Near(pointer,new Vec()));
+            TravelLimit(0);
             carrier.Unit = unit;
             carrier.Reset(goal);
             for(int i=0; i<count; i++)
@@ -181,6 +182,13 @@ namespace Pocket
             carrier.Stimulate();
             for(int i=0; i<count; i++) cast[i].Stimulate();
         }
+        // Limit the common carrier as well as solo jumps so larger
+        // artwork never turns a normal catch-up into a screen-wide dash.
+        public void TravelLimit(double pixelsPerSecond)
+        {
+            carrier.TravelLimit=pixelsPerSecond;
+            for(int i=0;i<count;i++)cast[i].TravelLimit=pixelsPerSecond;
+        }
         public void SetTarget(Vec p)
         {
             pinned = chasing = false;
@@ -236,7 +244,7 @@ namespace Pocket
             }
             petTime = Math.Max(0,petTime-dt*72);
         }
-        public void Step(double dt, Vec pointer, bool follow)
+        public void Step(double dt, Vec pointer, bool follow, bool interact=true)
         {
             if (!initialized || dt <= 0) return;
             dt = Math.Min(dt,.12);
@@ -244,7 +252,7 @@ namespace Pocket
             Vec delta = pointer-cursor;
             cursor = pointer;
             velocity += (delta*(1/dt)-velocity)*(1-Math.Exp(-16*dt));
-            if ((pointer-lastInput).Length >= Math.Max(2,unit*2.8))
+            if (interact && (pointer-lastInput).Length >= Math.Max(2,unit*2.8))
             {
                 lastInput = pointer;
                 idleSince = elapsed;
@@ -253,7 +261,8 @@ namespace Pocket
             if (elapsed > lockedUntil)
             {
                 if (follow && !OnStage) Follow(pointer,elapsed-idleSince);
-                Pet(pointer,delta,dt);
+                if(interact)Pet(pointer,delta,dt);
+                else petTime=0;
             }
             int steps = (int)Math.Ceiling(dt*120);
             double part = dt/steps;

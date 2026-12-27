@@ -25,6 +25,7 @@ using std::clamp;
 struct Tick {
     double width,height,scale,x,y,dt,pin_x,pin_y;
     int kind,id,size,spot,flags,buttons,scroll,action,toy,volume;
+    int display,left,top,foreground;
 };
 struct Plane {
     unsigned char* pixels;
@@ -34,11 +35,13 @@ struct Plane {
 struct Frame {
     Plane front,back;
     double alpha;
-    int sounds,rest,holding;
+    int sounds,rest,holding,samples,sample_tenths,sample_state;
 };
 using Step = int (*)(const Tick*,Frame*);
-static_assert(sizeof(Tick)==104 && sizeof(Plane)==56 && sizeof(Frame)==136);
-enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16 };
+static_assert(sizeof(Tick)==120 && sizeof(Plane)==56 && sizeof(Frame)==144);
+enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16,
+            Drag=32, Reduced=64, NoPointer=128, MenuOpen=256, LeftHeld=512,
+            DistanceBit=1024, SampleSpace=4096 };
 enum Kind { Cats, Bubu, Balls, Duo };
 constexpr int count[]={14,23,16,1};
 constexpr int panda=12, cameo=13;
@@ -52,7 +55,8 @@ inline const char* str(json_object* s) { return s ? json_object_get_string(s) : 
 struct Pick {
     int kind=0,index=0,size=1,spot=-1,monitor=-1;
     double x=.74,y=.72;
-    bool figure() const { return kind==Bubu || kind==Balls; }
+    int choice() const { return spot==-2 ? 6 : spot+1; }
+    void choose_spot(int mode) { spot=mode==6 ? -2 : mode-1; }
     int art() const { return kind==Bubu && index>=2 ? index+2 : kind==Balls ? index+25 : index; }
     bool operator==(const Pick& r) const {
         return kind==r.kind && index==r.index && size==r.size && spot==r.spot &&
@@ -64,7 +68,8 @@ struct Settings {
     array<Pick,4> slots{{{Cats},{Bubu},{Balls,15},{Duo}}};
     Pick previous;
     array<int,4> gain{{35,35,35,35}};
-    int active=0,lang=2,toy=0;
+    int active=0,lang=2,toy=0,distance=0;
+    bool reduced=false,find_space=false;
     bool has_previous=false,muted=false,paused=false,trail=true,play=true,yarn=true,windowed=false;
     const Pick& current() const { return slots[active]; }
     void choose(Pick p);
@@ -110,7 +115,7 @@ struct App {
     bool started=false,testing=false,failed=false,menu_open=false,has_hotkey=false;
     bool preview=false,inside=false,reset=true,drag=false,save_error=false;
     int pressed=0,wheel=0,action=0,held=0,down=0,frames=0,last_monitor=-1;
-    double last=0,press_at=0,last_wheel=0;
+    double last=0,last_wheel=0;
     Point pointer{},anchor{},old{};
     Frame picture{};
     Tick request{};
@@ -170,6 +175,9 @@ struct Desktop {
     App &a;
     explicit Desktop(App& host):a(host){}
     bool x11=false,wayland=false,layer=false,raw=false,bridge=false,watching=false;
+    bool pointer_valid=false;
+    int focus_id=0;
+    double next_focus=0;
     GtkWidget* planes[3]{};
     GtkWidget* sheet=nullptr;
     GdkMonitor* monitor=nullptr;
@@ -196,6 +204,7 @@ struct Desktop {
     void hide();
     void track(bool enable);
     bool mini() const {return a.prefs.windowed || (!x11 && !layer);}
+    bool can_sample() const {return x11 && !wayland && !mini();}
     bool follow() const {return !wayland || bridge;}
     bool sample(Pick p,Point& local,int& down,int& display);
     void present();

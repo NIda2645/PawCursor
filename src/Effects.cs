@@ -27,6 +27,7 @@ sealed class Effects : IDisposable
     public void Doll(Pocket.Cue cue, double now)
     {
         if (Volume == 0 || cue == Pocket.Cue.Nap) return;
+        if (cue == Pocket.Cue.Dizzy) { lastFoley=now; Play("fall"); return; }
         if (now - lastFoley < (cue == Pocket.Cue.None ? .245 : .105)) return;
         int index = cue == Pocket.Cue.Love ? 1 : cue == Pocket.Cue.Tumble ? 2 : cue == Pocket.Cue.None ? 3 :
             (cue == Pocket.Cue.Cheer || cue == Pocket.Cue.Wave) ? 4 : 0;
