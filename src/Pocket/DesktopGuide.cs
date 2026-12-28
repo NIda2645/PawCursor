@@ -23,9 +23,16 @@ namespace Pocket
         public RectangleF Footprint { get; private set; }
         readonly ClassicFollow follow=new ClassicFollow();
         bool classic;
+        // Activate the native pointer policy only in the Windows overlay.
+        public bool Directional { get; private set; }
+        public bool KeepClear=true;
+        public static DesktopGuide ForWindows()
+        {
+            return new DesktopGuide{Directional=true,Policy=ClassicFollow.HideOnText};
+        }
         int policy;
         public int Policy { get { return policy; } set { policy=ClassicFollow.Sanitize(value); } }
-        public byte Alpha { get { return classic && follow.Hidden?(byte)0:(byte)255; } }
+        public byte Alpha { get { return !classic?(byte)255:Directional?follow.Opacity:follow.Hidden?(byte)0:(byte)255; } }
         public void Mark(Graphics g,double left,double top)
         {
             if(classic)follow.Paint(g,left,top,scale);
@@ -54,7 +61,8 @@ namespace Pocket
                 above=true;
                 pause=pressure=slow=settled=sinceMove=menuTime=approach=contact=0;
             }
-            speed=(pointer-previous).Length/(dt*scale);
+            Vec movement=pointer-previous;
+            speed=movement.Length/(dt*scale);
             previous=pointer;
             sinceMove+=dt;
             settled=speed<5 ? settled+dt : 0;
@@ -62,7 +70,19 @@ namespace Pocket
             {
                 smart=playAllowed=touching=false;
                 quiet=true;
-                follow.Begin(ref f,pointer,work,scale,policy);
+                if(Directional)
+                {
+                    follow.Track(ref f,pointer,scale,policy,KeepClear,movement.Y<0);
+                    // When leaving a precision area, appear already headed in
+                    // the direction of travel. No sweep through the pointer.
+                    if(f.reset)
+                    {
+                        double pixels=movement.Length/scale;
+                        f.face=pixels>1 && pixels<135?
+                            Math.Atan2(movement.X,movement.Y/Axes.Below):-Math.PI/4;
+                    }
+                }
+                else follow.Begin(ref f,pointer,work,scale,policy);
                 protective=follow.Protected;
                 Audible=!protective && !f.reduced;
                 if(role.Kind==Partner.Cat && f.press>2)f.press=3;
@@ -257,17 +277,28 @@ namespace Pocket
                 Creature animal=AnimalBook.Get(role.Id);
                 if(animal!=null && AnimalMotion.UsesOwnStrike(animal))reach=AnimalMotion.Reach(animal);
 #endif
-                Vec at=follow.Foot(u,reach,work);
-                f.classic=true;
-                f.lockX=at.X-work.Left;
-                f.lockY=at.Y-work.Top;
-                f.face=-follow.Side*Math.PI/4;
                 f.fastPull=false;
-                // Don't reach across a whole window while yielding or at a
-                // clamped screen edge. The click mark still uses the real tip.
-                f.directHit=follow.Near && Math.Abs(pointer.Y-at.Y-reach*u*Axes.Below*Math.Sqrt(.5))<5*u;
-                target=at+new Vec(-follow.Side*reach*u*Math.Sqrt(.5),reach*u*Axes.Below*Math.Sqrt(.5));
-                if(f.directHit)target=pointer;
+                if(Directional && !f.reduced)
+                {
+                    f.tether=true;
+                    f.reach=reach;
+                    f.anchored=false;
+                    target=follow.Anchor;
+                    f.directHit=follow.Near;
+                }
+                else
+                {
+                    Vec at=follow.Foot(u,reach,work);
+                    f.classic=true;
+                    f.lockX=at.X-work.Left;
+                    f.lockY=at.Y-work.Top;
+                    f.face=-follow.Side*Math.PI/4;
+                    // Don't reach across a whole window while yielding or at a
+                    // clamped screen edge. The click mark still uses the real tip.
+                    f.directHit=follow.Near && Math.Abs(pointer.Y-at.Y-reach*u*Axes.Below*Math.Sqrt(.5))<5*u;
+                    target=at+new Vec(-follow.Side*reach*u*Math.Sqrt(.5),reach*u*Axes.Below*Math.Sqrt(.5));
+                    if(f.directHit)target=pointer;
+                }
             }
             f.allowPet=pet;
             f.pointerSpeed=speed*scale/u;
@@ -278,6 +309,14 @@ namespace Pocket
             if(circle)kitten.WatchMouse(ref f,fall);
             kitten.Step(f);
             Vec foot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
+            if(f.tether)
+            {
+                foot=follow.Display(foot,follow.Anchor,work,u,dt,f.reset,KeepClear,
+                    kitten.ball,kitten.state=="spinFall",kitten.ContactWeight,
+                    f.toy==CursorToys.Default && !f.textPointer?19*scale:0);
+                kitten.x=foot.X-work.Left;
+                kitten.y=foot.Y-work.Top;
+            }
             double rise=Math.Max(0,kitten.pose.offset.y)*u;
             Footprint=Box(foot,76*u,98*u+rise,15*u);
             End(!circle && Blocked(foot,70*u,98*u+rise,12*u));
@@ -303,7 +342,8 @@ namespace Pocket
             }
             if(f.press!=0 || f.scroll!=0)cast.React(f.press,f.scroll,pointer);
             if(classic)
-                cast.Advance(dt,pointer,follow.FigureCenter(role,u),false,false,!protective && !f.reduced,true);
+                cast.Advance(dt,pointer,Directional && !f.reduced?follow.TrackFigure(role,work,u,dt,f.reset):
+                    follow.FigureCenter(role,u),false,false,!protective && !f.reduced,true);
             else cast.Advance(dt,pointer,target,smart || !protective,smart,!circle && !protective && (!quiet || pet));
             Footprint=role.Duo ? Box(cast.Duet.CatFoot,77*u,102*u,15*u) : RectangleF.Empty;
             bool risk=role.Duo && Blocked(cast.Duet.CatFoot,73*u,100*u,12*u);

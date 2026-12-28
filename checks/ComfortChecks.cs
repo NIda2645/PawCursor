@@ -61,6 +61,16 @@ sealed partial class StudioWindow
                         Verify.Check(z.Rect.Left>=0 && z.Rect.Right<=LogicalW && z.Rect.Bottom<=LogicalH && z.Rect.Top>=0,"bounds "+z.Tag);
                         if(z.Tag!="stage" && z.Tag!="none")Verify.Check(z.Label.Length>0,"label "+z.Tag);
                     }
+                    if(view==10)
+                    {
+                        int fields=0,choices=0;
+                        foreach(var z in zones)
+                        {
+                            if(z.Tag=="overText")choices++;
+                            if(z.Tag=="keepClear" || z.Tag=="dragGuard" || z.Tag=="markClick")fields++;
+                        }
+                        Verify.Check(choices==3 && fields==3,"pointer guard controls");
+                    }
                     focus=-1;
                     int count=AccessibilityObject.GetChildCount();
                     for(int i=0;i<count;i++)

@@ -179,7 +179,7 @@ partial class DesktopCat : Form
     {
         public Point pointer;
         public int press, raw, scroll, volume, toy;
-        public bool grab, busy, reset, toyReaction, dragging, precision, textPointer, menu, noPointer, leftHeld;
+        public bool grab, busy, reset, toyReaction, dragging, precision, textPointer, menu, noPointer, leftHeld, obscured;
         public string demo;
         public double time, dt;
     }
@@ -199,7 +199,7 @@ partial class DesktopCat : Form
             Book = roster, Legacy = legacy, HasKey = hotkeyRegistered, Saved = saved,
             PauseKey=pauseKey, HasPause=pauseRegistered, StudioKey=studioShortcut, MiddleKey=middleShortcut,
             Reduce=reducedMotion, Fullscreen=hideFullscreen,
-            FindSpace=findSpace, Distance=guide.Distance, PointerPolicy=guide.Policy, SampleCount=probe.Gate.Count,
+            FindSpace=findSpace, Distance=guide.Distance, PointerPolicy=guide.Policy, KeepClear=guide.KeepClear, SampleCount=probe.Gate.Count,
             SampleMs=probe.Gate.LastMs, Cooling=probe.Gate.Cooling(clock.Elapsed.TotalSeconds),
             SampleFailed=probe.Gate.Failed,
             ArtReady = artReady, PrivacyReady = privacyReady,
@@ -307,7 +307,7 @@ partial class DesktopCat : Form
 #if PAW_PACKS
             if(settingsId>=PawCatalog.BuiltInCount)settingsId=0;
 #endif
-            string line1 = String.Join(",", settingsId, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0, guide.Policy);
+            string line1 = String.Join(",", settingsId, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0, guide.Policy, guide.KeepClear?1:0);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -373,7 +373,13 @@ partial class DesktopCat : Form
                                 // Permission to inspect pixels belongs to this profile only.
                                 findSpace=source==config && values[16]==1;
                                 Cat.BodyOutline=Cat.ReadOutline(values);
-                                if(values.Length>=19)guide.Policy=values[18];
+                                if(values.Length>=19)
+                                {
+                                    int flags=Pocket.ClassicFollow.Sanitize(values[18]);
+                                    if(values.Length==19 && (flags&6)==0)flags|=Pocket.ClassicFollow.HideOnText;
+                                    guide.Policy=flags;
+                                    if(values.Length>=20)guide.KeepClear=values[19]!=0;
+                                }
                             }
                         }
                     }
@@ -587,6 +593,8 @@ partial class DesktopCat : Form
     void CreateSurface()
     {
         scale = DesktopRole.Duo ? (float)companions.Unit/dpi : DesktopRole.CatScale;
+        if(!test && !DesktopRole.Duo && DesktopRole.Spot==Partner.Classic)
+            scale=DesktopRole.ClassicScale;
         int n = Math.Min(960, (int)Math.Ceiling(216 * scale * dpi));
         if (n == side)
             return;
@@ -733,6 +741,12 @@ partial class DesktopCat : Form
             if (visible) { lastPointer=cursor.pos; havePointer=true; }
             else cursor.pos=havePointer?lastPointer:Cursor.Position;
             var input = Sample(cursor);
+            if(!test && role.Spot==Partner.Classic)
+            {
+                visible=visible && cursor.cursor!=IntPtr.Zero;
+                input.obscured=visible && ReservedSurface(cursor.pos,input.time);
+                input.precision|=visible && !OrdinaryCursor(cursor.cursor);
+            }
             input.noPointer=!visible;
             if(!visible && !test)
             {
@@ -760,11 +774,13 @@ partial class DesktopCat : Form
                 effects.Step(pose.state, input.time, Cat.UsesChirp(test?coat:role.Id), pose.hit, pose.voice, pose.motionCue);
 #endif
             else effects.Stop();
-            bool laserActive = !test && !studio.Visible && !input.noPointer && !reducedMotion && cursorToy == CursorToys.Laser && laserTrail;
+            bool laserActive = !test && !studio.Visible && !input.noPointer && guide.Alpha==255 && !reducedMotion && cursorToy == CursorToys.Laser && laserTrail;
             if (!test)
                 laserOverlay.Step(input.pointer, input.time, dpi, laserActive, hideFromCapture);
             bool calm = (pose.state == "idle" || pose.state == "sit") && input.press == 0 && input.scroll == 0 && !input.grab;
             timer.Interval = test ? 1 : laserActive ? 10 : pose.state == "sleep" ? 48 : calm ? 22 : 10;
+            if(!test && role.Spot==Partner.Classic)
+                timer.Interval=guide.Alpha==0?36:guide.Alpha<255?12:calm?18:timer.Interval;
             if (!test && input.time > raise && !studio.Visible && pose.state != "roll")
             {
                 SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);

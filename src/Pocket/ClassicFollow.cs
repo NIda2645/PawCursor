@@ -22,6 +22,143 @@ namespace Pocket
         public double Side { get { return left?-1:1; } }
         public Vec Anchor { get; private set; }
 
+        // Windows supplies native cursor classification. Keep visual clearance
+        // out of the gait integrator, so yielding never changes the stride.
+        double opacity=1, padPress, away;
+        bool startedHere, downBefore;
+        Vec separation, bodyCenter, lastText;
+        public byte Opacity { get { return (byte)Math.Round(255*opacity); } }
+        public void Track(ref FrameInput f,Vec cursor,double dpi,int flags,bool keepClear,bool movingUp)
+        {
+            double dt=MathEx.Clamp(f.dt,.001,.1);
+            if(f.reset)
+            {
+                startedHere=downBefore=false;
+                held=away=ink=padPress=textTime=0;
+                separation=new Vec();
+                parked=bodyCenter=cursor;
+                opacity=1;
+            }
+            bool fine=f.textPointer || f.precision;
+            bool blocked=f.noPointer || f.menu || f.obscured;
+            bool down=f.leftHeld;
+            if(!down)startedHere=false;
+            if(down && !downBefore)
+            {
+                startedHere=!blocked && !fine && !f.busy && (f.press&1)!=0;
+                pressAt=cursor;
+                held=0;
+            }
+            downBefore=down;
+            held=down?held+dt:0;
+            // Crossing a word while carrying an object isn't a text selection.
+            bool carried=down && startedHere && (f.dragging || held>=.22 || (cursor-pressAt).Length>4*dpi);
+            bool guarded=(flags&AllowDrag)==0;
+            bool selecting=down && !startedHere && guarded;
+            bool special=(fine || selecting) && !carried;
+            bool hide=blocked || (special && (flags&HideOnText)!=0);
+            // Leaving a line upwards puts the trailing body back over the
+            // text. Give it a moment to clear the line. Any new interaction
+            // cancels the grace period immediately.
+            if(hide && f.textPointer && !blocked && keepClear)
+            {
+                textTime=.32;
+                lastText=cursor;
+            }
+            else if(textTime>0)
+            {
+                textTime=Math.Max(0,textTime-dt);
+                double dy=lastText.Y-cursor.Y;
+                bool clearing=movingUp && keepClear && (flags&HideOnText)!=0 && !blocked && !down &&
+                    f.press==0 && f.scroll==0 && f.volume==0 && Math.Abs(lastText.X-cursor.X)<68*dpi &&
+                    dy>0 && dy<103*f.unit+16*dpi && opacity<=0;
+                if(!clearing)textTime=0;
+                if(textTime>0)hide=true;
+            }
+            bool wait=hide || selecting || (special && (flags&ShowOnText)==0);
+            if(f.reset && hide)opacity=0;
+            if(!hide && opacity<=0)
+            {
+                // Come back at the live cursor, never race in from a hidden window.
+                f.reset=true;
+                parked=cursor;
+                separation=new Vec();
+                away=0;
+            }
+            opacity=f.reduced?(hide?0:1):MathEx.Sat(opacity+(hide?-dt:dt)/.12);
+            Hidden=hide;
+            Protected=wait || f.reduced;
+            Near=!Protected;
+            ink=Math.Max(0,ink-dt);
+            if(Protected)
+            {
+                f.press=f.scroll=f.volume=0;
+                f.grab=false;
+                ink=0;
+            }
+            else
+            {
+                f.grab=carried && f.canGrab;
+                if(f.press!=0 && (flags&NoMark)==0){click=cursor;ink=.12;}
+            }
+            if((flags&NoMark)!=0)ink=0;
+            if(!hide && !selecting)parked=cursor;
+            Anchor=parked;
+            // Opt-in sidestep for editors. The default is to clear a field.
+            double lift=wait && !hide && !blocked ? 44*dpi:0;
+            away=MathEx.Damp(away,lift,23,dt);
+            Anchor=new Vec(Anchor.X,Anchor.Y-away);
+        }
+
+        public Vec Display(Vec foot,Vec cursor,RectangleF work,double unit,double dt,
+            bool reset,bool keepClear,bool carrying,bool resting,double strike,double pointerTail)
+        {
+            Vec offset=foot-cursor;
+            double span=Math.Max(.001,offset.Length);
+            Vec ray=offset*(1/span);
+            double blend=MathEx.Sat(span/(unit*12));
+            padPress=MathEx.Damp(padPress,carrying?1:0,14,dt);
+            double room=Math.Min(12*unit,.4*span)*(1-padPress);
+            // Body envelope measured from the floor. Only reserve height when
+            // the pointer is ABOVE the feet. Side travel stays close to the tip.
+            double clearance=0;
+            if(keepClear && ray.Y>0 && !carrying)
+            {
+                double w=ray.X/65, h=ray.Y/100;
+                double outline=unit/Math.Sqrt(Math.Sqrt(w*w*w*w+h*h*h*h));
+                // A Windows arrow extends below its hotspot. Only the part
+                // aligned with an upward motion needs room above the ears.
+                double up=ray.Y*ray.Y;
+                outline+=pointerTail*up*up;
+                clearance=Math.Max(0,outline-span-room)*blend;
+            }
+            Vec desired=ray*clearance;
+            if(reset)separation=desired;
+            else if(!resting)separation+=(desired-separation)*(1-Math.Exp(-dt/.09));
+            // As a paw lands, the paw pad itself marks the hotspot.
+            // Never collapse the head clearance on an upward swat. Only
+            // the small gap in front of the toe is within reach of a step.
+            Vec gap=ray*room+separation;
+            Vec draw=foot+gap-gap.Limit(16*unit)*strike;
+            return new Vec(Fit(draw.X,work.Left+54*unit,work.Right-54*unit),
+                Fit(draw.Y,work.Top+82*unit,work.Bottom-14*unit));
+        }
+
+        public Vec TrackFigure(Partner role,RectangleF work,double u,double dt,bool reset)
+        {
+            double half=role.Group?53:Wardrobe.Height(role.ArtId)*.5;
+            Vec start=Anchor+new Vec(role.Group || role.Duo?0:28*u,-(half+12)*u);
+            if(reset)bodyCenter=start;
+            // Front-facing companions keep their feet below their centre of
+            // mass. A small amount of side travel lets the pointer pass them.
+            double x=MathEx.Clamp(bodyCenter.X,Anchor.X-38*u,Anchor.X+38*u);
+            double y=MathEx.Clamp(bodyCenter.Y,start.Y-16*u,start.Y+10*u);
+            double margin=(role.Group?134:role.Duo?90:45)*u;
+            bodyCenter=new Vec(Fit(MathEx.Damp(x,Anchor.X,9,dt),work.Left+margin,work.Right-margin),
+                Fit(MathEx.Damp(y,start.Y,27,dt),work.Top+half*u,work.Bottom-(half+6)*u));
+            return bodyCenter;
+        }
+
         public void Begin(ref FrameInput f,Vec cursor,RectangleF work,double dpi,int policy)
         {
             if(f.reset)

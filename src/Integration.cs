@@ -326,10 +326,10 @@ partial class DesktopCat
         bool reset=RefreshWorkArea(role,input.pointer);
         var sample=new FrameInput{
             x=input.pointer.X,y=input.pointer.Y,time=input.time,dt=input.dt,reset=reset,
-            press=studio.Visible?0:input.raw,scroll=studio.Visible?0:input.scroll,
+            press=PanelOpen?0:input.raw,scroll=PanelOpen?0:input.scroll,
             dragging=input.dragging,precision=input.precision,textPointer=input.textPointer,menu=input.menu,
-            leftHeld=!studio.Visible && input.leftHeld,
-            noPointer=!visible,reduced=reducedMotion,caret=caret
+            leftHeld=!PanelOpen && input.leftHeld,busy=input.busy,
+            noPointer=!visible,reduced=reducedMotion,caret=caret,obscured=input.obscured
         };
         ObserveBackground(input,role,reset);
         guide.Cast(companions,role,pocketArea,dpi,sample);

@@ -31,6 +31,7 @@ sealed partial class StudioWindow : Form
         public bool HasPause=true, StudioKey=true, MiddleKey, Reduce, Fullscreen=true;
         public int PauseKey=1;
         public int PointerPolicy;
+        public bool KeepClear=true;
         public bool FindSpace,Cooling,SampleFailed;
         public int Distance,SampleCount;
         public double SampleMs;
@@ -704,7 +705,7 @@ sealed partial class StudioWindow : Form
             else Badge(current.Paused?words.Paused:Book.Muted?words.MutedAll:words.SilentGroup,1.7);
             return;
         }
-        if(tag=="dragGuard" || tag=="overText" || tag=="markClick" ||
+        if(tag=="keepClear" || tag=="dragGuard" || tag=="overText" || tag=="markClick" ||
             tag=="distance" || tag=="findSpace" || tag=="reduce" || tag=="fullscreen" || tag=="pauseKey" || tag=="middleKey" || tag=="studioKey")
         {if(ComfortChanged!=null)ComfortChanged(tag,idx);return;}
         if(tag=="apply"){Confirm();return;}

@@ -30,14 +30,15 @@ internal sealed class Words
     public string Mode {get{return T("陪伴方式|陪伴方式|Mode|モード|동행 모드");}}
     public string Smart {get{return T("智能陪伴|智慧陪伴|Smart|おまかせ|스마트");}}
     public string Classic {get{return T("经典跟随|經典跟隨|Classic|クラシック|클래식");}}
-    public string ClassicTip {get{return T("紧贴指针同步移动，点哪里就拍哪里|緊貼游標同步移動，點哪裡就拍哪裡|Stay beside the pointer and tap where you click|ポインタのすぐ横で動き、クリックした場所をタッチ|포인터 바로 옆에서 움직이며 클릭한 곳을 톡 쳐요");}}
+    public string ClassicTip {get{return T("贴着指针跑，转弯时绕步，停下来回头看你|貼著游標跑，轉彎時繞步，停下來回頭看你|Runs close, turns with you and looks up at rest|すぐそばを走り、止まるとこちらを向きます|가까이 따라오고 멈추면 고개를 돌려요");}}
     public string Guard {get{return T("防干扰|防干擾|Pointer|操作の保護|방해 방지");}}
     public string GuardHint {get{return T("仅用于经典跟随。可在「小伙伴」的跟随模式中切换。|僅用於經典跟隨。可在「小夥伴」的跟隨模式中切換。|For Classic only. Choose it in your companion’s follow menu.|クラシック専用。仲間の追従メニューで選択できます。|클래식 전용이에요. 친구의 따라가기 메뉴에서 선택하세요.");}}
-    public string DragGuard {get{return T("拖拽、选区和调整窗口时暂停互动|拖曳、選取及調整視窗時暫停互動|Pause reactions during drags, selections and resizing|ドラッグ・選択・サイズ変更中は反応を休む|드래그, 선택 및 창 크기 변경 시 반응 멈추기");}}
+    public string ClearTip {get{return T("始终让指针露在前面|一律讓游標顯示在前面|Keep the pointer in clear view|ポインタを隠さない|포인터가 가려지지 않게 하기");}}
+    public string DragGuard {get{return T("拖选文字时暂停互动|拖選文字時暫停互動|Pause reactions during text selection|文字選択中は反応を休む|텍스트 선택 중 반응 멈추기");}}
     public string MarkTip {get{return T("在小伙伴前方标出点击落点|在小夥伴前方標出點擊位置|Show clicks in front of your companion|クリック位置を手前に表示|친구 앞에 클릭 지점 표시");}}
-    public string TextRegion {get{return T("指针移到文字上时|游標移到文字上時|Over text|テキスト上での動き|텍스트 위에서");}}
+    public string TextRegion {get{return T("经过文字、调整窗口等精细操作时|經過文字、調整視窗等精細操作時|Over text, resize handles and precision tools|文字やウィンドウの境界に重なったとき|텍스트나 창 크기 조절 영역에서");}}
     public string[] TextChoices {get{return T("让开,继续跟随,暂时隐藏|讓開,繼續跟隨,暫時隱藏|Step aside,Stay close,Hide briefly|よける,追従を続ける,一時的に隠す|비켜서기,계속 따라가기,잠시 숨기기").Split(',');}}
-    public string TextHint {get{return T("通过文字光标识别，不读取输入内容。|透過文字游標辨識，不讀取輸入內容。|Uses the pointer shape when available. Never reads what you type.|カーソルの形だけを使います。入力内容は読みません。|포인터 모양으로 구분하며 입력 내용은 읽지 않아요.");}}
+    public string TextHint {get{return T("根据指针形状判断，不读取输入内容。|根據游標形狀判斷，不讀取輸入內容。|Uses the pointer shape. Never reads what you type.|ポインタの形で判定し、入力内容は読みません。|포인터 모양으로 구분하며 입력 내용은 읽지 않아요.");}}
     public string Play {get{return T("贴身互动|貼身互動|Playful|いっしょに遊ぶ|가까이 놀기");}}
     public string Park {get{return T("靠边休息|靠邊休息|Rest in place|指定位置で休む|자리 고정");}}
     public string SmartTip {get{return T("点按有回应，滚动翻一圈，拖选时等你|點按有回應，捲動翻一圈，拖選時等你|React to clicks, roll once per scroll and wait during drags|クリックに反応し、スクロールで一回転。ドラッグ中は待ちます|클릭에 반응하고 스크롤하면 한 번 굴러요. 드래그할 땐 기다려요");}}

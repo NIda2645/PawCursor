@@ -43,6 +43,11 @@ partial class DesktopCat
 {
     internal static void CheckUpdateWindows(string repo,string root,string images)
     {
+        foreach(Cursor c in new[]{Cursors.Arrow,Cursors.Default,Cursors.Hand,Cursors.WaitCursor,Cursors.AppStarting})
+            if(!OrdinaryCursor(c.Handle))throw new InvalidOperationException("ordinary Windows pointer was hidden");
+        foreach(Cursor c in new[]{Cursors.IBeam,Cursors.SizeAll,Cursors.SizeNWSE,Cursors.SizeNS,Cursors.Cross})
+            if(OrdinaryCursor(c.Handle))throw new InvalidOperationException("precision pointer was exposed");
+        if(OrdinaryCursor(IntPtr.Zero))throw new InvalidOperationException("invisible pointer");
         library=new CompanionLibrary(Path.Combine(root,"Companions"));
         using(var quit=new EventWaitHandle(false,EventResetMode.AutoReset))
         using(var open=new EventWaitHandle(false,EventResetMode.AutoReset))

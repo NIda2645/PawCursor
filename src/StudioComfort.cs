@@ -149,7 +149,7 @@ sealed partial class StudioWindow
                 {
                     case "tab": case "family": case "preferences":return AccessibleRole.PageTab;
                     case "overText":case "vol":case "lang":case "role":case "spot":case "size":case "pauseKey":case "cursor":return AccessibleRole.RadioButton;
-                    case "dragGuard":case "markClick":case "findSpace":
+                    case "keepClear":case "dragGuard":case "markClick":case "findSpace":
                     case "fullscreen":case "reduce":case "middleKey":case "studioKey":case "captureHide":case "bodyOutline":
                     case "yarn":case "laserTrail":case "toyReaction":return AccessibleRole.CheckButton;
                     default:return AccessibleRole.PushButton;

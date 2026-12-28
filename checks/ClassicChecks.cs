@@ -146,8 +146,172 @@ namespace Pocket
             tick(new FrameInput{textPointer=true});Need(guide.Alpha==255,"leaked policy");
         }
 
+        static int nativeSamples,nativeImpacts;
+        static double impactMiss;
+
+        // Exercise the same guide that the Windows overlay uses. The legacy
+        // compatibility path above intentionally tests the other hosts.
+        static void WindowMotion(int hz,int size,float dpi)
+        {
+            Partner role=Partner.New(Partner.Cat,0);role.Spot=Partner.Classic;role.Size=size;
+            var guide=DesktopGuide.ForWindows();
+            Need(guide.Directional && guide.KeepClear && guide.Policy==ClassicFollow.HideOnText,"Windows defaults");
+            var cat=new Kitten();
+            double unit=role.ClassicScale*dpi;
+            Vec home=new Vec(-1350,200),east=home+new Vec(405,0),asleep=new Vec();
+            for(int i=0;i<=6*hz;i++)
+            {
+                Vec p=home+new Vec(405*Math.Max(0,1-Math.Abs(1-i/(double)hz)),0);
+                var f=Frame(p,i,hz,unit);
+                guide.Cat(cat,role,Work,dpi,f);
+                Vec at=new Vec(cat.x+Work.X,cat.y+Work.Y);
+                nativeSamples++;
+                Need((at-p).Length<145*unit,"escaped the pointer");
+                if(i==hz)Need(at.X<east.X-12*unit && cat.pose.yaw>.6,"right-facing travel");
+                if(i==2*hz)Need(at.X>home.X+12*unit && cat.pose.yaw<-.6,"turn on reversal");
+                if(i==4*hz)Need(cat.state=="sit" && !cat.path.pivoting,"turn completed before sitting");
+                if(i==5*hz)Need(cat.state=="lieDown","lie down");
+                if(i==6*hz){Need(cat.state=="sleep","nap");asleep=at;}
+            }
+            for(int n=1;n<=hz/3;n++)
+            {
+                var twitch=Frame(home+new Vec(n%2*unit,0),6*hz+n,hz,unit);
+                guide.Cat(cat,role,Work,dpi,twitch);
+                Need(cat.state=="sleep" && (new Vec(cat.x+Work.X,cat.y+Work.Y)-asleep).Length<.5*unit,"sleep drift");
+            }
+            var wake=Frame(east,6*hz+hz/3+1,hz,unit);
+            guide.Cat(cat,role,Work,dpi,wake);
+            Need(cat.state!="sleep" && cat.state!="sit" && (new Vec(cat.x+Work.X,cat.y+Work.Y)-east).Length<145*unit,"wake on warp");
+            var tip=new Vec(-1097,196);
+            for(int i=0;i<4*hz;i++)
+            {
+                var f=Frame(tip,i,hz,unit);
+                if(i>0 && i%hz==0)f.press=1<<(i/hz-1);
+                guide.Cat(cat,role,Work,dpi,f);
+                if(cat.hit==0)continue;
+                Need(cat.hit==i/hz && guide.Audible,"unexpected impact");
+                var pose=cat.pose;
+                V toe=cat.hit==3?(pose.fl+pose.fr)*.5:pose.Foot(cat.hit-1);
+                V pad=(Pursuit.Forward(pose.yaw)*(toe.z+1.8)+Pursuit.Right(pose.yaw)*toe.x)/
+                    Math.Sqrt(pose.scale)+pose.offset;
+                Vec at=new Vec(cat.x+Work.X+pad.x*unit,cat.y+Work.Y+pad.z*unit*Axes.Below);
+                double miss=(at-tip).Length/unit;
+                Need(miss<3.5 && toe.y<.1,"missed pointer "+miss);
+                nativeImpacts++;
+                impactMiss=Math.Max(miss,impactMiss);
+            }
+        }
+
+        static void WindowGuard(int hz)
+        {
+            var role=Partner.New(0,0);role.Spot=Partner.Classic;
+            var guide=DesktopGuide.ForWindows();
+            var cat=new Kitten();
+            int tick=0;
+            Vec p=new Vec(-1100,200);
+            Action<FrameInput> step=delegate(FrameInput f){
+                f.x=p.X;f.y=p.Y;f.time=1+(double)tick/hz;f.dt=1d/hz;f.unit=.64;f.reset=tick++==0;
+                guide.Cat(cat,role,Work,1,f);nativeSamples++;
+            };
+            step(new FrameInput());
+            step(new FrameInput{busy=true});
+            Need(guide.Alpha==255 && guide.Audible,"busy cursor");
+            foreach(var blocked in new[]{new FrameInput{textPointer=true},new FrameInput{precision=true},
+                new FrameInput{noPointer=true},new FrameInput{obscured=true},new FrameInput{menu=true}})
+            {
+                var f=blocked;
+                f.press=1;f.scroll=1;f.volume=1;
+                step(f);
+                Need(guide.Alpha<255 && guide.Alpha>0 && !guide.Audible,"fade-out and mute");
+                for(int i=0;i<hz/4;i++)
+                {
+                    byte old=guide.Alpha;
+                    step(blocked);
+                    Need(guide.Alpha<=old && cat.hit==0 && !cat.ball,"protected action");
+                }
+                Need(guide.Alpha==0,"did not hide");
+                p+=new Vec(p.X< -1100?450:-450,0);
+                step(new FrameInput());
+                Need(guide.Alpha>0 && guide.Alpha<255 && (new Vec(cat.x+Work.X,cat.y+Work.Y)-p).Length<48,"show at new position");
+                for(int i=0;i<hz/3;i++){step(new FrameInput());Need(cat.hit==0,"stale click on restore");}
+                Need(guide.Alpha==255 && guide.Audible,"restore");
+            }
+            for(int i=0;i<hz/4;i++)step(new FrameInput{textPointer=true});
+            p+=new Vec(0,-15);
+            step(new FrameInput());
+            Need(guide.Alpha==0,"covered the line just selected");
+            step(new FrameInput{press=2});
+            Need(guide.Alpha>0 && guide.Audible,"new input lost while leaving text");
+            for(int i=0;i<hz/4;i++)step(new FrameInput{textPointer=true});
+            p+=new Vec(0,-94);
+            step(new FrameInput());
+            Need(guide.Alpha>0 && cat.y+Work.Y-p.Y>77,"arrow tail crossed the ears on return");
+            guide.KeepClear=false;
+            for(int i=0;i<hz/3;i++){p+=new Vec(0,-1);step(new FrameInput());}
+            Need(cat.y+Work.Y-p.Y<45,"clearance switch ignored");
+            guide.KeepClear=true;
+            step(new FrameInput{press=1,textPointer=true,leftHeld=true});
+            for(int i=0;i<hz/3;i++)step(new FrameInput{leftHeld=true,dragging=true,canGrab=true});
+            Need(!guide.Audible && guide.Alpha==0 && !cat.ball,"selection crossed the field boundary");
+            for(int i=0;i<hz/3;i++)step(new FrameInput());
+            step(new FrameInput{press=1,leftHeld=true,canGrab=true});
+            p+=new Vec(28,0);
+            for(int i=0;i<hz/3;i++)step(new FrameInput{textPointer=true,leftHeld=true,dragging=true,canGrab=true});
+            Need(guide.Alpha==255 && guide.Audible && cat.ball,"drag crossing text");
+            step(new FrameInput());
+            guide.Policy=0;
+            for(int n=0;n<hz/3;n++)step(new FrameInput{textPointer=true});
+            Need(guide.Alpha==255 && !guide.Audible,"step aside");
+            guide.Policy=ClassicFollow.ShowOnText;
+            step(new FrameInput{textPointer=true});
+            Need(guide.Alpha==255 && guide.Audible,"keep following");
+            guide.Policy=ClassicFollow.HideOnText;
+            step(new FrameInput{precision=true,reduced=true});
+            Need(guide.Alpha==0 && !guide.Audible,"reduce motion");
+            role.Spot=Partner.Smart;
+            step(new FrameInput{textPointer=true});
+            Need(guide.Alpha==255,"no leakage outside Classic");
+        }
+
+        static void WindowRoster(Partner role)
+        {
+            var guide=DesktopGuide.ForWindows();
+            var cat=new Kitten();
+            var cast=new Companions();
+            role.Spot=Partner.Classic;
+            for(int i=0;i<100;i++)
+            {
+                Vec p=new Vec(-1170+180*Math.Sin(i*.12),220+110*Math.Cos(i*.12));
+                if(i>=96)p=new Vec(i%2==0?Work.Left:Work.Right,i<98?Work.Top:Work.Bottom);
+                var f=Frame(p,i,60,role.ClassicScale*1.25);
+                f.textPointer=i>=42 && i<63;
+                if(i==19)f.press=1;
+                if(role.Kind==Partner.Cat)guide.Cat(cat,role,Work,1.25f,f);
+                else guide.Cast(cast,role,Work,1.25f,f);
+                if(i==55)Need(guide.Alpha==0 && !guide.Audible,"blocked companion");
+                if(i>=84)Need(guide.Alpha==255 && guide.Audible,"visible companion");
+                Need(guide.Footprint.IntersectsWith(Work),"companion off screen");
+                nativeSamples++;
+            }
+        }
+
+        static void Windows()
+        {
+            foreach(int hz in new[]{30,60,120,144})
+            {
+                WindowGuard(hz);
+                for(int size=0;size<3;size++)foreach(float dpi in new[]{1f,1.25f,2f})WindowMotion(hz,size,dpi);
+            }
+            Need(nativeImpacts==108,"lost a click");
+            for(int id=0;id<Cat.CoatCount;id++)WindowRoster(Partner.New(0,id));
+            WindowRoster(Partner.New(1,0));WindowRoster(Partner.New(2,25));
+            WindowRoster(Partner.New(2,40));WindowRoster(Partner.New(3,0));
+            Console.WriteLine("PASS  Windows guide: {0} samples, {1} stationary impacts, max tip miss {2:F3} model units",nativeSamples,nativeImpacts,impactMiss);
+        }
+
         public static void Run()
         {
+            Windows();
             foreach(int hz in new[]{30,60,120,144})
                 for(int size=0;size<3;size++)
                 foreach(float dpi in new[]{1f,1.25f,2f})

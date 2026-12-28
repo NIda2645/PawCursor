@@ -257,13 +257,14 @@ sealed partial class StudioWindow
     void GuardOptions(Graphics g)
     {
         int flags=current.PointerPolicy;
-        Write(g,words.Classic,R(Rx,193,Rw,31),15,ink,true,true);
-        Write(g,words.GuardHint,R(Rx,224,Rw,34),12.5f,muted,false,true);
-        Flag(g,271,words.DragGuard,"dragGuard",(flags&1)==0);
-        Flag(g,326,words.MarkTip,"markClick",(flags&8)==0);
-        Write(g,words.TextRegion,R(Rx,390,Rw,31),14,ink,true,true);
-        Bar(g,R(Rx,431,Rw,41),words.TextChoices,(flags&6)/2,"overText",13);
-        Write(g,words.TextHint,R(Rx,480,Rw,36),12.5f,muted,false,true);
+        Write(g,words.Classic,R(Rx,190,Rw,29),15,ink,true,true);
+        Write(g,words.GuardHint,R(Rx,217,Rw,28),12.5f,muted,false,true);
+        Flag(g,251,words.ClearTip,"keepClear",current.KeepClear);
+        Flag(g,303,words.DragGuard,"dragGuard",(flags&1)==0);
+        Flag(g,355,words.MarkTip,"markClick",(flags&8)==0);
+        Write(g,words.TextRegion,R(Rx,410,Rw,30),14,ink,true,true);
+        Bar(g,R(Rx,445,Rw,39),words.TextChoices,(flags&6)/2,"overText",13);
+        Write(g,words.TextHint,R(Rx,489,Rw,36),12.5f,muted,false,true);
     }
     void Options(Graphics g)
     {
