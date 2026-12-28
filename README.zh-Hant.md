@@ -11,9 +11,9 @@
 
 [简体中文](README.md) · **繁體中文** · [English](README.en.md)
 
-**[Windows 2.4.1 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.3.0 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 2.3.0 下載與說明](linux/README.md)**
+**[Windows 2.4.1 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.3.0 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 2.4.1 下載與說明](linux/README.md)**
 
-[下載與版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下載（Windows）](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.1) · [看看控制台](docs/studio-friends-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
+[下載與版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下載](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.1) · [看看控制台](docs/studio-friends-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
@@ -45,7 +45,7 @@
 
 在「小夥伴」頁面底部點選[目前模式](docs/studio-mode-hant.png)，隨時切換陪伴方式。
 
-- **經典跟隨（Windows 2.4.1）**　小夥伴貼著游標跑，轉彎時會換邊。停一會兒，小貓會轉過身來坐下。點一下滑鼠，牠就朝游標落點拍爪。
+- **經典跟隨（2.4.1）**　小夥伴貼著游標跑，轉彎時會換邊。停一會兒，小貓會轉過身來坐下。點一下滑鼠，牠就朝游標落點拍爪。
 - **智慧陪伴**　拖曳選取文字時，小貓會在旁邊等你，點一下放開才拍爪。把游標快速甩遠再停住，試試讓牠追上來飛撲。
 - **貼身互動**　小夥伴會跑步追上游標。試試連續捲動滾輪，或繞著小貓畫一圈，看牠會不會轉暈。
 - **靠邊休息**　讓小夥伴待在螢幕一角，偶爾眨眨眼、打個盹。也可以用「自由定位」幫牠挑個位置。
@@ -78,21 +78,25 @@
 
 Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[安裝說明和控制台預覽](macos/README.md)。
 
-**Linux** · 2.3.0 · x64 和 ARM64 · 離線使用
+**Linux** · 2.4.1 · x64 和 ARM64 · 離線使用
 
-- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor_2.3.0_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor-2.3.0-1.x86_64.rpm)
-- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor_2.3.0_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/pawcursor-2.3.0-1.aarch64.rpm)
+- x64（`x86_64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/pawcursor_2.4.1_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/pawcursor-2.4.1-1.x86_64.rpm)
+- ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/pawcursor_2.4.1_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/pawcursor-2.4.1-1.aarch64.rpm)
 
 開啟 PawCursor，選好夥伴後按「換到桌面」。再次啟動程式即可開啟控制台。X11 支援全桌面跟隨與點擊穿透。Wayland 可用互動小視窗，相容的桌面也支援透明浮層，跨應用程式跟隨需要桌面支援。[安裝與擴充功能說明](linux/README.md) · [Linux 控制台預覽](docs/linux-studio.png)
 
-## Windows 更新
+## 主程式與夥伴更新
 
 如果你還在用 2.3 或更早的版本，請先從系統匣結束舊版，再手動安裝一次 2.4.1。已安裝 2.4.0 的使用者可在系統匣的爪印上按右鍵，選擇「檢查主程式更新」。
+
+如果視窗標題寫著 **Runtime Lab**，你開啟的是「PawCursor 內核預覽」。它只檢查預覽版本。請用上方的 MSI 安裝正式版，或開啟已安裝的「PawCursor」。兩套設定分開儲存。
 
 - **主程式**　看到新版提示，確認後才下載。通過驗證後依系統指示安裝。Windows 可攜版使用者想繼續免安裝，可以手動下載新版 ZIP。
 - **小夥伴**　更新已安裝的夥伴套件時，不用更換整套程式。支援的外觀和聲音可以直接生效，保留自己選的搭配。手動檢查也能發現新夥伴。
 
 動畫和音效仍可離線使用。程式預設每天檢查一次主程式和小夥伴更新。系統地區為中國大陸時優先使用 Gitee，其他地區優先使用 GitHub。在系統匣的爪印上按右鍵，可以手動檢查、切換來源或關閉自動檢查。
+
+Linux 可在「設定」中檢查更新。X11 支援辨識有名稱的文字和精細操作游標。Wayland 能否在拖曳選取時暫停互動，取決於桌面擴充功能是否提供按鍵狀態。
 
 <details>
 <summary><b>Windows · 看看控制台，學會固定位置、換回上一位和逗貓</b></summary>
