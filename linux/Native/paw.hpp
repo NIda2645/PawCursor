@@ -14,6 +14,10 @@
 #include <map>
 #include <string>
 #include <vector>
+#ifdef PAW_PACKS
+#include <atomic>
+#include <thread>
+#endif
 
 namespace paw {
 using std::string;
@@ -46,6 +50,9 @@ struct Frame {
     int32_t wav_length;
 };
 using Step = int (*)(const Tick*,Frame*);
+#ifdef PAW_PACKS
+using PackHook = int (*)(int op,const char* path,char* out,int capacity);
+#endif
 static_assert(sizeof(Tick)==384 && sizeof(Plane)==56 && sizeof(Frame)==160);
 static_assert(offsetof(Tick,look)==120 && offsetof(Frame,wav)==144);
 enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16,
@@ -59,7 +66,9 @@ constexpr int test_voice=99;
 inline double now() { return g_get_monotonic_time()/1e6; }
 inline bool env(const char* name) { auto v=g_getenv(name); return v && *v; }
 inline string take(gchar *s) { string r=s?s:"";g_free(s);return r; }
-inline json_object* get(json_object* obj,const char* key) { return json_object_object_get(obj,key); }
+inline json_object* get(json_object* obj,const char* key) {
+    return json_object_is_type(obj,json_type_object)?json_object_object_get(obj,key):nullptr;
+}
 inline int items(json_object* arr) {
     return json_object_is_type(arr,json_type_array)?int(json_object_array_length(arr)):0;
 }
@@ -79,6 +88,19 @@ struct Pick {
             monitor==r.monitor && x==r.x && y==r.y;
     }
 };
+#ifdef PAW_PACKS
+// Added cats have dense drawing indices 89..255. Persist only their stable
+// package names. Indices >=256 remain reserved for the original figure art.
+struct PackKeys {
+    std::vector<string> keys;
+    int id(const string& key) const;
+    string key(int id) const;
+    int remap(int id,const PackKeys& next) const;
+    static bool valid(const string& key);
+    bool parse(json_object* table,int total);
+};
+struct Resources;
+#endif
 struct Settings {
     string dir;
     array<Pick,4> slots{{{Cats},{Bubu},{Balls,15},{Duo}}};
@@ -92,6 +114,17 @@ struct Settings {
     void choose(Pick p);
     void load(string directory);
     bool save() const;
+#ifdef PAW_PACKS
+    bool check_updates=true;
+    int update_source=0;
+    int64_t update_stamp=0;
+    PackKeys packs;
+    string selected_pack,previous_pack;
+    std::map<string,Look> unavailable;
+    void load_packs(GKeyFile* file);
+    void save_packs(GKeyFile* file) const;
+    void bind(const Resources& next);
+#endif
 };
 struct Style {
     Look original{};
@@ -116,10 +149,20 @@ struct Resources {
     GdkPixbuf *toys[7]{},*icon=nullptr;
     std::vector<Group> groups;
     std::map<int,Style> styles;
-    array<int,count[Cats]> group_of{},line_of{};
+    std::vector<int> group_of,line_of;
+    int size(int kind) const { return kind==Cats?int(group_of.size()):count[kind]; }
+#ifdef PAW_PACKS
+    PackKeys packs;
+    // Indexed by Pick::style_id(), including the gaps in the figure artwork.
+    // Keep a marker only. Each slot owns exactly one current thumbnail.
+    array<bool,256+25+count[Balls]> stock_views{};
+    bool stage(const Resources& live,const string& dir,Settings& next);
+    void publish(Resources& next);
+#endif
     ~Resources();
     bool init(string dir,Settings &s);
     bool load_catalog(Settings &s);
+    void bind(Settings& s) const;
     GdkPixbuf* thumb(Pick p) const { return p.kind==Duo?nullptr:thumbs[p.kind][p.index]; }
     bool custom(const string& path, const string& save_to={});
 };
@@ -139,6 +182,48 @@ public:
 struct Point { double x=0,y=0; };
 struct Studio;
 struct Desktop;
+#ifdef PAW_PACKS
+struct App;
+// Checks and confirmed downloads run on a single worker. Cancellation and
+// progress are non-blocking bridge operations invoked on GTK's main thread.
+using UpdateCall=int (*)(int op,int source,int format,int ticket,uint8_t* out,int capacity);
+struct Updates {
+    enum class Phase { Idle, Checking, Latest, Available, Downloading, Verified, Installed, CheckFailed, Retry };
+    enum Scope { Automatic=1, Companions=5, Application=6 };
+    App* host=nullptr;
+    UpdateCall call=nullptr;
+    Phase phase=Phase::Idle;
+    Scope scope=Automatic;
+    int preferred=2,package=4,actual=0,ticket=0,progress=-1,total=0,added=0;
+    int64_t bytes=0;
+    string version,filename,download;
+    bool offline=true,background=false,cancelled=false,app_available=false;
+    guint timer=0,poll=0;
+    GtkWidget *dialog=nullptr,*bar=nullptr;
+    std::thread worker;
+    std::atomic<bool> finished{false};
+    array<uint8_t,8192> output{};
+    int length=0;
+    bool busy() const {return phase==Phase::Checking || phase==Phase::Downloading;}
+    void init(App& app,const string& exe);
+    void clear();
+    void schedule(int seconds);
+    void cancel();
+    void check(Scope request);
+    void run(bool fetch);
+    void complete();
+    void dismiss();
+    void confirm();
+    void action(Scope request);
+    void present(Scope request);
+    void configure(bool enabled,int source);
+    string status() const;
+    const char* caption(Scope request,bool dynamic=true) const;
+    static int region(const string& locale);
+    static int target(const string& exe,bool deb,const string& distro);
+    static bool due(const Settings& s,int64_t stamp);
+};
+#endif
 struct App {
     Step step;
     GtkApplication *application=nullptr;
@@ -185,6 +270,19 @@ struct App {
     bool init();
     void dispose();
     void smoke();
+#ifdef PAW_PACKS
+    Updates updates;
+    PackHook pack_hook=nullptr;
+    guint pack_timer=0;
+    bool pack_dialog=false;
+    string preview_key,test_wave_hash;
+    int pack_call(int op,const string& path,string& out);
+    int poll_packs();
+    bool import_pack(const string& path,string& error);
+    void choose_pack();
+    void open_packs();
+    const char* pack_label(bool folder) const;
+#endif
 };
 using Handler=void(*)(App&);
 struct Studio {
@@ -193,6 +291,15 @@ struct Studio {
     GtkWidget *gain=nullptr,*percent=nullptr,*content=nullptr,*tabs=nullptr,*sizes=nullptr,*main_button=nullptr;
     GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
     int page=0,section=0;
+#ifdef PAW_PACKS
+    GtkWidget *update_text=nullptr,*update_app=nullptr,*update_companions=nullptr,*update_list=nullptr;
+    void update_controls(GtkWidget* parent);
+    void update_status();
+    int gallery_page=0,preset_page=0;
+    string draft_pack;
+    void locate(int kind,int index);
+    void catalog_changed(const PackKeys& old);
+#endif
     bool detail=false;
     GtkWidget* voice=nullptr;
     std::map<int,int> last_preset;

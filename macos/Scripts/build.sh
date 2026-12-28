@@ -19,13 +19,21 @@ mkdir -p "$exe" "$res/Notices"
 cp macos/Resources/Info.plist "$app/Contents/"
 plutil -lint "$app/Contents/Info.plist"
 
-xcrun clang -fobjc-arc -fblocks -O2 -Wall -Wextra -Wno-unused-parameter -Werror=return-type \
+compiler=(xcrun clang)
+publish=(dotnet publish macos/PawCursor.csproj -c Release -r "$rid" -o "$scratch/native")
+if [[ "${PAW_RUNTIME_LAB:-}" == 1 ]]; then
+    lab_root="$(absolute_dir "$scratch/runtime")"
+    bash tools/runtime/build-native.sh "$lab_root" "$app/Contents" "$rid"
+    compiler+=(-DPAW_PACKS)
+    publish+=(-p:RuntimeLab=true "-p:LabRoot=$lab_root")
+fi
+"${compiler[@]}" -fobjc-arc -fblocks -O2 -Wall -Wextra -Wno-unused-parameter -Werror=return-type \
     -fvisibility=hidden -arch "$cpu" -mmacosx-version-min=14.0 -dynamiclib \
     -install_name '@rpath/libPawApp.dylib' macos/Native/*.m \
     -framework Foundation -framework AppKit -framework CoreGraphics -framework QuartzCore -framework Carbon -framework AVFoundation \
     -framework ImageIO -framework UniformTypeIdentifiers -framework ScreenCaptureKit \
     -o "$exe/libPawApp.dylib"
-dotnet publish macos/PawCursor.csproj -c Release -r "$rid" -o "$scratch/native"
+"${publish[@]}"
 cp "$scratch/native/PawCursor" "$exe/"
 lipo "$scratch/native/libSkiaSharp.dylib" -thin "$cpu" -output "$exe/libSkiaSharp.dylib"
 chmod 755 "$exe/"*

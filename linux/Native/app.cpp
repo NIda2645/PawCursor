@@ -124,6 +124,11 @@ bool App::advance(bool force) {
             q.look[i]=it->second;
             q.flags|=HasLook;
         }
+#ifdef PAW_PACKS
+        // HasLook applies to the whole group. Another member's custom style
+        // must not replace a revised solo default with an all-zero look.
+        else if(p.band() && res.stock_views[style])q.look[i]=res.styles.at(style).original;
+#endif
     }
     Frame f{};
     if(step(&q,&f) || !f.front.pixels) {
@@ -137,6 +142,10 @@ bool App::advance(bool force) {
     action=pressed=wheel=0;
     last=t; reset=false;
     audio.play(f.sounds,q.volume,f.wav,f.wav_length);
+#ifdef PAW_PACKS
+    if(testing && q.action==test_voice && f.wav && f.wav_length>44 && f.wav_length<=4004096)
+        test_wave_hash=take(g_compute_checksum_for_data(G_CHECKSUM_SHA256,f.wav,f.wav_length));
+#endif
     // The managed renderer can recycle the clip on its next call.
     picture.wav=nullptr;
     bool can_point=stage?inside:desk->pointer_valid;
@@ -158,11 +167,18 @@ void App::open() {
         ui->section=0;
         ui->detail=false;
         ui->drafts=prefs.slots;
+#ifdef PAW_PACKS
+        ui->draft_pack=prefs.selected_pack;
+        ui->locate(draft.kind,draft.index);
+#endif
         ui->build();
     }
     gtk_window_present(GTK_WINDOW(ui->win));
 }
 void App::close(bool apply) {
+#ifdef PAW_PACKS
+    preview_key.clear();
+#endif
     if(apply && preview) {
         prefs.choose(draft);
         prefs.looks=fitting;
@@ -227,6 +243,14 @@ void App::menu() {
     item(word(prefs.paused?"resume":"pause"),[](App& a){a.pause(!a.prefs.paused);});
     item(string(prefs.muted?"✓ ":"")+word("mute"),[](App& a){a.mute();});
     if(prefs.has_previous)item(string(word("back"))+" · "+name(prefs.previous),[](App& a){a.back();});
+#ifdef PAW_PACKS
+    gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
+    item(pack_label(false),[](App& a){a.choose_pack();});
+    item(pack_label(true),[](App& a){a.open_packs();});
+    gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
+    item(updates.caption(Updates::Companions,false),[](App& a){a.updates.present(Updates::Companions);});
+    item(updates.caption(Updates::Application,false),[](App& a){a.updates.present(Updates::Application);});
+#endif
     gtk_menu_shell_append(GTK_MENU_SHELL(tray_menu),gtk_separator_menu_item_new());
     item(word("quit"),[](App& a){a.quit();});
     gtk_widget_show_all(tray_menu);
@@ -275,21 +299,54 @@ bool App::init() {
         qa=env("PAW_QA_DIR")?g_getenv("PAW_QA_DIR"):take(g_dir_make_tmp("pawcursor-XXXXXX",nullptr));
         if(qa.empty() || g_mkdir_with_parents(qa.c_str(),0700))return false;
     }
+#ifndef PAW_PACKS
     prefs.load(testing?qa+"/settings":string(g_get_user_config_dir())+"/pawcursor");
+#endif
     if(!res.init(dir+"/resources",prefs) || !audio.init(res)) {
         g_printerr("PawCursor: keep the resources directory beside the program.\n");
         return false;
     }
+#ifdef PAW_PACKS
+    // Resolve saved pack keys against the installed catalog from the outset.
+    // Legacy settings are a read-only migration source, never a save target.
+    poll_packs();
+    // The QA output folder may contain snapshots from a previous smoke run.
+    // Start with fresh defaults even before desktop/backend initialization.
+    if(testing)prefs.dir=qa+"/settings";
+    else {
+        string legacy=string(g_get_user_config_dir())+"/pawcursor";
+        string lab=legacy+"-lab";
+        prefs.load(g_file_test((lab+"/settings.ini").c_str(),G_FILE_TEST_EXISTS)?lab:legacy);
+        prefs.dir=lab;
+        if(!res.custom(lab+"/toy.png") && !res.custom(legacy+"/toy.png") && prefs.toy==6)
+            prefs.toy=0;
+    }
+    res.bind(prefs);
+#endif
     gtk_window_set_default_icon(res.icon);
     style();
     if(!desk->init())return false;
+#ifdef PAW_PACKS
+    updates.init(*this,exe);
+#endif
     if(!testing)install_tray();
     started=true;
     g_application_hold(G_APPLICATION(application));
     tick_id=g_timeout_add(15,tick,this);
+#ifdef PAW_PACKS
+    pack_timer=g_timeout_add(500,[](gpointer p)->gboolean{
+        auto& a=*static_cast<App*>(p);
+        if(!a.failed)a.poll_packs();
+        return G_SOURCE_CONTINUE;
+    },this);
+#endif
     return true;
 }
 void App::dispose() {
+#ifdef PAW_PACKS
+    updates.clear();
+    if(pack_timer)g_source_remove(pack_timer);
+#endif
     if(tick_id)g_source_remove(tick_id);
     desk->clear();
     ui->clear();
@@ -330,7 +387,11 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
 }
 }
 extern "C" __attribute__((visibility("default")))
-int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv) {
+int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv
+#ifdef PAW_PACKS
+            ,paw::PackHook pack_hook,paw::UpdateCall update
+#endif
+            ) {
     using namespace paw;
     if(!next || tick_size!=sizeof(Tick) || frame_size!=sizeof(Frame))return 2;
     string cmd=argc==1?"--studio":argv[1];
@@ -359,6 +420,11 @@ int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv) {
     }
     App app{};
     app.step=next;
+#ifdef PAW_PACKS
+    if(!pack_hook)return 2;
+    app.pack_hook=pack_hook;
+    app.updates.call=update;
+#endif
     app.testing=cmd=="--smoke-test";
     Studio studio(app);
     Desktop desk(app);

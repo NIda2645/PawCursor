@@ -76,6 +76,7 @@ namespace Pocket
             Bounds = new Rectangle(-20000,-20000,1,1);
             Text = "PawCursor · Partners";
         }
+        internal void DropIdleBuffer(){if(!Visible)ReleaseSurface();}
         void ReleaseSurface()
         {
             if(graphics != null) graphics.Dispose();

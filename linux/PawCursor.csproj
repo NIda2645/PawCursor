@@ -41,4 +41,5 @@
       <LogicalName>%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
+  <Import Project="../tools/runtime/PawRuntime.targets" />
 </Project>

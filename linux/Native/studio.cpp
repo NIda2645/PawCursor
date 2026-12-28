@@ -46,6 +46,17 @@ GtkWidget* button(string title,Fn fn,const char* role="") {
     on(w,"clicked",std::move(fn));
     return w;
 }
+#ifdef PAW_PACKS
+constexpr int gallery_limit=16,preset_limit=15;
+void pager(GtkWidget* row,int current,int total,std::function<void(int)> choose) {
+    if(total<=1)return;
+    auto back=put(row,button("‹",[choose,current]{choose(current-1);},"compact"));
+    put(row,text(to_string(current+1)+" / "+to_string(total),"meta",.5));
+    auto next=put(row,button("›",[choose,current]{choose(current+1);},"compact"));
+    gtk_widget_set_sensitive(back,current>0);
+    gtk_widget_set_sensitive(next,current+1<total);
+}
+#endif
 GtkWidget* check(string title,bool enabled,Fn fn) {
     auto w=gtk_check_button_new_with_label(title.c_str());
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w),enabled);
@@ -333,6 +344,9 @@ void Studio::view() {
         picked(b,a.draft.size==i);
     }
     gtk_widget_show_all(sizes);
+#ifdef PAW_PACKS
+    update_text=update_app=update_companions=update_list=nullptr;
+#endif
     clear_box(content);
     if(!page)partners(content);
     if(page==1)actions(content);
@@ -346,8 +360,60 @@ void Studio::pick(Pick p) {
     a.restart();
     view();
 }
+#ifdef PAW_PACKS
+void Studio::locate(int kind,int index) {
+    int slot=kind==Cats?a.res.group_of[index]:kind==Duo?0:int(a.res.groups.size())+kind-1;
+    gallery_page=slot/gallery_limit;
+    preset_page=0;
+    if(kind==Cats){
+        const auto& line=a.res.groups[slot].lines[a.res.line_of[index]].ids;
+        preset_page=int(std::find(line.begin(),line.end(),index)-line.begin())/preset_limit;
+    }
+}
+void Studio::catalog_changed(const PackKeys& old) {
+    auto remap=[this,&old](auto& history){
+        auto previous=std::move(history);
+        history.clear();
+        for(auto& row:previous){
+            int id=old.remap(row.first,a.res.packs);
+            auto style=a.res.styles.find(id);
+            if(style==a.res.styles.end())continue;
+            for(const auto& look:row.second)
+                if(style->second.valid(look))history[id].push_back(look);
+        }
+    };
+    remap(undo);
+    remap(redo);
+    auto memory=std::move(last_preset);
+    last_preset.clear();
+    for(auto& item:memory){
+        if(item.first>=256 && item.first<1000){last_preset.insert(item);continue;}
+        int id=old.remap(item.second,a.res.packs);
+        if(id<0 || id>=a.res.size(Cats))continue;
+        int family=a.res.group_of[id];
+        int first=a.res.groups[family].lines[a.res.line_of[id]].ids.front();
+        last_preset[item.first>=1000?1000+family:first]=id;
+    }
+    if(!a.preview)return;
+    if(!draft_pack.empty()){
+        int id=a.res.packs.id(draft_pack);
+        drafts[Cats].index=id<0?a.prefs.slots[Cats].index:id;
+        if(a.draft.kind==Cats){
+            a.draft=drafts[Cats];
+            if(id<0){detail=false;section=0;}
+        }
+    }
+    a.fitting=a.prefs.looks;
+    if(detail)locate(a.draft.kind,a.draft.index);
+    build();
+}
+#endif
 void Studio::select(int kind,int index) {
-    if(kind<0 || kind>Duo || index<0 || index>=count[kind])return;
+    if(kind<0 || kind>Duo || index<0 || index>=a.res.size(kind))return;
+#ifdef PAW_PACKS
+    locate(kind,index);
+    if(kind==Cats)draft_pack=a.res.packs.key(index);
+#endif
     detail=true;
     if(kind!=a.draft.kind || kind==Duo || (kind==Balls && index==15))section=0;
     if(kind==Cats){
@@ -368,24 +434,33 @@ void Studio::pose(int act) {
 void Studio::gallery(GtkWidget* parent) {
     auto row=put(parent,box(true,6));
     put(row,text(a.word("family",0),"heading"),true);
+    int first=0,end=int(a.res.groups.size())+2;
+#ifdef PAW_PACKS
+    int pages=(end+gallery_limit-1)/gallery_limit;
+    gallery_page=clamp(gallery_page,0,pages-1);
+    pager(row,gallery_page,pages,[this](int n){gallery_page=n;view();});
+    first=gallery_page*gallery_limit;
+    end=min(end,first+gallery_limit);
+#endif
     put(row,button(a.local("当前搭配","目前搭配","Current look","現在の設定","현재 모습"),
         [this]{section=0;select(a.draft.kind,a.draft.index);},"compact"));
     auto pair=put(row,button(a.word("family",Duo),[this]{select(Duo,0);},"compact"));
     picked(pair,a.draft.kind==Duo);
     auto g=put(parent,grid(6),true);
-    int n=0;
-    for(const auto& group:a.res.groups){
+    for(int n=first;n<end;n++){
+        if(n>=int(a.res.groups.size())){
+            int kind=n-int(a.res.groups.size())+Bubu;
+            cell(g,tile(a.res.thumb(drafts[kind]),51,a.word("family",kind),14,a.draft.kind==kind,
+                        [this,kind]{section=0;select(kind,drafts[kind].index);}),n-first,4);
+            continue;
+        }
+        const auto& group=a.res.groups[n];
         auto seen=last_preset.find(1000+n);
         bool current=a.draft.kind==Cats && a.res.group_of[a.draft.index]==n;
         int id=current?a.draft.index:seen==last_preset.end()?group.lines.front().ids.front():seen->second;
         const auto& label=a.prefs.lang<2?group.zh:group.en;
         cell(g,tile(a.res.thumb(Pick{Cats,id}),51,label.c_str(),14,current,
-                    [this,id]{section=0;select(Cats,id);}),n,4);
-        ++n;
-    }
-    for(int kind:{Bubu,Balls}){
-        cell(g,tile(a.res.thumb(drafts[kind]),51,a.word("family",kind),14,a.draft.kind==kind,
-                    [this,kind]{section=0;select(kind,drafts[kind].index);}),n++,4);
+                    [this,id]{section=0;select(Cats,id);}),n-first,4);
     }
 }
 void Studio::partners(GtkWidget* parent) {
@@ -488,17 +563,26 @@ void Studio::partners(GtkWidget* parent) {
         if(section!=0){customize(parent);return;}
         auto g=put(parent,grid(),true);
         gtk_widget_set_valign(g,GTK_ALIGN_CENTER);
-        int n=0;
-        for(int i:visible){
+        int first=0,end=int(visible.size());
+#ifdef PAW_PACKS
+        first=preset_page*preset_limit;
+        end=min(end,first+preset_limit);
+#endif
+        for(int n=first;n<end;n++){
+            int i=visible[n];
             Pick p{kind,i};
             string name=a.name(p);
             if(a.fitting.count(p.style_id()))name="• "+name;
             cell(g,tile(a.res.thumb(p),visible.size()>10?52:65,name.c_str(),11,index==i,
-                        [this,kind,i]{select(kind,i);}),n++,min(5,int(visible.size())));
+                        [this,kind,i]{select(kind,i);}),n-first,min(5,end-first));
         }
     }
     auto line=put(parent,box(true,8));
     put(line,text(a.desk->mini()?a.word("preview"):a.word("mode"),"section"),true);
+#ifdef PAW_PACKS
+    pager(line,preset_page,(int(visible.size())+preset_limit-1)/preset_limit,
+          [this](int n){preset_page=n;view();});
+#endif
     placement(*this,line);
     if(visible.size()>1)put(line,button(a.word("random"),[this,kind,index,visible]{
         auto it=std::find(visible.begin(),visible.end(),index);
@@ -693,9 +777,16 @@ void Studio::customize(GtkWidget* parent) {
     gtk_widget_set_sensitive(back,!undo[id].empty());
     gtk_widget_set_sensitive(next,!redo[id].empty());
     put(row,box(),true);
-    auto reset=put(row,button(a.local("还原这款","還原此款","Reset preset","初期状態に戻す","기본 설정 복원"),
-        [this,id]{edit(a.res.styles.at(id).original);},"compact"));
-    gtk_widget_set_sensitive(reset,look!=style.original);
+    auto reset=put(row,button(a.local("还原这款","還原此款","Reset preset","初期状態に戻す","기본 설정 복원"),[this,id]{
+        auto original=a.res.styles.at(id).original;
+#ifdef PAW_PACKS
+        // Only an explicit reset opts back into future defaults when the
+        // selected outfit already looks identical to this revision.
+        if(current_look()==original && a.fitting.erase(id)){a.advance(true);view();return;}
+#endif
+        edit(original);
+    },"compact"));
+    gtk_widget_set_sensitive(reset,a.fitting.count(id)!=0);
     put(parent,note(a.local("确认选择时保存所有搭配，按 Esc 放弃本次修改。","確認選擇時儲存所有搭配，按 Esc 放棄本次修改。",
         "Select to save all edited looks. Esc discards changes to looks.",
         "選択で全ての変更を保存。Esc で変更を破棄します。","선택하면 모든 꾸미기 변경을 저장해요. Esc로 취소할 수 있어요.")));
@@ -762,6 +853,53 @@ void Studio::toys(GtkWidget* parent) {
     };
     toggle("trail",a.prefs.trail);toggle("reaction",a.prefs.play);toggle("yarn",a.prefs.yarn);
 }
+#ifdef PAW_PACKS
+void Studio::update_status() {
+    if(!a.preview || !update_text)return;
+    auto& u=a.updates;
+    string message=u.status();
+    label(update_text,message);
+    gtk_widget_set_tooltip_text(update_text,message.c_str());
+    auto refresh=[&](GtkWidget* w,Updates::Scope request){
+        label(gtk_bin_get_child(GTK_BIN(w)),u.caption(request));
+        gtk_widget_set_sensitive(w,!u.offline && (!u.busy() || (u.scope==request && !u.cancelled)));
+    };
+    refresh(update_companions,Updates::Companions);
+    refresh(update_app,Updates::Application);
+    gtk_widget_set_sensitive(update_list,!u.busy());
+}
+void Studio::update_controls(GtkWidget* parent) {
+    auto controls=put(parent,box(false,5));
+    auto buttons=put(controls,box(true,8));
+    gtk_box_set_homogeneous(GTK_BOX(buttons),TRUE);
+    auto add=[&](Updates::Scope request){
+        return put(buttons,button(a.updates.caption(request),[this,request]{a.updates.action(request);},"compact"),true);
+    };
+    update_companions=add(Updates::Companions);
+    update_app=add(Updates::Application);
+    gtk_widget_set_tooltip_text(update_companions,a.local("包括可选的新伙伴","包含可選的新夥伴",
+        "Includes optional new companions","新しい仲間も探します","선택해서 추가할 수 있는 새 친구도 찾아요"));
+    auto row=put(controls,box(true,8));
+    auto daily=put(row,check(a.local("每日检查更新","每日檢查更新","Check daily","毎日更新を確認","매일 확인"),
+        a.prefs.check_updates,[this]{a.updates.configure(!a.prefs.check_updates,a.prefs.update_source);}));
+    gtk_widget_set_tooltip_text(daily,a.local("检查主程序和已安装的小伙伴，下载前会询问你。",
+        "檢查主程式和已安裝的小夥伴，下載前會先詢問。",
+        "Check the app and installed companions. Ask before downloading.",
+        "アプリとインストール済みの仲間を確認し、ダウンロード前にお尋ねします。",
+        "앱과 설치된 친구를 확인하고 다운로드 전에 물어봐요."));
+    string automatic=a.local("跟随地区","跟隨地區","By region","地域に合わせる","지역 설정");
+    automatic+=a.updates.preferred==1?" · Gitee":" · GitHub";
+    update_list=put(row,list({automatic,"Gitee","GitHub"},a.prefs.update_source),true);
+    gtk_widget_set_tooltip_text(update_list,a.local("首选更新来源","首選更新來源","Preferred update source",
+                                                      "優先する更新元","선호하는 업데이트 출처"));
+    on(update_list,"changed",[this,choice=update_list]{
+        a.updates.configure(a.prefs.check_updates,which(choice));
+    });
+    update_text=put(controls,text("","meta"));
+    crop(update_text,60);
+    update_status();
+}
+#endif
 void Studio::settings(GtkWidget* parent) {
     auto lang=put(parent,box(true,6));
     put(lang,text(a.word("language"),"section"),true);
@@ -772,6 +910,12 @@ void Studio::settings(GtkWidget* parent) {
         int n=which(choice);
         if(n>=0 && n<5 && n!=a.prefs.lang){a.prefs.lang=n;a.change();build();a.menu();}
     });
+#ifdef PAW_PACKS
+    auto packs=put(parent,box(true,8));
+    put(packs,button(a.pack_label(false),[this]{a.choose_pack();},"compact"));
+    put(packs,button(a.pack_label(true),[this]{a.open_packs();},"compact"));
+    update_controls(parent);
+#endif
     bool forced=!a.desk->layer && !a.desk->x11;
     auto title=a.local("使用可移动的互动小窗","使用可移動的互動小窗","Use a movable companion window",
                        "移動できるミニウィンドウを使う","이동식 미니 창 사용");

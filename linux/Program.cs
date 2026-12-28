@@ -6,9 +6,27 @@ using Pocket;
 internal static unsafe class Program
 {
     static Simulation scene;
+#if PAW_PORTABLE
+    static NativeCompanions packages;
+    [UnmanagedCallersOnly]
+    static int CompanionCall(int op,byte* path,byte* result,int capacity)
+    {
+        try{return packages==null?-1:packages.Call(op,path,result,capacity);}
+        catch(Exception e){
+            Console.Error.WriteLine("Companion operation "+op+" failed: "+e.GetType().Name);
+            if(result!=null && capacity>0)*result=0;
+            return -1;
+        }
+    }
+#endif
     [DllImport("PawLinux", EntryPoint="paw_run", CallingConvention=CallingConvention.Cdecl)]
     static extern int Launch(delegate* unmanaged<Tick*, DisplayFrame*, int> next, int tickSize,
-                             int displaySize, int argc, nint* argv);
+                             int displaySize, int argc, nint* argv
+#if PAW_PORTABLE
+                             ,delegate* unmanaged<int,byte*,byte*,int,int> packs
+                             ,delegate* unmanaged<int,int,int,int,byte*,int,int> update
+#endif
+                             );
 
     [UnmanagedCallersOnly]
     static int Next(Tick* request, DisplayFrame* result)
@@ -31,6 +49,13 @@ internal static unsafe class Program
     {
         try
         {
+#if PAW_PORTABLE
+            if(args.Length==2 && args[0]=="--check-packs")
+            {
+                NativeCompanions.Verify(args[1]);
+                return 0;
+            }
+#endif
             if (args.Length == 2 && args[0] == "--export-resources")
             {
                 Catalog.Write(args[1]);
@@ -52,6 +77,10 @@ internal static unsafe class Program
             }
             if (!OperatingSystem.IsLinux()) return 2;
             scene = new Simulation();
+#if PAW_PORTABLE
+            packages=new NativeCompanions(Array.IndexOf(args,"--smoke-test")>=0,scene.CatalogChanged);
+            UpdateBridge.Initialize(packages);
+#endif
             var argv = new nint[args.Length + 2];
             try
             {
@@ -59,11 +88,21 @@ internal static unsafe class Program
                 for (int i=0; i<args.Length; ++i)
                     argv[i+1] = Marshal.StringToCoTaskMemUTF8(args[i]);
                 fixed (nint* ptr=argv)
-                    return Launch(&Next,sizeof(Tick),sizeof(DisplayFrame),args.Length+1,ptr);
+                    return Launch(&Next,sizeof(Tick),sizeof(DisplayFrame),args.Length+1,ptr
+#if PAW_PORTABLE
+                    ,&CompanionCall,&UpdateBridge.Invoke
+#endif
+                    );
             }
             finally { foreach (var arg in argv) if (arg!=0) Marshal.FreeCoTaskMem(arg); }
         }
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
-        finally { scene?.Dispose(); Art.Release(); Shelf.Release(); }
+        finally {
+#if PAW_PORTABLE
+            UpdateBridge.Shutdown();
+            packages?.Dispose();
+#endif
+            scene?.Dispose(); Art.Release(); Shelf.Release();
+        }
     }
 }

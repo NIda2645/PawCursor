@@ -4,6 +4,13 @@ using Pocket;
 internal sealed class Words
 {
     readonly int lang;
+#if PAW_PACKS
+    internal string AddPacks {get{return T("添加小伙伴…|新增小夥伴…|Add a companion…|仲間を追加…|친구 추가…");}}
+    internal string MyPacks {get{return T("打开伙伴包文件夹|開啟夥伴包資料夾|Open companion folder|仲間フォルダーを開く|친구 폴더 열기");}}
+    internal string PackAdded {get{return T("已添加小伙伴|已新增小夥伴|Companion added|仲間を追加しました|친구를 추가했어요");}}
+    internal string PackBroken {get{return T("未能载入伙伴包。请检查版本和签名。|無法載入夥伴包，請檢查版本和簽章。|Check the companion pack version and signature.|パックの版と署名をご確認ください。|팩 버전과 서명을 확인하세요.");}}
+    internal string PackWaiting {get{return T("保存或取消试搭后，伙伴包会自动加载。|儲存或取消試搭後會自動載入夥伴包。|Save or cancel your draft to load the new pack.|編集後にパックを読み込みます。|편집 완료 후 팩을 불러와요.");}}
+#endif
     public Words(int langId){lang=langId;}
     string T(string text){return text.Split('|')[lang];}
     public string[] Split(string list){return T(list).Split('/');}

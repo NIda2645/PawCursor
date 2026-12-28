@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Threading.Tasks;
 
 partial class DesktopCat
 {
@@ -9,11 +8,6 @@ partial class DesktopCat
     readonly Kitten kitten = new Kitten();
     Cat model;
     int density;
-
-    Task BeginRenderer()
-    {
-        return Task.FromResult(0);
-    }
 
     void EndRenderer()
     {
@@ -24,7 +18,7 @@ partial class DesktopCat
         }
     }
 
-    Task<Pose> Render(Input input)
+    Pose Render(Input input)
     {
         float unit = scale * dpi;
         var frame = new FrameInput
@@ -71,7 +65,7 @@ partial class DesktopCat
             pose.ball = new PointF(drawX + (float)(grip.x * unit), drawY + (float)((grip.y + 6) * unit));
         }
 
-        return Task.FromResult(pose);
+        return pose;
     }
 
     Point PaintCat(double x,double y,float unit,int id,Posture posture,double time)
