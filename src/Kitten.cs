@@ -617,7 +617,8 @@ internal sealed partial class Kitten
         }
         // Detect gestures on the hand, never on a freshly chosen blank area.
         V gesture=f.guided?new V(f.gazeX,0,f.gazeY):pixels;
-        bool watchShake=!f.guided || f.smartGestures;
+        bool watchShake=!f.guided || f.smartGestures ||
+            (f.classic && f.directHit && !f.reduced && !eventNow && !f.leftHeld && !f.busy);
         if(!watchShake || playing || pouncing || petting || stroking || startling || f.scroll!=0 ||
             f.grab || manual!="" || (f.guided && (f.reset || paw!=0)))shakes.Clear(gesture,f.time,.16);
         int shake=watchShake?shakes.Push(gesture,f.time):0;
@@ -629,7 +630,7 @@ internal sealed partial class Kitten
             playing=true;
         }
         bool settledHug=false;
-        if(action=="spinFall"&&age>=3.6 || action=="purr360"&&
+        if(action=="spinFall"&&(age>=3.6 || f.classic && eventNow) || action=="purr360"&&
             (age>=2.6 || Pursuit.Visible(point-centerOfPlay)>175 || f.press!=0||f.grab))
         {
             settledHug=panda && action=="purr360" && age>=2.6 &&

@@ -495,7 +495,7 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
         PCButtons(1,NSEventModifierFlagControl)==2 && PCButtons(2,0)==2,@"trackpad mapping");
     NSPoint local=PCLocal(NSMakePoint(-750,1040),NSMakeRect(-1280,80,1280,1000));
     check(local.x==530 && local.y==40,@"screen origins");
-    check([[PCPick load:@{@"index":@88,@"size":@4,@"place":@7} kind:PCCat].values[@"place"] intValue]==0,
+    check([[PCPick load:@{@"index":@88,@"size":@4,@"place":@(PCClassicFollow+1)} kind:PCCat].values[@"place"] intValue]==0,
         @"invalid settings");
     check([PCPick load:@{@"index":@2} kind:PCBubu].model==4,@"reserved expression slots");
     testSpace();
@@ -643,6 +643,19 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     [outline sendAction:outline.action to:outline.target];
     check(!model.outline,@"outline change");
     snap(@"07-settings-en-dark");
+    NSInteger savedMode=ui.draft.place;
+    ui.draft.place=PCClassicFollow;
+    [ui page:3];
+    NSSwitch *guard=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),10);
+    NSSwitch *mark=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),11);
+    check(guard && mark && guard.state==NSControlStateValueOn && mark.state==NSControlStateValueOn,
+          @"classic protection enabled by default");
+    guard.state=NSControlStateValueOff;
+    [guard sendAction:guard.action to:guard.target];
+    check(model.pointerPolicy==1,@"classic drag choice");
+    model.pointerPolicy=0;
+    ui.draft.place=savedMode;
+    [ui page:3];
 #ifdef PAW_PACKS
     testUpdates(self,root);
 #endif

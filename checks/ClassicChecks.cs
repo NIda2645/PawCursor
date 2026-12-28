@@ -89,6 +89,21 @@ namespace Pocket
             Need(count==3,"missing tap");
         }
 
+        static void Shake(bool fast)
+        {
+            var cat=new Kitten();
+            var guide=new DesktopGuide();
+            var role=Partner.New(0,0);role.Spot=Partner.Classic;
+            bool seen=false;
+            for(int i=0;i<240;i++)
+            {
+                double x=i<120?0:(fast?68:41)*Math.Sin((i-120)/60d*Math.PI*(fast?16:4));
+                guide.Cat(cat,role,Work,1,Frame(new Vec(-1000+x,270),i,60,1));
+                if(cat.state==(fast?"spinFall":"purr360"))seen=true;
+            }
+            Need(seen,"shake "+fast);
+        }
+
         static void Guard()
         {
             var guide=new DesktopGuide();
@@ -142,7 +157,7 @@ namespace Pocket
                     Follow(hz,size,dpi,2,40);Follow(hz,size,dpi,3,0);
                 }
             for(int id=1;id<Cat.CoatCount;id++)Follow(60,1,1,0,id);
-            Guard();
+            Shake(false);Shake(true);Guard();
             Console.WriteLine("PASS  Classic: {0} samples, max attachment drift {1:F4}px, {2} impacts, max projected error {3:F3} model units",points,maxGap,impacts,maxError);
         }
     }
