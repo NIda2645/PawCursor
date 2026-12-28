@@ -11,7 +11,7 @@
 
 NSString *PCAppVersion(void) {
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
-    return version.length ? version : @"2.4.0";
+    return version.length ? version : @"2.4.1";
 }
 #endif
 
@@ -414,8 +414,9 @@ static NSInteger defaultLanguage(void) {
         _shortcut=integer(v[@"shortcut"],0,1,1);
         _reduced=integer(v[@"reduced"],0,1,0);
         _findSpace=integer(v[@"findSpace"],0,1,0);
-    _pointerPolicy=integer(v[@"pointerPolicy"],0,15,0);
-    if ((_pointerPolicy&6)==6) _pointerPolicy=0;
+    _keepClear=integer(v[@"keepClear"],0,1,1);
+    _pointerPolicy=integer(v[@"pointerPolicy"],0,15,4);
+    if ((_pointerPolicy&6)==6) _pointerPolicy=4;
         _outline=integer(v[@"outline"],0,1,1);
 #ifdef PAW_PACKS
         _automaticUpdates=integer(v[@"automaticUpdates"],0,1,1);
@@ -486,7 +487,7 @@ static NSInteger defaultLanguage(void) {
 - (NSDictionary *)values {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
-        @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),@"pointerPolicy":@(_pointerPolicy),
+        @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),@"pointerPolicy":@(_pointerPolicy),@"keepClear":@(_keepClear),
         @"distance":@(_distance),@"outline":@(_outline),@"outfits":_outfits} mutableCopy];
 #ifdef PAW_PACKS
     v[@"outfits"]=[self storedOutfits];

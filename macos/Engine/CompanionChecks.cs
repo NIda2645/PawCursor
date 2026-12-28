@@ -179,23 +179,64 @@ internal static class CompanionChecks
     }
     static void Classic()
     {
+        const int normal=ClassicFollow.HideOnText*Tick.PointerPolicy|Tick.YarnEnabled;
+        foreach(int hz in new[]{30,60,120})for(int size=0;size<3;size++)
+        {
+            using var sim=new Simulation();
+            var q=Payload(hz,size,Partner.Cat,Partner.Classic);
+            q.Flags=normal;
+            q.Scale=size==0?1:2;
+            for(int i=0;i<=2*hz;++i) {
+                q.X=512+405*(1-Math.Abs(1-i/(double)hz));
+                sim.Advance(q);
+                if(i==hz)Require(sim.Foot.X<q.X-5,"rightward travel");
+                if(i==2*hz)Require(sim.Foot.X>q.X+5,"reverse direction");
+                Require((sim.Foot-new Vec(q.X,q.Y)).Length<175,"classic tether");
+            }
+            Wait(sim,q,2);
+            Require(sim.CatState=="sit","sit after turning");
+            q.Buttons=1;q.Flags=normal|Tick.Held;sim.Advance(q);
+            q.Buttons=0;q.Flags=normal;Wait(sim,q,1);
+            sim.Render(q);
+            Require((sim.LastEvents&4)!=0,"classic click sound");
+            for(int i=0;i<hz/2;i++){q.Y-=256d/hz;sim.Advance(q);}
+            double gap=sim.Foot.Y-q.Y;
+            q.Flags|=Tick.AllowOverlap;
+            for(int i=0;i<hz/2;i++){q.Y-=256d/hz;sim.Advance(q);}
+            Require(gap>sim.Foot.Y-q.Y+12,"head clearance toggle");
+        }
         for(int kind=0;kind<4;kind++)
         {
             using var sim=new Simulation();
             var q=Payload(60,1,kind,Partner.Classic);
             if(kind==Partner.Balls)q.Id=40;
-            Wait(sim,q,2);
-            var offset=sim.Foot-new Vec(q.X,q.Y);
-            q.X+=360;q.Y-=110;sim.Advance(q);
-            Require((sim.Foot-new Vec(q.X,q.Y)-offset).Length<.01,"classic attachment "+kind);
-            q.Flags=Tick.Drag|Tick.Held;q.Buttons=1;sim.Advance(q);
-            var stop=sim.Foot;
-            q.Buttons=0;q.X-=485;Wait(sim,q,.28);
-            Require((sim.Foot-stop).Length<.01 && sim.Render(q).Alpha==1,"classic drag");
-            q.Flags=Tick.TextPointer;sim.Advance(q);
-            Require(sim.Render(q).Alpha==1,"text visible by default");
-            q.Flags|=ClassicFollow.HideOnText*Tick.PointerPolicy;sim.Advance(q);
-            Require(sim.Render(q).Alpha==0,"opt-in hiding");
+            q.Flags=normal;
+            Wait(sim,q,1);
+            foreach(int flag in new[]{Tick.TextPointer,Tick.Precision,Tick.NoPointer,Tick.Menu,Tick.ReservedArea}) {
+                q.Flags=normal|flag;sim.Advance(q);
+                var fade=sim.Render(q);
+                Require(fade.Alpha>0 && fade.Alpha<1 && fade.Rest==0,"fade begins");
+                Wait(sim,q,.20);
+                Require(sim.Render(q).Alpha==0,"hide "+kind+"/"+flag);
+                q.X+=q.X>600?-460:460;
+                q.Flags=normal;sim.Advance(q);
+                fade=sim.Render(q);
+                Require(fade.Alpha>0 && fade.Alpha<1 && (sim.Foot-new Vec(q.X,q.Y)).Length<200,"local recovery");
+                Wait(sim,q,.25);
+                Require(sim.Render(q).Alpha==1,"restore");
+            }
+            foreach(int start in new[]{Tick.TextPointer,Tick.ShapeUnavailable}) {
+                q.Flags=normal|start|Tick.Held;q.Buttons=1;sim.Advance(q);
+                q.Flags=normal|Tick.Drag|Tick.Held|(start&Tick.ShapeUnavailable);
+                q.Buttons=0;q.X-=90;Wait(sim,q,.25);
+                Require(sim.Render(q).Alpha==0,"drag guard across cursor change");
+                q.Flags=normal;Wait(sim,q,.25);
+            }
+            q.Flags=normal|Tick.NoPointer|Tick.ShapeUnavailable;Wait(sim,q,.25);
+            Require(sim.Render(q).Alpha==1,"no compositor coordinates: stay visible");
+            q.Flags=ClassicFollow.ShowOnText*Tick.PointerPolicy|Tick.TextPointer;Wait(sim,q,.25);
+            Require(sim.Render(q).Alpha==1,"show on text");
+            q.Flags=normal|Tick.TextPointer;Wait(sim,q,.25);
             q.Flags=0;q.Spot=Partner.Smart;sim.Advance(q);
             Require(sim.Render(q).Alpha==1,"policy leaked into Smart");
         }
@@ -215,6 +256,6 @@ internal static class CompanionChecks
         Classic();
         DistanceAndSound();
         Budgets();
-        Console.WriteLine("Companion: buttons, drag, menus, 126 flights, 72 orbits, sound, recovery, 20 pins and sampling limits OK.");
+        Console.WriteLine("Companion: classic reversals, clearance, fades, anonymous pointers, buttons, drag, menus, 126 flights, 72 orbits, sound, recovery, 20 pins and sampling limits OK.");
     }
 }

@@ -29,7 +29,9 @@ typedef struct {
 
 enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16, PCDrag=32, PCReduce=64,
        PCNoPointer=128, PCMenu=256, PCHeld=512, PCDistance=1024, PCSample=4096,
-       PCPrecision=8192, PCHideOutline=16384, PCHasLook=32768, PCTextCursor=65536, PCPolicy=131072 };
+       PCPrecision=8192, PCHideOutline=16384, PCHasLook=32768, PCTextCursor=65536, PCPolicy=131072,
+       PCAllowOverlap=1<<21, PCYarnEnabled=1<<22, PCShapeUnavailable=1<<23, PCReservedArea=1<<24 };
+int PCClassifyPointer(NSCursor *shape);
 enum { PCStopVoice=1<<16, PCPlayVoice=1<<17, PCTestSound=99 };
 _Static_assert(sizeof(Tick)==384 && sizeof(DisplayFrame)==160 &&
     offsetof(Tick,look)==120 && offsetof(DisplayFrame,wav)==144, "scene layout");
@@ -83,7 +85,7 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic, readonly) BOOL testing, firstLaunch;
 @property (nonatomic) BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
 @property (nonatomic) NSInteger language, toy, distance;
-@property (nonatomic) BOOL reduced, findSpace, outline;
+@property (nonatomic) BOOL reduced, findSpace, outline, keepClear;
 @property (nonatomic) NSInteger pointerPolicy;
 @property (nonatomic, readonly) NSDictionary<NSString *,NSArray<NSNumber *> *> *outfits;
 @property (nonatomic) int samples, sampleTenths, sampleState;

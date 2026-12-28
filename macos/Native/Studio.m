@@ -78,7 +78,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 #else
         NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
 #endif
-        window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.4.0"];
+        window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.4.1"];
         _remembered=[NSMutableDictionary dictionary];
 #ifdef PAW_PACKS
         _rememberedPacks=[NSMutableDictionary dictionary];
@@ -836,6 +836,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
         case 9: _model.outline=on; break;
         case 10: _model.pointerPolicy=(_model.pointerPolicy&~1)|(on?0:1); break;
         case 11: _model.pointerPolicy=(_model.pointerPolicy&~8)|(on?0:8); break;
+        case 12: _model.keepClear=on; break;
         case 8:
             _model.findSpace=on;
             if (on && !_model.testing && !CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
@@ -943,16 +944,17 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     [self toggleRow:W("reduce") at:290 value:_model.reduced tag:7];
     [self toggleRow:L("身体描边|身體描邊|Body outline|体のふちどり|몸 윤곽선") at:326 value:_model.outline tag:9];
     if (_draft.place==PCClassicFollow) {
-        [self toggleRow:W("dragGuard") at:360 value:!(_model.pointerPolicy&1) tag:10];
-        [self toggleRow:W("markClick") at:394 value:!(_model.pointerPolicy&8) tag:11];
-        PCLabel(_page,R(24,434,287,24),W("textRegion"),13,NSFontWeightMedium);
-        NSPopUpButton *policy=[[NSPopUpButton alloc] initWithFrame:R(328,429,192,31) pullsDown:NO];
+        [self toggleRow:W("keepClear") at:358 value:_model.keepClear tag:12];
+        [self toggleRow:W("dragGuard") at:389 value:!(_model.pointerPolicy&1) tag:10];
+        [self toggleRow:W("markClick") at:420 value:!(_model.pointerPolicy&8) tag:11];
+        PCLabel(_page,R(24,457,298,24),W("textRegion"),13,NSFontWeightMedium);
+        NSPopUpButton *policy=[[NSPopUpButton alloc] initWithFrame:R(328,452,192,31) pullsDown:NO];
         [policy addItemsWithTitles:W("textChoices")];
         [policy selectItemAtIndex:(_model.pointerPolicy&6)/2];
         policy.target=self;policy.action=@selector(textPolicyChanged:);
         policy.accessibilityLabel=W("textRegion");
         [_page addSubview:policy];
-        footnote(_page,R(24,462,494,33),W("textHint"));
+        policy.toolTip=W("textHint");
     } else {
     PCLabel(_page,R(24,367,279,24),W("distance"),13,NSFontWeightMedium);
     NSPopUpButton *distance=[[NSPopUpButton alloc] initWithFrame:R(328,362,192,31) pullsDown:NO];

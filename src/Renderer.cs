@@ -4,7 +4,7 @@ using System.Drawing.Drawing2D;
 
 partial class DesktopCat
 {
-    readonly Pocket.DesktopGuide guide=Pocket.DesktopGuide.ForWindows();
+    readonly Pocket.DesktopGuide guide=Pocket.DesktopGuide.ForDesktop();
     readonly Kitten kitten = new Kitten();
     Cat model;
     int density;
@@ -37,7 +37,7 @@ partial class DesktopCat
             scroll = input.scroll,
             volume = input.volume,
             toy = input.toy,
-            grab = input.grab, canGrab=yarn, obscured=input.obscured,
+            grab = input.grab, canGrab=yarn, obscured=input.obscured, shapeUnavailable=false,
             busy = input.busy,
             reset = input.reset,
             fastRest = test,

@@ -973,6 +973,9 @@ void Studio::settings(GtkWidget* parent) {
     placement(*this,place);
     if(a.draft.spot==-3) {
         put(parent,note(a.word("classicTip")));
+        put(parent,check(a.word("keepClear"),a.prefs.keep_clear,[this]{
+            a.prefs.keep_clear=!a.prefs.keep_clear;a.change();
+        }));
         put(parent,check(a.word("dragGuard"),!(a.prefs.pointer_policy&1),[this]{
             a.prefs.pointer_policy^=1;a.change();
         }));
@@ -993,6 +996,11 @@ void Studio::settings(GtkWidget* parent) {
                 }
             });
             put(parent,note(a.word("textHint")));
+        } else {
+            put(parent,note(a.local("系统未提供指针形状，拖动时会暂停互动。","系統未提供游標形狀，拖動時會暫停互動。",
+                "Without pointer shapes, drag protection applies to all drags.",
+                "ポインタの形状を取得できないため、ドラッグ中は反応を休みます。",
+                "포인터 모양을 알 수 없어 모든 드래그에 보호가 적용됩니다.")));
         }
         return;
     }

@@ -11,7 +11,7 @@ internal struct FrameInput
 
     // Desktop-only hints. The Studio continues to exercise the full gestures.
     public bool dragging, precision, noPointer, reduced, menu, textPointer;
-    public bool classic, directHit, tether, obscured, canGrab;
+    public bool classic, directHit, tether, obscured, canGrab, shapeUnavailable;
     public double reach;
     public double lockX,lockY,face;
     public System.Drawing.RectangleF caret;

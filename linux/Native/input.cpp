@@ -67,6 +67,15 @@ void Desktop::input_x11() {
         return G_SOURCE_CONTINUE;
     },this);
 }
+void Desktop::classify_cursor(const string& shape) {
+    named_cursor=!shape.empty();
+    text_cursor=shape=="xterm" || shape=="text" || shape=="vertical-text" ||
+        shape=="vertical_text" || shape=="ibeam" || shape=="IBeam";
+    precision_cursor=shape=="crosshair" || shape=="cross" || shape=="tcross" ||
+        shape=="fleur" || shape=="move" || shape=="split_h" || shape=="split_v" ||
+        shape.find("resize")!=string::npos || shape.find("double_arrow")!=string::npos ||
+        shape.find("_side")!=string::npos || shape.find("_corner")!=string::npos;
+}
 void Desktop::pump_x11() {
     while(xd && XPending(xd)) {
         XEvent ev;
@@ -76,9 +85,7 @@ void Desktop::pump_x11() {
             char* name=id?XGetAtomName(xd,id):nullptr;
             string shape=name?name:"";
             if(name)XFree(name);
-            text_cursor=shape=="xterm" || shape=="text" || shape=="vertical-text" || shape=="ibeam";
-            precision_cursor=shape=="crosshair" || shape=="cross" || shape=="fleur" ||
-                shape.find("resize")!=string::npos || shape.find("double_arrow")!=string::npos;
+            classify_cursor(shape);
             continue;
         }
         if (ev.type==KeyPress && key && int(ev.xkey.keycode)==key) {

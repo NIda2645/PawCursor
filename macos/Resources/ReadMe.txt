@@ -1,4 +1,4 @@
-PawCursor 2.4  ·  macOS
+PawCursor 2.4.1  ·  macOS
 Apple 芯片和 Intel Mac 共用一个安装包，系统要求 macOS 14 或更高版本。
 
 安装
@@ -21,7 +21,8 @@ https://support.apple.com/zh-cn/102445
   “换到桌面”会保存本次编辑的全部搭配，关闭窗口则放弃试搭。设置中可关闭身体描边。
   到“动作”点“试听”可听当前伙伴的声音，玩具在系统指针旁显示。
   在“伙伴”页选择“经典跟随”“智能陪伴”“贴身互动”或固定位置。
-  经典跟随会紧贴指针。可在设置里调整拖拽保护、点击标记和文字区行为。
+  经典跟随会随指针变向，向上移动时给箭头留出空间。遇到文本或精细操作指针时默认淡出。
+  在“设置”中可调整指针避让、拖拽保护、点击标记和文字区行为。
   主程序和伙伴包默认每天检查更新一次，确认后才会下载。自动检查和来源均可调整。所有伙伴都可以按 F2 取点。
   智能陪伴下，单击松开时小猫拍爪，拖选时会等你。快速甩远指针再停下试试飞扑。
   围着小猫的身体画一圈，看看它会不会晕倒。可在“设置”里调整跟随距离。
@@ -33,7 +34,7 @@ https://support.apple.com/zh-cn/102445
   在智能陪伴模式下，指针停稳后按需读取附近一小块画面，每秒最多一次。
   仅在本机分析颜色和边缘，不保存或上传采样图像。在“设置”中随时可以关闭。
 
-PawCursor 2.4  ·  macOS
+PawCursor 2.4.1  ·  macOS
 One Universal app for Apple silicon and Intel Macs running macOS 14 or later.
 Drag PawCursor to Applications. Eject the disk image and launch the installed copy.
 If you chose the ZIP, unzip it and move PawCursor.app to Applications instead.
@@ -47,7 +48,9 @@ Five Balls uses the looks of its five individual members. Use on desktop saves
 all current edits. Close Studio to discard draft looks. The body outline can
 be turned off in Settings. Preview each companion's voice in Actions.
 
-Classic follows at a fixed offset. Use Settings to control clicks, drags and text.
+Classic turns with the pointer and leaves room above the ears on upward moves.
+It fades over text and precision cursors by default. Customize clearance, drag
+protection, click marks and text behavior in Settings.
 Daily checks for app and companion updates are optional. Downloads require your approval.
 You can also choose Smart, Playful or a fixed spot. In Smart mode, clicks register
 on release and the companion waits while you drag. Flick the pointer away and

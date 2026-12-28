@@ -23,10 +23,10 @@ namespace Pocket
         public RectangleF Footprint { get; private set; }
         readonly ClassicFollow follow=new ClassicFollow();
         bool classic;
-        // Activate the native pointer policy only in the Windows overlay.
+        // Native desktop overlays supply pointer shape, visibility and drag context.
         public bool Directional { get; private set; }
         public bool KeepClear=true;
-        public static DesktopGuide ForWindows()
+        public static DesktopGuide ForDesktop()
         {
             return new DesktopGuide{Directional=true,Policy=ClassicFollow.HideOnText};
         }

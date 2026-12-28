@@ -21,6 +21,18 @@ static BOOL samePointer(NSCursor *cursor, NSCursor *sample) {
     return [cursor.image.TIFFRepresentation isEqualToData:sample.image.TIFFRepresentation];
 }
 
+int PCClassifyPointer(NSCursor *shape) {
+    if (!shape) return PCShapeUnavailable;
+    if (samePointer(shape,NSCursor.arrowCursor) || samePointer(shape,NSCursor.pointingHandCursor)) return 0;
+    if (samePointer(shape,NSCursor.IBeamCursor) || samePointer(shape,NSCursor.IBeamCursorForVerticalLayout))
+        return PCTextCursor;
+    if (samePointer(shape,NSCursor.crosshairCursor) || samePointer(shape,NSCursor.resizeLeftRightCursor) ||
+        samePointer(shape,NSCursor.resizeUpDownCursor) || samePointer(shape,NSCursor.resizeLeftCursor) ||
+        samePointer(shape,NSCursor.resizeRightCursor) || samePointer(shape,NSCursor.resizeUpCursor) ||
+        samePointer(shape,NSCursor.resizeDownCursor)) return PCPrecision;
+    return 0;
+}
+
 @implementation PCApp {
     EventHotKeyRef _shortcut;
     EventHandlerRef _handler;
@@ -568,16 +580,14 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
         ((_model.reduced && !stage) ? PCReduce : 0) | ((int)_model.distance*PCDistance) |
         (sample ? PCSample : 0) | (_model.outline ? 0 : PCHideOutline);
     if (!stage && pick.place==PCClassicFollow) {
-        if (now>=_nextShape || _reset || _buttons) {
-            _nextShape=now+.065;
-            NSCursor *shape=NSCursor.currentSystemCursor;
-            _pointerFlags=0;
-            if (samePointer(shape,NSCursor.IBeamCursor) || samePointer(shape,NSCursor.IBeamCursorForVerticalLayout))
-                _pointerFlags=PCTextCursor;
-            else if (samePointer(shape,NSCursor.crosshairCursor) || samePointer(shape,NSCursor.resizeLeftRightCursor) ||
-                     samePointer(shape,NSCursor.resizeUpDownCursor)) _pointerFlags=PCPrecision;
+        if (now>=_nextShape || _reset || _buttons || buttonChanged) {
+            _nextShape=now+(moved ? .04 : .09);
+            _pointerFlags=_testing ? 0 : CGCursorIsVisible() ?
+                PCClassifyPointer(NSCursor.currentSystemCursor) : PCNoPointer;
         }
-        request.flags|=_pointerFlags | ((int)_model.pointerPolicy*PCPolicy);
+        if (!_testing && !NSPointInRect(global,screen.visibleFrame)) request.flags|=PCReservedArea;
+        request.flags|=_pointerFlags | ((int)_model.pointerPolicy*PCPolicy) |
+            (_model.keepClear ? 0 : PCAllowOverlap) | (_model.yarn ? PCYarnEnabled : 0);
     }
     if (pick.group) {
         NSDictionary *saved=stage ? _studio.draftOutfits : _model.outfits;
@@ -643,7 +653,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     if (f.back.pixels) showLayer(_rear,f.back,bounds,f.alpha);
     else if (_rear.visible) [_rear orderOut:nil];
     showLayer(_pet,f.front,bounds,f.alpha);
-    if (!image || menu) {
+    if (!image || menu || f.alpha<=0) {
         if (_accessory.visible) [_accessory orderOut:nil];
         [_accessory.canvas clearTrail];
         return;
@@ -654,7 +664,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     [v shiftTrail:NSMakePoint(NSMinX(_accessory.frame)-NSMinX(toyFrame),NSMaxY(toyFrame)-NSMaxY(_accessory.frame))];
     v.toy=image; v.showTrail=trail;
     v.cursor=NSMakePoint(side*.5,side*.5);
-    [_accessory displayAt:toyFrame opacity:1];
+    [_accessory displayAt:toyFrame opacity:f.alpha];
 }
 
 - (void)finishTest:(int)result {

@@ -150,11 +150,11 @@ namespace Pocket
         static double impactMiss;
 
         // Exercise the same guide that the Windows overlay uses. The legacy
-        // compatibility path above intentionally tests the other hosts.
+        // compatibility path above also covers fixed, reduced-motion positioning.
         static void WindowMotion(int hz,int size,float dpi)
         {
             Partner role=Partner.New(Partner.Cat,0);role.Spot=Partner.Classic;role.Size=size;
-            var guide=DesktopGuide.ForWindows();
+            var guide=DesktopGuide.ForDesktop();
             Need(guide.Directional && guide.KeepClear && guide.Policy==ClassicFollow.HideOnText,"Windows defaults");
             var cat=new Kitten();
             double unit=role.ClassicScale*dpi;
@@ -205,7 +205,7 @@ namespace Pocket
         static void WindowGuard(int hz)
         {
             var role=Partner.New(0,0);role.Spot=Partner.Classic;
-            var guide=DesktopGuide.ForWindows();
+            var guide=DesktopGuide.ForDesktop();
             var cat=new Kitten();
             int tick=0;
             Vec p=new Vec(-1100,200);
@@ -275,7 +275,7 @@ namespace Pocket
 
         static void WindowRoster(Partner role)
         {
-            var guide=DesktopGuide.ForWindows();
+            var guide=DesktopGuide.ForDesktop();
             var cat=new Kitten();
             var cast=new Companions();
             role.Spot=Partner.Classic;

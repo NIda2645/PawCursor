@@ -66,8 +66,9 @@ void Settings::load(string directory) {
     distance=integer(file,"studio","distance",0,2,0);
     reduced=integer(file,"studio","reduced",0,1,0);
     find_space=integer(file,"studio","find_space",0,1,0);
-    pointer_policy=integer(file,"studio","pointer_policy",0,15,0);
-    if((pointer_policy&6)==6)pointer_policy=0;
+    keep_clear=integer(file,"studio","keep_clear",0,1,1);
+    pointer_policy=integer(file,"studio","pointer_policy",0,15,4);
+    if((pointer_policy&6)==6)pointer_policy=4;
     muted=integer(file,"studio","muted",0,1,0);
     paused=integer(file,"studio","paused",0,1,0);
     trail=integer(file,"studio","trail",0,1,1);
@@ -119,6 +120,7 @@ bool Settings::save() const {
     auto set=[&](const char* key,int n){ g_key_file_set_integer(file,"studio",key,n); };
     set("active",active);set("language",lang);set("toy",toy);set("muted",muted);
     set("distance",distance);set("reduced",reduced);set("find_space",find_space);set("pointer_policy",pointer_policy);
+    set("keep_clear",keep_clear);
     set("paused",paused);set("trail",trail);set("reaction",play);set("yarn",yarn);set("windowed",windowed);
     set("outline",outline);
     for(auto row:looks){

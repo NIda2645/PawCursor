@@ -22,7 +22,7 @@ namespace Pocket
         public double Side { get { return left?-1:1; } }
         public Vec Anchor { get; private set; }
 
-        // Windows supplies native cursor classification. Keep visual clearance
+        // Each desktop supplies native cursor classification. Keep clearance
         // out of the gait integrator, so yielding never changes the stride.
         double opacity=1, padPress, away;
         bool startedHere, downBefore;
@@ -40,12 +40,15 @@ namespace Pocket
                 opacity=1;
             }
             bool fine=f.textPointer || f.precision;
-            bool blocked=f.noPointer || f.menu || f.obscured;
+            // Compositors may not expose the pointer at all. Leave a quiet
+            // companion parked in that case, distinct from an explicitly
+            // hidden system cursor on a desktop with pointer information.
+            bool blocked=(f.noPointer && !f.shapeUnavailable) || f.menu || f.obscured;
             bool down=f.leftHeld;
             if(!down)startedHere=false;
             if(down && !downBefore)
             {
-                startedHere=!blocked && !fine && !f.busy && (f.press&1)!=0;
+                startedHere=!blocked && !f.noPointer && !fine && !f.busy && (f.press&1)!=0;
                 pressAt=cursor;
                 held=0;
             }
@@ -54,7 +57,10 @@ namespace Pocket
             // Crossing a word while carrying an object isn't a text selection.
             bool carried=down && startedHere && (f.dragging || held>=.22 || (cursor-pressAt).Length>4*dpi);
             bool guarded=(flags&AllowDrag)==0;
-            bool selecting=down && !startedHere && guarded;
+            // With no cursor shape, a drag could be a text selection.
+            // Only guard a real drag. Ordinary clicks still get their swat.
+            bool selecting=down && guarded && (!startedHere || (f.shapeUnavailable && f.dragging));
+            if(selecting)carried=false;
             bool special=(fine || selecting) && !carried;
             bool hide=blocked || (special && (flags&HideOnText)!=0);
             // Leaving a line upwards puts the trailing body back over the
@@ -75,7 +81,7 @@ namespace Pocket
                 if(!clearing)textTime=0;
                 if(textTime>0)hide=true;
             }
-            bool wait=hide || selecting || (special && (flags&ShowOnText)==0);
+            bool wait=f.noPointer || hide || selecting || (special && (flags&ShowOnText)==0);
             if(f.reset && hide)opacity=0;
             if(!hide && opacity<=0)
             {
@@ -126,7 +132,7 @@ namespace Pocket
             {
                 double w=ray.X/65, h=ray.Y/100;
                 double outline=unit/Math.Sqrt(Math.Sqrt(w*w*w*w+h*h*h*h));
-                // A Windows arrow extends below its hotspot. Only the part
+                // The pointer extends below its hotspot. Only the part
                 // aligned with an upward motion needs room above the ears.
                 double up=ray.Y*ray.Y;
                 outline+=pointerTail*up*up;

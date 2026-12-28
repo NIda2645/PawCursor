@@ -112,9 +112,15 @@ bool App::advance(bool force) {
               (!stage && !desk->pointer_valid?NoPointer:0)|(menu_open?MenuOpen:0)|
               ((buttons&1)?LeftHeld:0)|(prefs.distance*DistanceBit)|(sample?SampleSpace:0);
     if(!stage && p.spot==-3) {
-        flags|=prefs.pointer_policy<<17;
-        if(desk->text_cursor)flags|=65536;
-        if(desk->precision_cursor)flags|=8192;
+        flags|=prefs.pointer_policy*PointerPolicy;
+        if(!prefs.keep_clear)flags|=AllowOverlap;
+        if(prefs.yarn)flags|=YarnEnabled;
+        // X11 positions are relative to the work area, excluding panels.
+        if(desk->pointer_valid && !desk->wayland && (xy.x<0 || xy.y<0 || xy.x>=w || xy.y>=h))
+            flags|=ReservedArea;
+        if(desk->wayland || desk->cursor_event<0 || !desk->named_cursor)flags|=ShapeUnavailable;
+        else if(desk->text_cursor)flags|=TextPointer;
+        else if(desk->precision_cursor)flags|=Precision;
     }
     Tick q{double(w),double(h),double(scale),xy.x,xy.y,last?clamp(t-last,.001,.06):.016,
            p.x*w,p.y*h,p.kind,p.art(),p.size,stage?-1:p.spot,flags,pressed,wheel,action,id,
@@ -153,7 +159,7 @@ bool App::advance(bool force) {
 #endif
     // The managed renderer can recycle the clip on its next call.
     picture.wav=nullptr;
-    bool can_point=stage?inside:desk->pointer_valid;
+    bool can_point=stage?inside:(desk->pointer_valid && f.alpha>0 && !menu_open);
     desk->accessory(xy,can_point?(f.holding?3:id):0);
     if(stage)gtk_widget_queue_draw(area);
     else desk->present();

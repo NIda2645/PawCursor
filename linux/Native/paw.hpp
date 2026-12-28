@@ -57,7 +57,9 @@ static_assert(sizeof(Tick)==384 && sizeof(Plane)==56 && sizeof(Frame)==160);
 static_assert(offsetof(Tick,look)==120 && offsetof(Frame,wav)==144);
 enum Flag { Stage=1, Reset=2, Inside=4, Grab=8, ToyPlay=16,
             Drag=32, Reduced=64, NoPointer=128, MenuOpen=256, LeftHeld=512,
-            DistanceBit=1024, SampleSpace=4096, NoOutline=16384, HasLook=32768 };
+            DistanceBit=1024, SampleSpace=4096, Precision=8192, NoOutline=16384, HasLook=32768,
+            TextPointer=65536, PointerPolicy=131072, AllowOverlap=1<<21, YarnEnabled=1<<22,
+            ShapeUnavailable=1<<23, ReservedArea=1<<24 };
 enum AudioEvent { StopVoice=1<<16, WavVoice=1<<17 };
 enum Kind { Cats, Bubu, Balls, Duo };
 constexpr int count[]={89,23,16,1};
@@ -108,7 +110,8 @@ struct Settings {
     array<int,4> gain{{35,35,35,35}};
     int active=0,lang=2,toy=0,distance=0;
     bool reduced=false,find_space=false,outline=true;
-    int pointer_policy=0;
+    bool keep_clear=true;
+    int pointer_policy=4;
     Looks looks;
     bool has_previous=false,muted=false,paused=false,trail=true,play=true,yarn=true,windowed=false;
     const Pick& current() const { return slots[active]; }
@@ -351,7 +354,7 @@ struct Desktop {
     GDBusNodeInfo *iface=nullptr;
     Display* xd=nullptr;
     int cursor_event=-1;
-    bool text_cursor=false,precision_cursor=false;
+    bool text_cursor=false,precision_cursor=false,named_cursor=false;
     Window root=0;
     int xi=-1,key=0;
     guint x_source=0;
@@ -373,6 +376,7 @@ struct Desktop {
     void paint_toy(cairo_t* cr,Point origin);
     void accessory(Point p,int id);
     void input_x11();
+    void classify_cursor(const string& shape);
     void pump_x11();
     void release_x11();
     void signal(const char* data);

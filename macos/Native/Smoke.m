@@ -648,13 +648,25 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     [ui page:3];
     NSSwitch *guard=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),10);
     NSSwitch *mark=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),11);
-    check(guard && mark && guard.state==NSControlStateValueOn && mark.state==NSControlStateValueOn,
+    NSSwitch *clearance=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),12);
+    check(PCClassifyPointer(nil)==PCShapeUnavailable && PCClassifyPointer(NSCursor.arrowCursor)==0 &&
+          PCClassifyPointer(NSCursor.pointingHandCursor)==0 && PCClassifyPointer(NSCursor.IBeamCursor)==PCTextCursor &&
+          PCClassifyPointer(NSCursor.IBeamCursorForVerticalLayout)==PCTextCursor &&
+          PCClassifyPointer(NSCursor.crosshairCursor)==PCPrecision &&
+          PCClassifyPointer(NSCursor.resizeUpDownCursor)==PCPrecision,@"system pointer categories");
+    check(model.pointerPolicy==4 && clearance && clearance.state==NSControlStateValueOn &&
+          guard && mark && guard.state==NSControlStateValueOn && mark.state==NSControlStateValueOn,
           @"classic protection enabled by default");
     snap(@"07-classic-en-dark");
     guard.state=NSControlStateValueOff;
     [guard sendAction:guard.action to:guard.target];
-    check(model.pointerPolicy==1,@"classic drag choice");
-    model.pointerPolicy=0;
+    check(model.pointerPolicy==5,@"classic drag choice");
+    clearance=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),12);
+    clearance.state=NSControlStateValueOff;
+    [clearance sendAction:clearance.action to:clearance.target];
+    check(!model.keepClear && model.pointerPolicy==5,@"classic head clearance");
+    model.pointerPolicy=4;
+    model.keepClear=YES;
     ui.draft.place=savedMode;
     [ui page:3];
 #ifdef PAW_PACKS
@@ -702,10 +714,10 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     model.muted=NO;
     check([model gain:PCBalls]==61 && [model gain:PCCat]==35,@"independent gain");
     model.distance=2;model.findSpace=YES;model.reduced=YES;
-    model.slots[PCCat].place=PCClassicFollow;model.pointerPolicy=12;model.slots[PCDuo].place=PCCustom;
+    model.slots[PCCat].place=PCClassicFollow;model.pointerPolicy=12;model.keepClear=NO;model.slots[PCDuo].place=PCCustom;
     PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
     check(!restored.outline && restored.findSpace && restored.reduced && restored.distance==2 &&
-          restored.slots[PCCat].spot==-3 && restored.pointerPolicy==12 && restored.slots[PCDuo].spot==4,@"companion preferences");
+          restored.slots[PCCat].spot==-3 && restored.pointerPolicy==12 && !restored.keepClear && restored.slots[PCDuo].spot==4,@"companion preferences");
     check([restored.values isEqual:model.values] && restored.custom.valid &&
         restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");
 #ifdef PAW_PACKS

@@ -346,12 +346,12 @@ void run(App& a,int step) {
             expect(a,loaded.active==Duo && loaded.has_previous && loaded.gain[Cats]==42 &&
                    loaded.lang==2 && loaded.toy==1,"settings round trip");
             loaded.dir=a.qa+"/placement";
-            loaded.slots[Cats].spot=-3;loaded.pointer_policy=12;loaded.slots[Duo].spot=4;
+            loaded.slots[Cats].spot=-3;loaded.pointer_policy=12;loaded.keep_clear=false;loaded.slots[Duo].spot=4;
             loaded.distance=2;loaded.find_space=true;loaded.reduced=true;
             expect(a,loaded.save(),"save modes");
             Settings restored;
             restored.load(loaded.dir);
-            expect(a,restored.slots[Cats].spot==-3 && restored.pointer_policy==12 && restored.slots[Duo].spot==4 &&
+            expect(a,restored.slots[Cats].spot==-3 && restored.pointer_policy==12 && !restored.keep_clear && restored.slots[Duo].spot==4 &&
                    restored.find_space && restored.reduced && restored.distance==2,"restore modes");
         }
         a.pause(true);
@@ -392,6 +392,24 @@ void run(App& a,int step) {
     case 14: {
         if(!d.mini()) {
             snapshot(a,ui.win,"classic");
+            d.classify_cursor("vertical-text");
+            expect(a,d.named_cursor && d.text_cursor && !d.precision_cursor,"vertical text cursor");
+            for(auto name:{"crosshair","bottom_right_corner","ew-resize","sb_v_double_arrow"}) {
+                d.classify_cursor(name);
+                expect(a,!d.text_cursor && d.precision_cursor,"precision cursor");
+            }
+            d.classify_cursor("left_ptr");
+            expect(a,d.named_cursor && !d.text_cursor && !d.precision_cursor,"arrow cursor");
+            d.classify_cursor("");
+            expect(a,!d.named_cursor && !d.text_cursor && !d.precision_cursor,"unnamed cursor");
+            auto clearance=find_check(ui.win,a.word("keepClear"));
+            expect(a,clearance && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(clearance)) &&
+                   a.prefs.pointer_policy==4,"classic pointer defaults");
+            if(clearance) {
+                gtk_button_clicked(GTK_BUTTON(clearance));
+                expect(a,!a.prefs.keep_clear && a.prefs.pointer_policy==4,"classic clearance switch");
+                gtk_button_clicked(GTK_BUTTON(clearance));
+            }
             auto drag=find_check(ui.win,a.word("dragGuard"));
             auto mark=find_check(ui.win,a.word("markClick"));
             expect(a,drag && mark && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(drag)) &&
@@ -399,10 +417,10 @@ void run(App& a,int step) {
             if(drag && mark){
                 gtk_button_clicked(GTK_BUTTON(drag));
                 gtk_button_clicked(GTK_BUTTON(mark));
-                expect(a,a.prefs.pointer_policy==9,"classic guard and marker controls");
+                expect(a,a.prefs.pointer_policy==13,"classic guard and marker controls");
                 gtk_button_clicked(GTK_BUTTON(mark));
                 gtk_button_clicked(GTK_BUTTON(drag));
-                expect(a,!a.prefs.pointer_policy,"classic controls restored");
+                expect(a,a.prefs.pointer_policy==4 && a.prefs.keep_clear,"classic controls restored");
             }
             int x=0,y=0;
             if(gtk_widget_get_allocated_height(ui.win)>=660)
