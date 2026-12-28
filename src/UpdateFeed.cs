@@ -52,7 +52,7 @@ internal static class UpdateFeed
     internal const int Gitee=1,GitHub=2;
     const int FeedLimit=131072, PackageLimit=256*1024*1024;
     const string Project="/miniongk/PawCursor/";
-#if PAW_RELEASE_CHANNEL
+#if PAW_RELEASE_CHANNEL && !PAW_TEST_WIRE
     internal const string Channel="stable", Branch="main";
     const string Protocol="PawCursor-Update-1";
 #else

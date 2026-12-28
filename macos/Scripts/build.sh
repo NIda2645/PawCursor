@@ -21,12 +21,10 @@ plutil -lint "$app/Contents/Info.plist"
 
 compiler=(xcrun clang)
 publish=(dotnet publish macos/PawCursor.csproj -c Release -r "$rid" -o "$scratch/native")
-if [[ "${PAW_RUNTIME_LAB:-}" == 1 ]]; then
-    lab_root="$(absolute_dir "$scratch/runtime")"
-    bash tools/runtime/build-native.sh "$lab_root" "$app/Contents" "$rid"
-    compiler+=(-DPAW_PACKS)
-    publish+=(-p:RuntimeLab=true "-p:LabRoot=$lab_root")
-fi
+runtime_root="$(absolute_dir "$scratch/runtime")"
+bash tools/runtime/build-native.sh "$runtime_root" "$app/Contents" "$rid"
+compiler+=(-DPAW_PACKS)
+publish+=(-p:BundledRuntime=true "-p:RuntimeRoot=$runtime_root")
 "${compiler[@]}" -fobjc-arc -fblocks -O2 -Wall -Wextra -Wno-unused-parameter -Werror=return-type \
     -fvisibility=hidden -arch "$cpu" -mmacosx-version-min=14.0 -dynamiclib \
     -install_name '@rpath/libPawApp.dylib' macos/Native/*.m \

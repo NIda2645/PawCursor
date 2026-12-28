@@ -151,6 +151,12 @@ internal static class Catalog
                 List(json, "figMove", [..w.Moves, w.Normal]);
                 List(json, "toy", l.Cursors);
                 List(json, "places", w.Modes);
+        json.WriteString("classicTip", w.ClassicTip);
+        json.WriteString("dragGuard", w.DragGuard);
+        json.WriteString("markClick", w.MarkTip);
+        json.WriteString("textRegion", w.TextRegion);
+        json.WriteString("textHint", w.TextHint);
+        List(json, "textChoices", w.TextChoices);
                 List(json, "distances", w.Distances);
                 json.WriteString("distance",w.FollowSpace);
                 json.WriteString("nearby",w.FindSpace);

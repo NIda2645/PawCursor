@@ -177,6 +177,29 @@ internal static class CompanionChecks
             }
         }
     }
+    static void Classic()
+    {
+        for(int kind=0;kind<4;kind++)
+        {
+            using var sim=new Simulation();
+            var q=Payload(60,1,kind,Partner.Classic);
+            if(kind==Partner.Balls)q.Id=40;
+            Wait(sim,q,2);
+            var offset=sim.Foot-new Vec(q.X,q.Y);
+            q.X+=360;q.Y-=110;sim.Advance(q);
+            Require((sim.Foot-new Vec(q.X,q.Y)-offset).Length<.01,"classic attachment "+kind);
+            q.Flags=Tick.Drag|Tick.Held;q.Buttons=1;sim.Advance(q);
+            var stop=sim.Foot;
+            q.Buttons=0;q.X-=485;Wait(sim,q,.28);
+            Require((sim.Foot-stop).Length<.01 && sim.Render(q).Alpha==1,"classic drag");
+            q.Flags=Tick.TextPointer;sim.Advance(q);
+            Require(sim.Render(q).Alpha==1,"text visible by default");
+            q.Flags|=ClassicFollow.HideOnText*Tick.PointerPolicy;sim.Advance(q);
+            Require(sim.Render(q).Alpha==0,"opt-in hiding");
+            q.Flags=0;q.Spot=Partner.Smart;sim.Advance(q);
+            Require(sim.Render(q).Alpha==1,"policy leaked into Smart");
+        }
+    }
     public static void Verify()
     {
         foreach(int block in new[]{0,Tick.Drag,Tick.Reduce,Tick.NoPointer,Tick.Menu,Tick.Precision})Swats(block);
@@ -189,6 +212,7 @@ internal static class CompanionChecks
             for(int phase=0;phase<6;phase++)PreviewFlick(hz,size,sign,2+phase*.055);
         }
         Fixed();
+        Classic();
         DistanceAndSound();
         Budgets();
         Console.WriteLine("Companion: buttons, drag, menus, 126 flights, 72 orbits, sound, recovery, 20 pins and sampling limits OK.");

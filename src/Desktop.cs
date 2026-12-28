@@ -12,21 +12,15 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
-#if PAW_PACKS
-[assembly: System.Reflection.AssemblyVersion("2.3.0.1")]
-[assembly: System.Reflection.AssemblyFileVersion("2.3.0.1")]
-[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-runtime.lab")]
-#else
-[assembly: System.Reflection.AssemblyVersion("2.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.4.0.0")]
 
 #if PAW_ANIMAL_LAB
-[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-animals-local.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.4.0-animals-local.1")]
 #elif PAWCURSOR_PREVIEW
-[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0-redpanda-preview.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.4.0-redpanda-preview.1")]
 #else
-[assembly: System.Reflection.AssemblyInformationalVersion("2.3.0")]
-#endif
+[assembly: System.Reflection.AssemblyInformationalVersion("2.4.0")]
 #endif
 partial class DesktopCat : Form
 {
@@ -150,17 +144,14 @@ partial class DesktopCat : Form
     readonly HashSet<string> seen = new HashSet<string>();
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
-#if PAW_PACKS
-    internal const string Edition="PawCursor   ·   Runtime Lab";
-    const string Profile="PawCursorRuntimeLab", Channel=@"Local\PawCursor.RuntimeLab.", ProductLabel="PawCursor · Runtime Lab";
-#elif PAW_ANIMAL_LAB
+#if PAW_ANIMAL_LAB
     internal const string Edition="PawCursor   ·   Animal Lab";
     const string Profile="PawCursor-AnimalLab", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
 #elif PAWCURSOR_PREVIEW
-    internal const string Edition="PawCursor   2.3  ·  Red Panda";
+    internal const string Edition="PawCursor   2.4  ·  Red Panda";
     const string Profile="PawCursorFusion-RedPanda", Channel=@"Local\PawCursor.RedPanda.", ProductLabel="PawCursor Red Panda";
 #else
-    internal const string Edition="PawCursor   2.3";
+    internal const string Edition="PawCursor   2.4";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
 #endif
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");
@@ -188,7 +179,7 @@ partial class DesktopCat : Form
     {
         public Point pointer;
         public int press, raw, scroll, volume, toy;
-        public bool grab, busy, reset, toyReaction, dragging, precision, menu, noPointer, leftHeld;
+        public bool grab, busy, reset, toyReaction, dragging, precision, textPointer, menu, noPointer, leftHeld;
         public string demo;
         public double time, dt;
     }
@@ -208,7 +199,7 @@ partial class DesktopCat : Form
             Book = roster, Legacy = legacy, HasKey = hotkeyRegistered, Saved = saved,
             PauseKey=pauseKey, HasPause=pauseRegistered, StudioKey=studioShortcut, MiddleKey=middleShortcut,
             Reduce=reducedMotion, Fullscreen=hideFullscreen,
-            FindSpace=findSpace, Distance=guide.Distance, SampleCount=probe.Gate.Count,
+            FindSpace=findSpace, Distance=guide.Distance, PointerPolicy=guide.Policy, SampleCount=probe.Gate.Count,
             SampleMs=probe.Gate.LastMs, Cooling=probe.Gate.Cooling(clock.Elapsed.TotalSeconds),
             SampleFailed=probe.Gate.Failed,
             ArtReady = artReady, PrivacyReady = privacyReady,
@@ -316,7 +307,7 @@ partial class DesktopCat : Form
 #if PAW_PACKS
             if(settingsId>=PawCatalog.BuiltInCount)settingsId=0;
 #endif
-            string line1 = String.Join(",", settingsId, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0);
+            string line1 = String.Join(",", settingsId, selected, levels[roster.Levels[0]], yarn ? 1 : 0, lang, hideFromCapture ? 1 : 0, cursorToy, laserTrail ? 1 : 0, toyReaction ? 1 : 0, pauseKey, middleShortcut?1:0, reducedMotion?1:0, hideFullscreen?1:0, studioShortcut?1:0, 2, guide.Distance, findSpace?1:0, Cat.BodyOutline?1:0, guide.Policy);
             string body = String.IsNullOrEmpty(customCursorPath) ? line1 : line1 + Environment.NewLine + customCursorPath;
             Roster.AtomicWrite(config, body);
             Roster.AtomicWrite(PartnerFile, roster.Serialize());
@@ -382,6 +373,7 @@ partial class DesktopCat : Form
                                 // Permission to inspect pixels belongs to this profile only.
                                 findSpace=source==config && values[16]==1;
                                 Cat.BodyOutline=Cat.ReadOutline(values);
+                                if(values.Length>=19)guide.Policy=values[18];
                             }
                         }
                     }
@@ -696,6 +688,7 @@ partial class DesktopCat : Form
         wheel = 0;
         input.dragging=dragging;
         input.precision=IsPrecise(cursor.cursor,dragging);
+        input.textPointer=cursor.cursor==Cursors.IBeam.Handle;
         input.menu=systemMenu;
         input.busy = cursor.cursor == Cursors.WaitCursor.Handle || cursor.cursor == Cursors.AppStarting.Handle;
         int vol = Down(0xAF) ? 1 : Down(0xAE) ? -1 : Down(0xAD) ? -2 : 0;
@@ -893,7 +886,7 @@ partial class DesktopCat : Form
                     app.desktopRequested=desktop;
                     app.openOnLaunch=Array.IndexOf(args,"--studio")>=0;
                     app.startOnDesktop=Array.IndexOf(args,"--desktop")>=0;
-#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB || PAW_PACKS
+#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB
                     if(!test && !app.startOnDesktop)app.openOnLaunch=true;
 #endif
                     Application.Run(app);

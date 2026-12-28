@@ -18,7 +18,7 @@ bool has_owner(GDBusConnection* bus,const char* name) {
     return active;
 }
 constexpr const char* help=
-    "PawCursor 2.3.0\n"
+    "PawCursor 2.4.0\n"
     "  pawcursor [--studio | --desktop | --previous | --pause | --resume |\n"
     "             --toggle | --mute | --status | --quit | --version | --help]\n"
     "Open the studio again with the application launcher or pawcursor --studio.\n"
@@ -111,6 +111,11 @@ bool App::advance(bool force) {
               (grab?Grab:0)|(prefs.play?ToyPlay:0)|(drag?Drag:0)|(reduce?Reduced:0)|
               (!stage && !desk->pointer_valid?NoPointer:0)|(menu_open?MenuOpen:0)|
               ((buttons&1)?LeftHeld:0)|(prefs.distance*DistanceBit)|(sample?SampleSpace:0);
+    if(!stage && p.spot==-3) {
+        flags|=prefs.pointer_policy<<17;
+        if(desk->text_cursor)flags|=65536;
+        if(desk->precision_cursor)flags|=8192;
+    }
     Tick q{double(w),double(h),double(scale),xy.x,xy.y,last?clamp(t-last,.001,.06):.016,
            p.x*w,p.y*h,p.kind,p.art(),p.size,stage?-1:p.spot,flags,pressed,wheel,action,id,
            prefs.muted?0:prefs.gain[p.kind],last_monitor,desk->bounds.x,desk->bounds.y,desk->focus_id};
@@ -308,17 +313,13 @@ bool App::init() {
     }
 #ifdef PAW_PACKS
     // Resolve saved pack keys against the installed catalog from the outset.
-    // Legacy settings are a read-only migration source, never a save target.
     poll_packs();
     // The QA output folder may contain snapshots from a previous smoke run.
     // Start with fresh defaults even before desktop/backend initialization.
     if(testing)prefs.dir=qa+"/settings";
     else {
-        string legacy=string(g_get_user_config_dir())+"/pawcursor";
-        string lab=legacy+"-lab";
-        prefs.load(g_file_test((lab+"/settings.ini").c_str(),G_FILE_TEST_EXISTS)?lab:legacy);
-        prefs.dir=lab;
-        if(!res.custom(lab+"/toy.png") && !res.custom(legacy+"/toy.png") && prefs.toy==6)
+        prefs.load(string(g_get_user_config_dir())+"/pawcursor");
+        if(!res.custom(prefs.dir+"/toy.png") && prefs.toy==6)
             prefs.toy=0;
     }
     res.bind(prefs);
@@ -368,7 +369,7 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
-            "PawCursor 2.3.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
+            "PawCursor 2.4.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
             mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
             frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates,
             picture.samples,picture.sample_state);

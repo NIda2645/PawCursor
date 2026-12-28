@@ -235,9 +235,9 @@ void run(App& a,int step) {
             expect(a,std::find(set.begin(),set.end(),id)!=set.end(),"all presets reachable from gallery");
             for(int j=0;j<13;j++)expect(a,*a.move(Pick{Cats,id},j),"animal action label");
         }
-        for(int kind=0;kind<4;++kind)for(int mode=0;mode<7;++mode) {
+        for(int kind=0;kind<4;++kind)for(int mode=0;mode<8;++mode) {
             Pick p{kind};p.choose_spot(mode);
-            expect(a,p.choice()==mode && p.spot==(mode==6?-2:mode-1),"picker mode mapping");
+            expect(a,p.choice()==mode && p.spot==(mode==7?-3:mode==6?-2:mode-1),"picker mode mapping");
         }
         ui.select(Cats,panda);
         break;
@@ -335,12 +335,12 @@ void run(App& a,int step) {
             expect(a,loaded.active==Duo && loaded.has_previous && loaded.gain[Cats]==42 &&
                    loaded.lang==2 && loaded.toy==1,"settings round trip");
             loaded.dir=a.qa+"/placement";
-            loaded.slots[Cats].spot=-2;loaded.slots[Duo].spot=4;
+            loaded.slots[Cats].spot=-3;loaded.pointer_policy=12;loaded.slots[Duo].spot=4;
             loaded.distance=2;loaded.find_space=true;loaded.reduced=true;
             expect(a,loaded.save(),"save modes");
             Settings restored;
             restored.load(loaded.dir);
-            expect(a,restored.slots[Cats].spot==-2 && restored.slots[Duo].spot==4 &&
+            expect(a,restored.slots[Cats].spot==-3 && restored.pointer_policy==12 && restored.slots[Duo].spot==4 &&
                    restored.find_space && restored.reduced && restored.distance==2,"restore modes");
         }
         a.pause(true);

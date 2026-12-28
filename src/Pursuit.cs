@@ -109,6 +109,32 @@ internal sealed class Pursuit
         curb=speed*Math.Sqrt(normal.x*normal.x+.72*.72*normal.z*normal.z);
         pivoting=backing=false;
     }
+    // A cursor attachment has no acceleration or catch-up phase. Only the
+    // pose is filtered. Derive the gait from the distance actually covered,
+    // never extrapolate a position from the velocity or from the last frame.
+    public void Attach(V at,double face,double dt,bool reset,bool strike,bool reduced)
+    {
+        V step=at-center;
+        double dist=step.Length;
+        center=at;
+        previous=cursor;
+        chaseVel=new V();
+        travel=reset || reduced ? new V() : step/Math.Max(dt,dist/590);
+        speed=travel.Length;
+        if(speed>32 && !strike)
+        {
+            double heading=Math.Atan2(travel.x,travel.z);
+            face+=Ease.Delta(heading-face)*Ease.Ramp(speed,32,120);
+        }
+        double gap=Ease.Delta(face-yaw);
+        double limit=(strike?32:13)*dt;
+        double turn=reset || reduced?gap:Ease.Bound(gap,-limit,limit);
+        yaw=target=Ease.Delta(yaw+turn);
+        turnRate=reset || reduced?0:turn/dt;
+        pivoting=Math.Abs(turnRate)>.10;
+        curb=Math.Max(speed,Math.Abs(turnRate)*12);
+        backing=false;
+    }
     bool backing;
     public void Follow(V goal,V lead,double dt,bool freeze,bool brake,bool fastReturn)
     {

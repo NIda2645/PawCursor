@@ -12,7 +12,8 @@ internal static class UpdateChecks
     static string root,scenario;
     internal static int Requests,Downloads;
     static int assertions;
-    const string App="win-x64-msi",Current="2.3.0";
+    const string App="win-x64-msi";
+    internal const string Current="2.3.0";
     static CancellationToken None {get{return CancellationToken.None;}}
     internal static void Reset(string repo,string test)
     {

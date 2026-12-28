@@ -14,7 +14,7 @@ Pick load_pick(GKeyFile *k,int kind,const char* section) {
     Pick p{kind};
     p.index=integer(k,section,"index",0,count[kind]-1,kind==Balls?15:0);
     p.size=integer(k,section,"size",0,2,1);
-    p.spot=integer(k,section,"spot",-2,4,-1);
+    p.spot=integer(k,section,"spot",-3,4,-1);
     p.monitor=integer(k,section,"display",-1,127,-1);
     p.x=integer(k,section,"x",0,10000,7400)*.0001;
     p.y=integer(k,section,"y",0,10000,7200)*.0001;
@@ -66,6 +66,8 @@ void Settings::load(string directory) {
     distance=integer(file,"studio","distance",0,2,0);
     reduced=integer(file,"studio","reduced",0,1,0);
     find_space=integer(file,"studio","find_space",0,1,0);
+    pointer_policy=integer(file,"studio","pointer_policy",0,15,0);
+    if((pointer_policy&6)==6)pointer_policy=0;
     muted=integer(file,"studio","muted",0,1,0);
     paused=integer(file,"studio","paused",0,1,0);
     trail=integer(file,"studio","trail",0,1,1);
@@ -116,7 +118,7 @@ bool Settings::save() const {
     GKeyFile* file=g_key_file_new();
     auto set=[&](const char* key,int n){ g_key_file_set_integer(file,"studio",key,n); };
     set("active",active);set("language",lang);set("toy",toy);set("muted",muted);
-    set("distance",distance);set("reduced",reduced);set("find_space",find_space);
+    set("distance",distance);set("reduced",reduced);set("find_space",find_space);set("pointer_policy",pointer_policy);
     set("paused",paused);set("trail",trail);set("reaction",play);set("yarn",yarn);set("windowed",windowed);
     set("outline",outline);
     for(auto row:looks){

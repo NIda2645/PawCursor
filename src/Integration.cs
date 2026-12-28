@@ -14,9 +14,8 @@ partial class DesktopCat
     readonly Overlay overlay = new Overlay();
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
     readonly string[] predecessors={
-#if PAW_PACKS
-        @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.AnimalLab.Exit", @"Local\PawCursor.RedPanda.Exit",
-#elif PAW_ANIMAL_LAB
+        @"Local\PawCursor.RuntimeLab.Exit",
+#if PAW_ANIMAL_LAB
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.RedPanda.Exit",
 #elif PAWCURSOR_PREVIEW
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit", @"Local\PawCursor.Nearby.Exit",
@@ -328,7 +327,7 @@ partial class DesktopCat
         var sample=new FrameInput{
             x=input.pointer.X,y=input.pointer.Y,time=input.time,dt=input.dt,reset=reset,
             press=studio.Visible?0:input.raw,scroll=studio.Visible?0:input.scroll,
-            dragging=input.dragging,precision=input.precision,menu=input.menu,
+            dragging=input.dragging,precision=input.precision,textPointer=input.textPointer,menu=input.menu,
             leftHeld=!studio.Visible && input.leftHeld,
             noPointer=!visible,reduced=reducedMotion,caret=caret
         };
@@ -349,7 +348,7 @@ partial class DesktopCat
             if(!Visible)Show();
         }
         else if(Visible)Hide();
-        overlay.PlaceScene(companions.Actors,alpha);
+        overlay.PlaceScene(companions.Actors,alpha,guide);
         if(input.time>raise)
         {
             if(role.Duo)SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x13);

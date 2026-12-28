@@ -32,7 +32,7 @@ partial class DesktopCat
             unit = unit,
             press = test?input.press:input.raw,
             dragging = input.dragging, precision = input.precision, menu = input.menu,
-            leftHeld = input.leftHeld,
+            leftHeld = input.leftHeld, textPointer=input.textPointer,
             noPointer = input.noPointer, reduced = reducedMotion, caret=caret,
             scroll = input.scroll,
             volume = input.volume,
@@ -49,6 +49,7 @@ partial class DesktopCat
         else guide.Cat(kitten,DesktopRole,area,dpi,frame);
 
         Point origin=PaintCat(kitten.x,kitten.y,unit,test?coat:DesktopRole.Id,kitten.pose,input.time);
+        if(!test)guide.Mark(bmpGraphics,area.X+origin.X,area.Y+origin.Y);
         float drawX=(float)(kitten.x-origin.X), drawY=(float)(kitten.y-origin.Y);
         var pose = new Pose
         {

@@ -30,6 +30,7 @@ sealed partial class StudioWindow : Form
         public bool Legacy, HasKey=true, Saved=true, ArtReady=true, PrivacyReady=true;
         public bool HasPause=true, StudioKey=true, MiddleKey, Reduce, Fullscreen=true;
         public int PauseKey=1;
+        public int PointerPolicy;
         public bool FindSpace,Cooling,SampleFailed;
         public int Distance,SampleCount;
         public double SampleMs;
@@ -648,7 +649,7 @@ sealed partial class StudioWindow : Form
         base.OnMouseDown(e);
         focus=-1;
         FindZone(e.Location,out pressedTag,out pressedId);
-        if(places && pressedTag!="spot" && pressedTag!="place" && pressedTag!="pin")
+        if(places && pressedTag!="spot" && pressedTag!="place" && pressedTag!="pin" && pressedTag!="guardPage")
         {
             places=false;pinAt=0;
             pressedTag="";Invalidate();return;
@@ -692,6 +693,7 @@ sealed partial class StudioWindow : Form
 #endif
         if(tag=="stage") return;
         if(tag=="audio"){activeTab=3;settingsTab=0;Invalidate();return;}
+        if(tag=="guardPage"){places=false;activeTab=settingsTab=3;focus=-1;Invalidate();return;}
         if(tag=="preferences"){settingsTab=idx;Invalidate();return;}
         if(tag=="try"){BeginTry();return;}
         if(tag=="back"){EndTry();return;}
@@ -702,7 +704,8 @@ sealed partial class StudioWindow : Form
             else Badge(current.Paused?words.Paused:Book.Muted?words.MutedAll:words.SilentGroup,1.7);
             return;
         }
-        if(tag=="distance" || tag=="findSpace" || tag=="reduce" || tag=="fullscreen" || tag=="pauseKey" || tag=="middleKey" || tag=="studioKey")
+        if(tag=="dragGuard" || tag=="overText" || tag=="markClick" ||
+            tag=="distance" || tag=="findSpace" || tag=="reduce" || tag=="fullscreen" || tag=="pauseKey" || tag=="middleKey" || tag=="studioKey")
         {if(ComfortChanged!=null)ComfortChanged(tag,idx);return;}
         if(tag=="apply"){Confirm();return;}
         if(tag=="previous"){if(PreviousRequested!=null)PreviousRequested();return;}

@@ -12,6 +12,15 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     return noErr;
 }
 
+// currentSystemCursor can return a fresh object for the same cursor.
+// Compare the cursor itself, never an image of the desktop or editor.
+static BOOL samePointer(NSCursor *cursor, NSCursor *sample) {
+    if (!cursor || !sample) return NO;
+    if ([cursor isEqual:sample]) return YES;
+    if (!NSEqualPoints(cursor.hotSpot,sample.hotSpot) || !NSEqualSizes(cursor.image.size,sample.image.size)) return NO;
+    return [cursor.image.TIFFRepresentation isEqualToData:sample.image.TIFFRepresentation];
+}
+
 @implementation PCApp {
     EventHotKeyRef _shortcut;
     EventHandlerRef _handler;
@@ -25,7 +34,8 @@ static OSStatus shortcutPressed(EventHandlerCallRef handler, EventRef event, voi
     BOOL _reset, _drag, _suspended, _asleep, _lastStage, _menuOpen, _manualTest;
     NSInteger _menuLanguage, _soundRole;
     int _foreground;
-    CFTimeInterval _nextFocus;
+    CFTimeInterval _nextFocus, _nextShape;
+    int _pointerFlags;
 #ifdef PAW_PACKS
     NSTimer *_packTimer;
     BOOL _exchanging, _showImported;
@@ -499,7 +509,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
     NSScreen *screen=stage ? _studio.window.screen : PCScreen(global,fixed ? pick.display : 0);
     if (!screen) return;
     uint32_t display=PCScreenID(screen);
-    BOOL closeFollow=pick.place==PCPlayful && !_model.reduced;
+    BOOL closeFollow=(pick.place==PCPlayful || pick.place==PCClassicFollow) && !_model.reduced;
     NSRect bounds=stage ? _studio.stage.bounds : (closeFollow ? screen.frame : screen.visibleFrame);
     if (NSWidth(bounds)<80 || NSHeight(bounds)<80) return;
     NSPoint p=stage ? [_studio.stage convertPoint:[_studio.window convertPointFromScreen:global] fromView:nil] :
@@ -557,6 +567,18 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
         (_drag ? PCDrag : 0) | ((down&1) && !overUpdates ? PCHeld : 0) | (menu ? PCMenu : 0) |
         ((_model.reduced && !stage) ? PCReduce : 0) | ((int)_model.distance*PCDistance) |
         (sample ? PCSample : 0) | (_model.outline ? 0 : PCHideOutline);
+    if (!stage && pick.place==PCClassicFollow) {
+        if (now>=_nextShape || _reset || _buttons) {
+            _nextShape=now+.065;
+            NSCursor *shape=NSCursor.currentSystemCursor;
+            _pointerFlags=0;
+            if (samePointer(shape,NSCursor.IBeamCursor) || samePointer(shape,NSCursor.IBeamCursorForVerticalLayout))
+                _pointerFlags=PCTextCursor;
+            else if (samePointer(shape,NSCursor.crosshairCursor) || samePointer(shape,NSCursor.resizeLeftRightCursor) ||
+                     samePointer(shape,NSCursor.resizeUpDownCursor)) _pointerFlags=PCPrecision;
+        }
+        request.flags|=_pointerFlags | ((int)_model.pointerPolicy*PCPolicy);
+    }
     if (pick.group) {
         NSDictionary *saved=stage ? _studio.draftOutfits : _model.outfits;
 #ifdef PAW_PACKS

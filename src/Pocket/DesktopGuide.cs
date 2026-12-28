@@ -21,7 +21,15 @@ namespace Pocket
         double expires;
         public SpaceMap Nearby { private get; set; }
         public RectangleF Footprint { get; private set; }
-        public byte Alpha { get { return 255; } }
+        readonly ClassicFollow follow=new ClassicFollow();
+        bool classic;
+        int policy;
+        public int Policy { get { return policy; } set { policy=ClassicFollow.Sanitize(value); } }
+        public byte Alpha { get { return classic && follow.Hidden?(byte)0:(byte)255; } }
+        public void Mark(Graphics g,double left,double top)
+        {
+            if(classic)follow.Paint(g,left,top,scale);
+        }
         public bool Audible { get; private set; }
 
         static double Fit(double v, double lo, double hi)
@@ -36,6 +44,8 @@ namespace Pocket
             unavailable=f.noPointer;
             pointer=unavailable && started && !f.reset ? previous : new Vec(f.x,f.y);
             caret=f.caret;
+            bool next=role.Spot==Partner.Classic;
+            if(next!=classic){classic=next;f.reset=true;}
             if(!started || f.reset)
             {
                 started=f.reset=true;
@@ -48,6 +58,16 @@ namespace Pocket
             previous=pointer;
             sinceMove+=dt;
             settled=speed<5 ? settled+dt : 0;
+            if(classic)
+            {
+                smart=playAllowed=touching=false;
+                quiet=true;
+                follow.Begin(ref f,pointer,work,scale,policy);
+                protective=follow.Protected;
+                Audible=!protective && !f.reduced;
+                if(role.Kind==Partner.Cat && f.press>2)f.press=3;
+                return;
+            }
             smart=!role.Fixed && (role.Spot==Partner.Smart || f.reduced);
             quiet=smart || role.Fixed;
             // Holding the follow target still is independent of performing a
@@ -229,7 +249,26 @@ namespace Pocket
             }
             else if(smart && !circle)target=Destination(role,work,u,f.reset,f.reduced,f.fastPull);
             f.guided=quiet;
-            f.anchored=role.Fixed;
+            f.anchored=role.Fixed || classic;
+            if(classic)
+            {
+                double reach=Pursuit.Radius;
+#if PAW_ANIMALS
+                Creature animal=AnimalBook.Get(role.Id);
+                if(animal!=null && AnimalMotion.UsesOwnStrike(animal))reach=AnimalMotion.Reach(animal);
+#endif
+                Vec at=follow.Foot(u,reach,work);
+                f.classic=true;
+                f.lockX=at.X-work.Left;
+                f.lockY=at.Y-work.Top;
+                f.face=-follow.Side*Math.PI/4;
+                f.fastPull=false;
+                // Don't reach across a whole window while yielding or at a
+                // clamped screen edge. The click mark still uses the real tip.
+                f.directHit=follow.Near && Math.Abs(pointer.Y-at.Y-reach*u*Axes.Below*Math.Sqrt(.5))<5*u;
+                target=at+new Vec(-follow.Side*reach*u*Math.Sqrt(.5),reach*u*Axes.Below*Math.Sqrt(.5));
+                if(f.directHit)target=pointer;
+            }
             f.allowPet=pet;
             f.pointerSpeed=speed*scale/u;
             f.gazeX=pointer.X-work.Left;
@@ -246,6 +285,7 @@ namespace Pocket
 
         public void Cast(Companions cast,Partner role,RectangleF work,float dpi,FrameInput f)
         {
+            f.unit=dpi*role.DollScale;
             Begin(role,work,dpi,ref f);
             if(f.reset)cast.Start(role,work,dpi,pointer,false);
             double u=cast.Unit;
@@ -262,7 +302,9 @@ namespace Pocket
                 else actors.Pin(target-new Vec(0,(Wardrobe.Height(role.ArtId)*.5)*u));
             }
             if(f.press!=0 || f.scroll!=0)cast.React(f.press,f.scroll,pointer);
-            cast.Advance(dt,pointer,target,smart || !protective,smart,!circle && !protective && (!quiet || pet));
+            if(classic)
+                cast.Advance(dt,pointer,follow.FigureCenter(role,u),false,false,!protective && !f.reduced,true);
+            else cast.Advance(dt,pointer,target,smart || !protective,smart,!circle && !protective && (!quiet || pet));
             Footprint=role.Duo ? Box(cast.Duet.CatFoot,77*u,102*u,15*u) : RectangleF.Empty;
             bool risk=role.Duo && Blocked(cast.Duet.CatFoot,73*u,100*u,12*u);
             for(int i=0;i<actors.Count;i++)

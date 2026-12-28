@@ -22,7 +22,7 @@ bool private_package(const string& path,const string& name,int64_t expected) {
     if(path.empty() || !g_path_is_absolute(path.c_str()) || path!=take(g_canonicalize_filename(path.c_str(),nullptr)))return false;
     string folder=take(g_path_get_dirname(path.c_str()));
     string parent=take(g_path_get_dirname(folder.c_str()));
-    if(parent!=string(g_get_home_dir())+"/.cache/PawCursorRuntimeLab/Updates" || path!=folder+"/"+name)return false;
+    if(parent!=string(g_get_home_dir())+"/.cache/PawCursor/Updates" || path!=folder+"/"+name)return false;
     GStatBuf file{},dir{};
     return !g_lstat(folder.c_str(),&dir) && S_ISDIR(dir.st_mode) && dir.st_uid==geteuid() &&
         !(dir.st_mode&0077) && !g_lstat(path.c_str(),&file) && S_ISREG(file.st_mode) &&

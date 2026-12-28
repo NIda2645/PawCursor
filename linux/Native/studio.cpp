@@ -120,7 +120,7 @@ GtkWidget* list(const std::vector<string>& labels,int current) {
 int which(GtkWidget* w){return gtk_combo_box_get_active(GTK_COMBO_BOX(w));}
 void placement(Studio& ui,GtkWidget* line) {
     if(ui.a.desk->mini())return;
-    static constexpr int order[]={0,6,1,2,3,4,5};
+    static constexpr int order[]={0,6,7,1,2,3,4,5};
     std::vector<string> labels;
     int active=0;
     for(int i:order) {
@@ -130,7 +130,7 @@ void placement(Studio& ui,GtkWidget* line) {
     auto choice=put(line,list(labels,active));
     on(choice,"changed",[&ui,choice]{
         int n=which(choice);
-        if(n<0 || n>=7)return;
+        if(n<0 || n>=8)return;
         auto p=ui.a.draft;
         p.choose_spot(order[n]);
         if(p.spot==4)ui.page=3;
@@ -958,6 +958,31 @@ void Studio::settings(GtkWidget* parent) {
     auto place=put(parent,box(true,8));
     put(place,text(a.word("mode"),"section"),true);
     placement(*this,place);
+    if(a.draft.spot==-3) {
+        put(parent,note(a.word("classicTip")));
+        put(parent,check(a.word("dragGuard"),!(a.prefs.pointer_policy&1),[this]{
+            a.prefs.pointer_policy^=1;a.change();
+        }));
+        put(parent,check(a.word("markClick"),!(a.prefs.pointer_policy&8),[this]{
+            a.prefs.pointer_policy^=8;a.change();
+        }));
+        if(a.desk->cursor_event>=0) {
+            auto row=put(parent,box(true,8));
+            put(row,text(a.word("textRegion"),"section"),true);
+            std::vector<string> choices;
+            for(int i=0;i<3;i++)choices.emplace_back(a.word("textChoices",i));
+            auto policy=put(row,list(choices,(a.prefs.pointer_policy&6)/2));
+            on(policy,"changed",[this,policy]{
+                int mode=which(policy);
+                if(mode>=0 && mode<3){
+                    a.prefs.pointer_policy=(a.prefs.pointer_policy&~6)|(mode<<1);
+                    a.change();
+                }
+            });
+            put(parent,note(a.word("textHint")));
+        }
+        return;
+    }
     put(parent,note(a.word(a.draft.spot==-2?"playTip":a.draft.spot==-1?"smartTip":"parkTip")));
     if(a.draft.spot==-2)return;
     if(a.draft.spot==-1) {

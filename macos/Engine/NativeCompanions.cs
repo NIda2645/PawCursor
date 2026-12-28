@@ -50,7 +50,7 @@ internal sealed class NativeCompanions : IDisposable
         scratch=Directory.CreateTempSubdirectory("PawCursor-view-");
         string home=testing?scratch.FullName:Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "PawCursorRuntimeLab");
+            "PawCursor");
         if(!Path.IsPathFullyQualified(home))throw new IOException("No local companion directory");
         library=new CompanionLibrary(Path.Combine(home,"Companions"));
         library.Prepare();

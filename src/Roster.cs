@@ -9,7 +9,7 @@ using Pocket;
 internal struct Partner : IEquatable<Partner>
 {
     public const int Cat=0, Bubu=1, Balls=2, Pair=3;
-    public const int Playful=-2, Smart=-1, Custom=4;
+    public const int Classic=-3, Playful=-2, Smart=-1, Custom=4;
     public int Kind, Id, Size, Spot; // negative follows, 0..3 corners, 4 custom point
     public Point Pin;
     public bool Figure { get { return Kind==Bubu || Kind==Balls; } }
@@ -39,7 +39,7 @@ internal struct Partner : IEquatable<Partner>
     {
         get
         {
-            if(Kind<Cat||Kind>Pair||Size<0||Size>2||Spot<Playful||Spot>Custom)return false;
+            if(Kind<Cat||Kind>Pair||Size<0||Size>2||Spot<Classic||Spot>Custom)return false;
             if(Math.Abs((long)Pin.X)>1000000||Math.Abs((long)Pin.Y)>1000000)return false;
             switch(Kind)
             {

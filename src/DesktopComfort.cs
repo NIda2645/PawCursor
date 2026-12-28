@@ -150,6 +150,9 @@ partial class DesktopCat
         if(option=="middleKey")middleShortcut=!middleShortcut;
         if(option=="reduce")reducedMotion=!reducedMotion;
         if(option=="distance" && id>=0 && id<3)guide.Distance=id;
+        if(option=="dragGuard")guide.Policy^=Pocket.ClassicFollow.AllowDrag;
+        if(option=="markClick")guide.Policy^=Pocket.ClassicFollow.NoMark;
+        if(option=="overText" && id>=0 && id<3)guide.Policy=(guide.Policy&~6)|(id<<1);
         if(option=="findSpace"){findSpace=!findSpace;probe.Stop();inspectAt=0;}
         if(option=="fullscreen"){hideFullscreen=!hideFullscreen;checkScreenAt=0;}
         if(keys)RegisterShortcut();

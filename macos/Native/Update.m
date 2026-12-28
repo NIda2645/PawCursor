@@ -162,8 +162,8 @@ static void note(NSView *page, NSRect rect, NSString *text) {
         ![path.lastPathComponent isEqual:_fileName] ||
         ![path.pathExtension.lowercaseString isEqual:@"dmg"] ||
         ![path.stringByStandardizingPath isEqual:path]) return NO;
-    // The bridge creates a unique directory for this ticket in the lab cache.
-    NSString *root=[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/PawCursorRuntimeLab/Updates"];
+    // The bridge creates a unique directory for this ticket in the update cache.
+    NSString *root=[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/PawCursor/Updates"];
     NSString *folder=path.stringByDeletingLastPathComponent;
     if (![folder.stringByDeletingLastPathComponent isEqual:root] ||
         ![folder.stringByResolvingSymlinksInPath isEqual:

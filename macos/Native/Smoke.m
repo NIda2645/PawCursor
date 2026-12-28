@@ -500,10 +500,10 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     check([PCPick load:@{@"index":@2} kind:PCBubu].model==4,@"reserved expression slots");
     testSpace();
     check(!model.findSpace && !model.reduced && model.distance==0,@"private by default");
-    for (int kind=0;kind<4;kind++) for(int i=0;i<7;i++) {
+    for (int kind=0;kind<4;kind++) for(int i=0;i<8;i++) {
         PCPick *p=[PCPick load:@{@"place":@(i)} kind:kind];
-        check(p.place==i && p.spot==(i==PCPlayful ? -2 : i-1) && p.fixed==(p.spot>=0),
-              @"all seven modes for all four partner groups");
+        check(p.place==i && p.spot==(i==PCClassicFollow ? -3 : i==PCPlayful ? -2 : i-1) && p.fixed==(p.spot>=0),
+              @"all eight modes for all four partner groups");
     }
     for (int i=0;i<7;i++) check([model toyImage:i].valid,@"toy assets");
     for (int k=0;k<4;k++) {
@@ -688,10 +688,10 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     model.muted=NO;
     check([model gain:PCBalls]==61 && [model gain:PCCat]==35,@"independent gain");
     model.distance=2;model.findSpace=YES;model.reduced=YES;
-    model.slots[PCCat].place=PCPlayful;model.slots[PCDuo].place=PCCustom;
+    model.slots[PCCat].place=PCClassicFollow;model.pointerPolicy=12;model.slots[PCDuo].place=PCCustom;
     PCModel *restored=[[PCModel alloc] initForTest:YES values:model.values];
     check(!restored.outline && restored.findSpace && restored.reduced && restored.distance==2 &&
-          restored.slots[PCCat].spot==-2 && restored.slots[PCDuo].spot==4,@"companion preferences");
+          restored.slots[PCCat].spot==-3 && restored.pointerPolicy==12 && restored.slots[PCDuo].spot==4,@"companion preferences");
     check([restored.values isEqual:model.values] && restored.custom.valid &&
         restored.slots[PCBubu].place==5 && restored.previous.kind==PCDuo,@"preference round trip");
 #ifdef PAW_PACKS

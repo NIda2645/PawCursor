@@ -40,7 +40,7 @@ internal static unsafe class UpdateBridge
         var home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if(!Path.IsPathFullyQualified(home))throw new IOException("Missing home directory.");
         var folder=OperatingSystem.IsMacOS()?Path.Combine(home,"Library","Caches"):Path.Combine(home,".cache");
-        return Path.Combine(folder,"PawCursorRuntimeLab","Updates");
+        return Path.Combine(folder,"PawCursor","Updates");
     }
 
     static int Reply(Span<byte> buffer,string state,UpdateOffer item=null,int ticket=0,string path="")

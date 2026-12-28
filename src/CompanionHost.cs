@@ -51,18 +51,9 @@ partial class DesktopCat
     {
         string appData=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string dir=Path.Combine(appData,Profile);
-        // One-time, read-only migration. Never edit the stable application's settings.
-        if(!Directory.Exists(dir))
-        {
-            Directory.CreateDirectory(dir);
-            foreach(string name in new[]{"settings.txt","partners.txt","outfits-v1.txt"})
-            {
-                string old=Path.Combine(appData,"PawCursorFusion",name);
-                try{
-                    if(File.Exists(old) && new FileInfo(old).Length<=65536)File.Copy(old,Path.Combine(dir,name),false);
-                }catch(IOException){}catch(UnauthorizedAccessException){}
-            }
-        }
+        // Reuse the installed 2.x profile. Preview packs and their update
+        // preferences belong to a separate, opt-in installation.
+        Directory.CreateDirectory(dir);
         library=new CompanionLibrary(Path.Combine(dir,"Companions"));
         try{PawCatalog.Publish(library.Scan());}
         catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
@@ -146,7 +137,7 @@ partial class DesktopCat
         trayMenu.Items.Add(words.AddPacks,null,delegate {
             using(var pick=new OpenFileDialog{Title=words.AddPacks,Filter="PawCursor (*.paw)|*.paw",
                 CheckFileExists=true,Multiselect=false,RestoreDirectory=true,
-                InitialDirectory=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Examples")})
+                InitialDirectory=Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)})
             {
                 if(pick.ShowDialog(studio.Visible?studio:null)==DialogResult.OK)ImportPackage(pick.FileName);
             }

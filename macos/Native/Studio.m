@@ -735,14 +735,14 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     PCLabel(_page,R(164,528,81,24),W("mode"),12,NSFontWeightMedium);
     NSPopUpButton *placement=[[NSPopUpButton alloc] initWithFrame:R(237,524,147,30) pullsDown:NO];
     // Keep storage indices 1...5 for existing corner and custom pins.
-    for (NSNumber *mode in @[@0,@6,@1,@2,@3,@4,@5]) {
+    for (NSNumber *mode in @[@0,@6,@7,@1,@2,@3,@4,@5]) {
         [placement addItemWithTitle:W("places")[mode.integerValue]];
         placement.lastItem.tag=mode.integerValue;
     }
     [placement selectItemWithTag:_draft.place];
     placement.target=self;placement.action=@selector(placement:);
     placement.accessibilityLabel=W("mode");
-    placement.toolTip=_draft.fixed ? W("parkTip") : _draft.place==PCPlayful ? W("playTip") : W("smartTip");
+    placement.toolTip=_draft.fixed ? W("parkTip") : _draft.place==PCClassicFollow ? W("classicTip") : _draft.place==PCPlayful ? W("playTip") : W("smartTip");
     [_page addSubview:placement];
     _pinButton=PCButton(_page,R(391,520,128,38),L("3 秒后取点|3 秒後取點|Pin in 3s|3 秒後に固定|3초 후 고정"),PCQuiet,self,@selector(startPin:),0);
     _pinButton.toolTip=L("也可以移到目标位置后按 F2|也可以移到目標位置後按 F2|Or move to the spot and press F2|ポインタを移動して F2|위치를 정하고 F2");
@@ -834,6 +834,8 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
         case 6: [_host togglePause]; return;
         case 7: _model.reduced=on; break;
         case 9: _model.outline=on; break;
+        case 10: _model.pointerPolicy=(_model.pointerPolicy&~1)|(on?0:1); break;
+        case 11: _model.pointerPolicy=(_model.pointerPolicy&~8)|(on?0:8); break;
         case 8:
             _model.findSpace=on;
             if (on && !_model.testing && !CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
@@ -910,6 +912,10 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     _updateButton.accessibilityLabel=_updateButton.title;
 }
 #endif
+- (void)textPolicyChanged:(NSPopUpButton *)sender {
+    _model.pointerPolicy=(_model.pointerPolicy&~6)|(sender.indexOfSelectedItem<<1);
+    [_host changed];
+}
 - (void)preferences {
 #ifdef PAW_PACKS
     PCLabel(_page,R(24,101,119,22),W("language"),13,NSFontWeightMedium);
@@ -936,6 +942,18 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     PCLine(_page,22,284,496);
     [self toggleRow:W("reduce") at:290 value:_model.reduced tag:7];
     [self toggleRow:L("身体描边|身體描邊|Body outline|体のふちどり|몸 윤곽선") at:326 value:_model.outline tag:9];
+    if (_draft.place==PCClassicFollow) {
+        [self toggleRow:W("dragGuard") at:360 value:!(_model.pointerPolicy&1) tag:10];
+        [self toggleRow:W("markClick") at:394 value:!(_model.pointerPolicy&8) tag:11];
+        PCLabel(_page,R(24,434,287,24),W("textRegion"),13,NSFontWeightMedium);
+        NSPopUpButton *policy=[[NSPopUpButton alloc] initWithFrame:R(328,429,192,31) pullsDown:NO];
+        [policy addItemsWithTitles:W("textChoices")];
+        [policy selectItemAtIndex:(_model.pointerPolicy&6)/2];
+        policy.target=self;policy.action=@selector(textPolicyChanged:);
+        policy.accessibilityLabel=W("textRegion");
+        [_page addSubview:policy];
+        footnote(_page,R(24,462,494,33),W("textHint"));
+    } else {
     PCLabel(_page,R(24,367,279,24),W("distance"),13,NSFontWeightMedium);
     NSPopUpButton *distance=[[NSPopUpButton alloc] initWithFrame:R(328,362,192,31) pullsDown:NO];
     [distance addItemsWithTitles:W("distances")];
@@ -947,6 +965,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     NSString *permission=L("需录屏权限。|需錄影權限。|Requires Screen Recording. |画面収録の権限が必要です。|화면 기록 권한이 필요해요. ");
     footnote(_page,R(24,428,494,36),[NSString stringWithFormat:@"%@%@ %@",permission,W("sampleHint"),W("localHint")]);
     footnote(_page,R(24,464,494,32),[self sampleStatus]);
+    }
     PCLine(_page,22,497,496);
     if (_model.previous) {
         NSString *back=[NSString stringWithFormat:@"%@  %@",W("back"),[_model name:_model.previous]];

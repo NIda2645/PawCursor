@@ -14,7 +14,7 @@ $obj=Join-Path $dest 'obj'
 Push-Location $repo
 try{
     $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    $defines='PAW_ANIMALS;PAW_PACKS;PAW_SPLIT'
+    $defines='PAW_ANIMALS;PAW_PACKS;PAW_SPLIT;PAW_RELEASE_CHANNEL'
     $cargoOpts=@('--locked','--release','--target-dir',"$obj/rust")
     if($Offline){$cargoOpts+='--offline'}
     foreach($part in @('packs','raster')){

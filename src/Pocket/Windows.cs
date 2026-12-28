@@ -135,7 +135,7 @@ namespace Pocket
                 (int)Math.Ceiling(right-left+196*u+1e-6)+2*margin+1,
                 (int)Math.Ceiling(bottom-top+(reach+32)*u+1e-6)+2*margin+1);
         }
-        public void PlaceScene(Scene scene,byte opacity)
+        public void PlaceScene(Scene scene,byte opacity,DesktopGuide guide=null)
         {
             Rectangle box = SceneBounds(scene);
             Allocate(box.Width,box.Height);
@@ -145,6 +145,7 @@ namespace Pocket
                 Frame f = scene.Actor(i).Read();
                 Art.Draw(graphics,scene.Model(i),f,f.Foot.X-box.X,f.Foot.Y-box.Y,scene.Unit);
             }
+            if(guide!=null)guide.Mark(graphics,box.X,box.Y);
             Present(box.Location,opacity);
         }
         void Present(Point origin,byte opacity)

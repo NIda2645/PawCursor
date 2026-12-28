@@ -78,8 +78,8 @@ inline const char* str(json_object* s) { return s ? json_object_get_string(s) : 
 struct Pick {
     int kind=0,index=0,size=1,spot=-1,monitor=-1;
     double x=.74,y=.72;
-    int choice() const { return spot==-2 ? 6 : spot+1; }
-    void choose_spot(int mode) { spot=mode==6 ? -2 : mode-1; }
+    int choice() const { return spot==-3 ? 7 : spot==-2 ? 6 : spot+1; }
+    void choose_spot(int mode) { spot=mode==7 ? -3 : mode==6 ? -2 : mode-1; }
     int art() const { return kind==Bubu && index>=2 ? index+2 : kind==Balls ? index+25 : index; }
     bool band() const { return kind==Balls && index==15; }
     int style_id() const { return kind==Duo?-1:kind==Cats?index:256+art(); }
@@ -108,6 +108,7 @@ struct Settings {
     array<int,4> gain{{35,35,35,35}};
     int active=0,lang=2,toy=0,distance=0;
     bool reduced=false,find_space=false,outline=true;
+    int pointer_policy=0;
     Looks looks;
     bool has_previous=false,muted=false,paused=false,trail=true,play=true,yarn=true,windowed=false;
     const Pick& current() const { return slots[active]; }
@@ -349,6 +350,8 @@ struct Desktop {
     guint bridge_id=0,bus_name=0;
     GDBusNodeInfo *iface=nullptr;
     Display* xd=nullptr;
+    int cursor_event=-1;
+    bool text_cursor=false,precision_cursor=false;
     Window root=0;
     int xi=-1,key=0;
     guint x_source=0;

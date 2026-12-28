@@ -67,10 +67,6 @@ static BOOL catalogStyle(NSDictionary *style) {
     for (id print in style[@"patterns"]) if (integer(print,0,16,-1)<0) return NO;
     return YES;
 }
-static NSUserDefaults *labPreferences(void) {
-    return [[NSUserDefaults alloc] initWithSuiteName:@"com.miniongk.pawcursor.lab"];
-}
-
 // The bridge keeps this private directory alive until the next successful
 // commit. Only fixed or locally generated single-component names reach openat.
 static NSData *readGenerated(NSString *root, NSString *file, NSUInteger limit) {
@@ -255,7 +251,7 @@ static NSString *portraitName(NSInteger kind, NSInteger model) {
     }
 #endif
     p.size=integer(v[@"size"],0,2,1);
-    p.place=integer(v[@"place"],PCSmart,PCPlayful,PCSmart);
+    p.place=integer(v[@"place"],PCSmart,PCClassicFollow,PCSmart);
     p.pinX=pinFraction(v[@"x"]);
     p.pinY=pinFraction(v[@"y"]);
     p.display=(uint32_t)integer(v[@"screen"],0,UINT32_MAX,0);
@@ -275,7 +271,7 @@ static NSString *portraitName(NSInteger kind, NSInteger model) {
     return @(self.model + (self.figure ? 256 : 0)).stringValue;
 }
 - (BOOL)fixed { return _place>PCSmart && _place<=PCCustom; }
-- (int)spot { return _place==PCPlayful ? -2 : (int)_place-1; }
+- (int)spot { return _place==PCClassicFollow ? -3 : _place==PCPlayful ? -2 : (int)_place-1; }
 - (BOOL)group { return _kind==PCBalls && self.model==40; }
 - (NSDictionary *)values {
 #ifdef PAW_PACKS
@@ -322,11 +318,7 @@ static NSInteger defaultLanguage(void) {
     return [self initForTest:testing catalog:nil];
 }
 - (instancetype)initForTest:(BOOL)testing catalog:(PCPackCatalog *)catalog {
-    NSDictionary *v=testing ? nil : [labPreferences() dictionaryForKey:@"StudioLab1"];
-    if (!testing && !v) {
-        NSDictionary *legacy=[NSUserDefaults.standardUserDefaults persistentDomainForName:@"com.miniongk.pawcursor"];
-        if ([legacy[@"Studio1"] isKindOfClass:NSDictionary.class]) v=legacy[@"Studio1"];
-    }
+    NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
     return [self initForTest:testing values:v catalog:catalog];
 #else
     NSDictionary *v=testing ? nil : [NSUserDefaults.standardUserDefaults dictionaryForKey:@"Studio1"];
@@ -422,6 +414,8 @@ static NSInteger defaultLanguage(void) {
         _shortcut=integer(v[@"shortcut"],0,1,1);
         _reduced=integer(v[@"reduced"],0,1,0);
         _findSpace=integer(v[@"findSpace"],0,1,0);
+    _pointerPolicy=integer(v[@"pointerPolicy"],0,15,0);
+    if ((_pointerPolicy&6)==6) _pointerPolicy=0;
         _outline=integer(v[@"outline"],0,1,1);
 #ifdef PAW_PACKS
         _automaticUpdates=integer(v[@"automaticUpdates"],0,1,1);
@@ -492,7 +486,7 @@ static NSInteger defaultLanguage(void) {
 - (NSDictionary *)values {
     NSMutableDictionary *v=[@{@"language":@(_language),@"active":@(_active),@"mute":@(_muted),
         @"pause":@(_paused),@"yarn":@(_yarn),@"trail":@(_trail),@"toy":@(_toy),@"play":@(_play),
-        @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),
+        @"shortcut":@(_shortcut),@"reduced":@(_reduced),@"findSpace":@(_findSpace),@"pointerPolicy":@(_pointerPolicy),
         @"distance":@(_distance),@"outline":@(_outline),@"outfits":_outfits} mutableCopy];
 #ifdef PAW_PACKS
     v[@"outfits"]=[self storedOutfits];
@@ -511,11 +505,7 @@ static NSInteger defaultLanguage(void) {
     return v;
 }
 - (void)save {
-#ifdef PAW_PACKS
-    if (!_testing) [labPreferences() setObject:self.values forKey:@"StudioLab1"];
-#else
     if (!_testing) [NSUserDefaults.standardUserDefaults setObject:self.values forKey:@"Studio1"];
-#endif
 }
 - (PCPick *)live { return _slots[_active]; }
 - (NSDictionary *)style:(PCPick *)pick { return _data[@"styles"][pick.styleKey]; }

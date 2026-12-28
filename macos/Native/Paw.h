@@ -29,11 +29,11 @@ typedef struct {
 
 enum { PCStage=1, PCReset=2, PCInside=4, PCGrab=8, PCPlay=16, PCDrag=32, PCReduce=64,
        PCNoPointer=128, PCMenu=256, PCHeld=512, PCDistance=1024, PCSample=4096,
-       PCHideOutline=16384, PCHasLook=32768 };
+       PCPrecision=8192, PCHideOutline=16384, PCHasLook=32768, PCTextCursor=65536, PCPolicy=131072 };
 enum { PCStopVoice=1<<16, PCPlayVoice=1<<17, PCTestSound=99 };
 _Static_assert(sizeof(Tick)==384 && sizeof(DisplayFrame)==160 &&
     offsetof(Tick,look)==120 && offsetof(DisplayFrame,wav)==144, "scene layout");
-enum { PCSmart=0, PCCustom=5, PCPlayful=6 };
+enum { PCSmart=0, PCCustom=5, PCPlayful=6, PCClassicFollow=7 };
 typedef int (*PawTick)(const Tick *, DisplayFrame *);
 #ifdef PAW_PACKS
 // UTF-8 paths and keys. The caller owns the entire 8192-byte output buffer.
@@ -84,6 +84,7 @@ enum { PCCat, PCBubu, PCBalls, PCDuo };
 @property (nonatomic) BOOL paused, muted, yarn, trail, play, shortcut, hotkeyAvailable;
 @property (nonatomic) NSInteger language, toy, distance;
 @property (nonatomic) BOOL reduced, findSpace, outline;
+@property (nonatomic) NSInteger pointerPolicy;
 @property (nonatomic, readonly) NSDictionary<NSString *,NSArray<NSNumber *> *> *outfits;
 @property (nonatomic) int samples, sampleTenths, sampleState;
 @property (nonatomic) NSImage *custom;

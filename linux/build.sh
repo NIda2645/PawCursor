@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-version=2.3.0
+version=2.4.0
 case "$(uname -m)" in
     x86_64) arch=x64; debarch=amd64 ;;
     aarch64|arm64) arch=arm64; debarch=arm64 ;;
@@ -15,16 +15,14 @@ trap 'rm -rf "$scratch"' EXIT
 base=PawCursor-$version-Linux-$arch
 bundle="$scratch/$base"
 mkdir -p "$bundle"/{resources,licenses,Wayland}
-native=(gtk+-3.0 x11 xcb xi xext libpulse-simple json-c)
+native=(gtk+-3.0 x11 xcb xi xext xfixes libpulse-simple json-c)
 pkg-config --exists "${native[@]}" gtk-layer-shell-0
 compiler=(g++ -std=c++17)
 publish=(dotnet publish PawCursor.csproj -c Release -r "$rid" -o "$scratch/publish" --self-contained true)
-if [[ "${PAW_RUNTIME_LAB:-}" == 1 ]]; then
-    lab_root="$scratch/runtime"
-    bash ../tools/runtime/build-native.sh "$lab_root" "$bundle" "$rid"
-    compiler+=(-DPAW_PACKS)
-    publish+=(-p:RuntimeLab=true "-p:LabRoot=$lab_root")
-fi
+runtime_root="$scratch/runtime"
+bash ../tools/runtime/build-native.sh "$runtime_root" "$bundle" "$rid"
+compiler+=(-DPAW_PACKS)
+publish+=(-p:BundledRuntime=true "-p:RuntimeRoot=$runtime_root")
 # Only use the gtk-layer-shell headers. Native Wayland can fall back to
 # a standalone interactive window if the optional library is absent.
 "${compiler[@]}" -O2 -fPIC -fvisibility=hidden -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
@@ -38,7 +36,7 @@ install -m755 "$scratch/publish/PawCursor" "$bundle/"
 install -m644 "$scratch/publish/libSkiaSharp.so" "$bundle/"
 "$bundle/PawCursor" --version
 "$bundle/PawCursor" --export-resources "$bundle/resources"
-if [[ "${PAW_RUNTIME_LAB:-}" == 1 && -n "${PAWCURSOR_PACK_TEST_DIR:-}" ]]; then
+if [[ -n "${PAWCURSOR_PACK_TEST_DIR:-}" ]]; then
     "$bundle/PawCursor" --check-packs "$PAWCURSOR_PACK_TEST_DIR"
 fi
 cp ../NOTICE.txt ../LICENSE README.md "$bundle/"
@@ -77,7 +75,7 @@ Maintainer: miniongk <miniongk@users.noreply.github.com>
 Section: utils
 Priority: optional
 Installed-Size: $(du -sk "$pkg/opt" | cut -f1)
-Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgtk-3-0 | libgtk-3-0t64, libxi6, libxext6, libx11-6, libxcb1, libjson-c5, libpulse0, zlib1g
+Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgtk-3-0 | libgtk-3-0t64, libxi6, libxext6, libxfixes3, libx11-6, libxcb1, libjson-c5, libpulse0, zlib1g
 Recommends: libgtk-layer-shell0, libayatana-appindicator3-1
 Homepage: https://github.com/miniongk/PawCursor
 Description: Offline animated desktop companions for X11 and Wayland

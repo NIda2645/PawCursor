@@ -63,7 +63,12 @@ internal sealed class UpdatePreferences
 partial class DesktopCat
 {
     const string UpdateKey="win-x64-msi";
+#if PAW_TEST_WIRE
+    // The offline fixture replays a signed 2.3.0 -> 2.3.1 transition.
+    static string AppVersion { get { return UpdateChecks.Current; } }
+#else
     static string AppVersion {get{return typeof(DesktopCat).Assembly.GetName().Version.ToString(3);}}
+#endif
     static string Mirror(int source){return source==UpdateFeed.Gitee?"Gitee":"GitHub";}
     string U(string simplified,string traditional,string english)
     {

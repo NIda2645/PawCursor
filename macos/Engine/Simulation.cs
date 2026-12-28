@@ -16,7 +16,7 @@ internal struct Tick
     public const int Stage = 1, Reset = 2, Inside = 4, Grab = 8, ToyPlay = 16,
         Drag = 32, Reduce = 64, NoPointer = 128, Menu = 256, Held = 512,
         DistanceBit = 1024, Sample = 4096, Precision = 8192,
-        HideOutline = 16384, CustomLook = 32768;
+        HideOutline = 16384, CustomLook = 32768, TextPointer = 65536, PointerPolicy = 131072;
     public readonly bool Has(int flag) => (Flags & flag) != 0;
 }
 
@@ -198,11 +198,12 @@ internal sealed class Simulation : IDisposable
             press=press,scroll=input.Scroll,toy=input.Toy,reset=reset,
             toyReaction=input.Has(Tick.ToyPlay),grab=input.Has(Tick.Grab),
             dragging=input.Has(Tick.Drag),leftHeld=input.Has(Tick.Held),reduced=input.Has(Tick.Reduce),
-            precision=input.Has(Tick.Precision),onStage=stage,fastRest=false,caret=RectangleF.Empty,
+            precision=input.Has(Tick.Precision),textPointer=input.Has(Tick.TextPointer),onStage=stage,fastRest=false,caret=RectangleF.Empty,
             noPointer=input.Has(Tick.NoPointer),menu=input.Has(Tick.Menu),
             demo=(uint)action < Moves.Length ? Moves[action] : ""
         };
         guide.Distance=Math.Min(2,(input.Flags/Tick.DistanceBit)&3);
+        guide.Policy=(input.Flags/Tick.PointerPolicy)&15;
         ObserveSpace(input,sample,work);
         bool hand=inside && !reset && !sample.reduced && !sample.leftHeld && !sample.dragging &&
             !sample.noPointer && !sample.menu && press==0 && input.Scroll==0 && action<0;
@@ -352,7 +353,11 @@ internal sealed class Simulation : IDisposable
         }
         if (!split) back.Dispose();
         bool cat = role.Kind==0;
-        if (!stage) result.Alpha=guide.Alpha/255.0;
+        if (!stage)
+        {
+            guide.Mark(surface,0,0);
+            result.Alpha=guide.Alpha/255.0;
+        }
         bool sleep = cat ? kitten.state=="sleep" : cast.Actors.Sleeping && !role.Duo;
         bool calm = cat ? kitten.state is "sit" or "idle" or "lieDown" : cast.Calm;
         audio.Take(ref result);
