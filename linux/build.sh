@@ -17,7 +17,7 @@ bundle="$scratch/$base"
 mkdir -p "$bundle"/{resources,licenses,Wayland}
 native=(gtk+-3.0 x11 xcb xi xext xfixes libpulse-simple json-c)
 pkg-config --exists "${native[@]}" gtk-layer-shell-0
-compiler=(g++ -std=c++17)
+compiler=(g++ -std=c++17 "-DPAW_VERSION=\"$version\"")
 publish=(dotnet publish PawCursor.csproj -c Release -r "$rid" -o "$scratch/publish" --self-contained true)
 runtime_root="$scratch/runtime"
 bash ../tools/runtime/build-native.sh "$runtime_root" "$bundle" "$rid"

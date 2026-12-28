@@ -232,7 +232,7 @@ void Studio::build() {
     auto nav=put(panel,box(true,9));
     put(nav,thumb(a.res.icon,36));
     put(nav,text("PawCursor","brand"));
-    put(nav,text("2.3","meta"));
+    put(nav,text(PAW_VERSION,"meta"));
     put(nav,box(),true);
     if(a.prefs.has_previous) {
         string caption=string(a.word("back"))+"  "+a.name(a.prefs.previous);
@@ -351,7 +351,17 @@ void Studio::view() {
     if(!page)partners(content);
     if(page==1)actions(content);
     if(page==2)toys(content);
-    if(page==3)settings(content);
+    if(page==3) {
+        // Scroll the settings pane without pushing the live preview, tabs or
+        // Apply button out of the window when more controls are revealed.
+        auto scroll=put(content,gtk_scrolled_window_new(nullptr,nullptr),true);
+        gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),GTK_POLICY_NEVER,GTK_POLICY_AUTOMATIC);
+        gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(scroll),FALSE);
+        auto fields=box(false,12);
+        gtk_widget_set_margin_end(fields,6);
+        gtk_container_add(GTK_CONTAINER(scroll),fields);
+        settings(fields);
+    }
     gtk_widget_show_all(content);
 }
 void Studio::pick(Pick p) {
@@ -910,12 +920,6 @@ void Studio::settings(GtkWidget* parent) {
         int n=which(choice);
         if(n>=0 && n<5 && n!=a.prefs.lang){a.prefs.lang=n;a.change();build();a.menu();}
     });
-#ifdef PAW_PACKS
-    auto packs=put(parent,box(true,8));
-    put(packs,button(a.pack_label(false),[this]{a.choose_pack();},"compact"));
-    put(packs,button(a.pack_label(true),[this]{a.open_packs();},"compact"));
-    update_controls(parent);
-#endif
     bool forced=!a.desk->layer && !a.desk->x11;
     auto title=a.local("使用可移动的互动小窗","使用可移動的互動小窗","Use a movable companion window",
                        "移動できるミニウィンドウを使う","이동식 미니 창 사용");
@@ -924,6 +928,8 @@ void Studio::settings(GtkWidget* parent) {
         a.change();view();
     }));
     gtk_widget_set_sensitive(window,!forced);
+    // Keep the mode selector and its related options above secondary settings.
+    auto mode=a.desk->mini()?nullptr:put(parent,box(false,12));
     if(a.desk->wayland)put(parent,note(a.local(
         "Wayland 下，跨应用跟随需要桌面支持。可以使用互动小窗，或按 Linux 指南启用 GNOME / KDE 扩展。",
         "Wayland 下，跨應用跟隨需要桌面支援。可使用互動小窗，或依 Linux 指南啟用 GNOME / KDE 擴充功能。",
@@ -951,10 +957,17 @@ void Studio::settings(GtkWidget* parent) {
         a.prefs.reduced=!a.prefs.reduced;
         a.change();view();
     }));
-    if(a.desk->mini()) {
+#ifdef PAW_PACKS
+    auto packs=put(parent,box(true,8));
+    put(packs,button(a.pack_label(false),[this]{a.choose_pack();},"compact"));
+    put(packs,button(a.pack_label(true),[this]{a.open_packs();},"compact"));
+    update_controls(parent);
+#endif
+    if(!mode) {
         put(parent,note(a.word("volumeTip")));
         return;
     }
+    parent=mode;
     auto place=put(parent,box(true,8));
     put(place,text(a.word("mode"),"section"),true);
     placement(*this,place);

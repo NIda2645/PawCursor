@@ -18,7 +18,7 @@ bool has_owner(GDBusConnection* bus,const char* name) {
     return active;
 }
 constexpr const char* help=
-    "PawCursor 2.4.0\n"
+    "PawCursor " PAW_VERSION "\n"
     "  pawcursor [--studio | --desktop | --previous | --pause | --resume |\n"
     "             --toggle | --mute | --status | --quit | --version | --help]\n"
     "Open the studio again with the application launcher or pawcursor --studio.\n"
@@ -369,7 +369,7 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
-            "PawCursor 2.4.0 mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
+            "PawCursor " PAW_VERSION " mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
             mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
             frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates,
             picture.samples,picture.sample_state);

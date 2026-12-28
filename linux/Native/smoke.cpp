@@ -216,6 +216,17 @@ void check_voice(App& a) {
            a.audio.requests()==requests && !gtk_widget_get_sensitive(a.ui->voice),"mute test and no stale wave");
     a.mute();
 }
+GtkWidget* find_check(GtkWidget* widget,const char* label) {
+    if(GTK_IS_CHECK_BUTTON(widget) && !g_strcmp0(gtk_button_get_label(GTK_BUTTON(widget)),label))
+        return widget;
+    if(!GTK_IS_CONTAINER(widget))return nullptr;
+    auto children=gtk_container_get_children(GTK_CONTAINER(widget));
+    GtkWidget* result=nullptr;
+    for(auto it=children;it && !result;it=it->next)
+        result=find_check(GTK_WIDGET(it->data),label);
+    g_list_free(children);
+    return result;
+}
 void run(App& a,int step) {
     auto& ui=*a.ui;
     auto& d=*a.desk;
@@ -376,9 +387,30 @@ void run(App& a,int step) {
         break;
     case 13:
         snapshot(a,ui.win,"smart");
-        ui.page=0;ui.section=1;ui.select(Cats,34);
+        if(!d.mini()){a.draft.spot=-3;ui.view();}
         break;
     case 14: {
+        if(!d.mini()) {
+            snapshot(a,ui.win,"classic");
+            auto drag=find_check(ui.win,a.word("dragGuard"));
+            auto mark=find_check(ui.win,a.word("markClick"));
+            expect(a,drag && mark && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(drag)) &&
+                   gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(mark)),"classic default interaction guards");
+            if(drag && mark){
+                gtk_button_clicked(GTK_BUTTON(drag));
+                gtk_button_clicked(GTK_BUTTON(mark));
+                expect(a,a.prefs.pointer_policy==9,"classic guard and marker controls");
+                gtk_button_clicked(GTK_BUTTON(mark));
+                gtk_button_clicked(GTK_BUTTON(drag));
+                expect(a,!a.prefs.pointer_policy,"classic controls restored");
+            }
+            int x=0,y=0;
+            if(gtk_widget_get_allocated_height(ui.win)>=660)
+                expect(a,gtk_widget_translate_coordinates(ui.main_button,ui.win,0,0,&x,&y) &&
+                       y+gtk_widget_get_allocated_height(ui.main_button)<=gtk_widget_get_allocated_height(ui.win),
+                       "classic leaves the apply button in view");
+        }
+        ui.page=0;ui.section=1;ui.select(Cats,34);
         auto initial=ui.current_look(),changed=initial;
         changed[0]=a.res.styles.at(34).patterns.at(1);
         changed[1]=1;changed[4]=int32_t(0xff36ab83);changed[12]=int32_t(0xffc28ad8);

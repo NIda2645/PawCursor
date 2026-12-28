@@ -650,6 +650,7 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
     NSSwitch *mark=(NSSwitch *)control(root,NSSelectorFromString(@"toggle:"),11);
     check(guard && mark && guard.state==NSControlStateValueOn && mark.state==NSControlStateValueOn,
           @"classic protection enabled by default");
+    snap(@"07-classic-en-dark");
     guard.state=NSControlStateValueOff;
     [guard sendAction:guard.action to:guard.target];
     check(model.pointerPolicy==1,@"classic drag choice");

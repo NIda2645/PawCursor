@@ -78,7 +78,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 #else
         NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
 #endif
-        window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.3"];
+        window.title=[NSString stringWithFormat:@"PawCursor   ·   %@",version ?: @"2.4.0"];
         _remembered=[NSMutableDictionary dictionary];
 #ifdef PAW_PACKS
         _rememberedPacks=[NSMutableDictionary dictionary];
@@ -918,7 +918,7 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
 }
 - (void)preferences {
 #ifdef PAW_PACKS
-    PCLabel(_page,R(24,101,119,22),W("language"),13,NSFontWeightMedium);
+    PCLabel(_page,R(24,101,119,22),L("界面语言|介面語言|Language|言語|언어"),13,NSFontWeightMedium);
     _updateButton=PCButton(_page,R(149,92,162,35),@"",PCQuiet,self,@selector(openUpdates:),0);
     _updateButton.art=PCSymbol(@"arrow.down.circle",15);
     [self setUpdateAvailable:_updateAvailable];
