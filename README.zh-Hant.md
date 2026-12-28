@@ -11,7 +11,7 @@
 
 [简体中文](README.md) · **繁體中文** · [English](README.en.md)
 
-**[Windows 2.4.1 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.3.0 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 2.4.1 下載與說明](linux/README.md)**
+**[Windows 2.4.1 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.4.1 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 2.4.1 下載與說明](linux/README.md)**
 
 [下載與版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下載](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.1) · [看看控制台](docs/studio-friends-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
 
@@ -50,7 +50,7 @@
 - **貼身互動**　小夥伴會跑步追上游標。試試連續捲動滾輪，或繞著小貓畫一圈，看牠會不會轉暈。
 - **靠邊休息**　讓小夥伴待在螢幕一角，偶爾眨眨眼、打個盹。也可以用「自由定位」幫牠挑個位置。
 
-**[經典跟隨的防干擾設定](docs/studio-guard-hant.png)**　在 Windows 的「設定 → 防干擾」中，選擇游標經過文字、調整視窗大小時的行為。預設為「暫時隱藏」，也可選「讓開」或「繼續跟隨」。從文字上開始拖曳選取時，小夥伴會等到放開滑鼠才回來。從一般箭頭開始拖曳時，牠可以跟著你經過文字區。也能分別關閉游標避讓、拖曳選取保護或點擊標記。
+**[經典跟隨的防干擾設定](docs/studio-guard-hant.png)**　在 Windows 的「設定 → 防干擾」或 Mac 的「設定」中，選擇游標經過文字、調整視窗大小時的行為。預設為「暫時隱藏」，也可選「讓開」或「繼續跟隨」。從文字上開始拖曳選取時，小夥伴會等到放開滑鼠才回來。從一般箭頭開始拖曳時，牠可以跟著你經過文字區。也能分別關閉游標避讓、拖曳選取保護或點擊標記。
 
 **智慧陪伴的距離**　在[設定](docs/studio-smart-hant.png)裡選擇「近一點」「適中」或「多留空間」。
 
@@ -72,9 +72,9 @@
 
 在桌面上，點擊會穿過夥伴，傳給下方的視窗。想放心試動作，留在控制台的預覽區就好。
 
-**macOS 14 以上** · 2.3.0 · Apple 晶片與 Intel 通用 · 離線使用
+**macOS 14 以上** · 2.4.1 · Apple 晶片與 Intel 通用 · 離線使用
 
-打開 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg)，將 PawCursor 拖進「應用程式」。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或點選選單列的爪印開啟控制台，按住 <kbd>⌥</kbd> 點按可以代替中鍵。
+打開 [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-macOS-Universal.dmg)，將 PawCursor 拖進「應用程式」。按 <kbd>⌥</kbd> + <kbd>P</kbd> 或點選選單列的爪印開啟控制台，按住 <kbd>⌥</kbd> 點按可以代替中鍵。
 
 Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[安裝說明和控制台預覽](macos/README.md)。
 
@@ -94,9 +94,9 @@ Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[�
 - **主程式**　看到新版提示，確認後才下載。通過驗證後依系統指示安裝。Windows 可攜版使用者想繼續免安裝，可以手動下載新版 ZIP。
 - **小夥伴**　更新已安裝的夥伴套件時，不用更換整套程式。支援的外觀和聲音可以直接生效，保留自己選的搭配。手動檢查也能發現新夥伴。
 
-動畫和音效仍可離線使用。程式預設每天檢查一次主程式和小夥伴更新。系統地區為中國大陸時優先使用 Gitee，其他地區優先使用 GitHub。在系統匣的爪印上按右鍵，可以手動檢查、切換來源或關閉自動檢查。
+動畫和音效仍可離線使用。程式預設每天檢查一次主程式和小夥伴更新。系統地區為中國大陸時優先使用 Gitee，其他地區優先使用 GitHub。Windows 使用者可以在系統匣的爪印上按右鍵，手動檢查、切換來源或關閉自動檢查。
 
-Linux 可在「設定」中檢查更新。X11 支援辨識有名稱的文字和精細操作游標。Wayland 能否在拖曳選取時暫停互動，取決於桌面擴充功能是否提供按鍵狀態。
+Mac 和 Linux 可在「設定」中檢查更新。Linux X11 支援辨識有名稱的文字和精細操作游標。Wayland 能否在拖曳選取時暫停互動，取決於桌面擴充功能是否提供按鍵狀態。
 
 <details>
 <summary><b>Windows · 看看控制台，學會固定位置、換回上一位和逗貓</b></summary>

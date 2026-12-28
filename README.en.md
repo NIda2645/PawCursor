@@ -11,7 +11,7 @@ Let a calico chase your cursor, give a red fox a beret, or keep a hamster in the
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · **English**
 
-**[Windows 2.4.1 installer](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.3.0 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) · [Mac guide](macos/README.md) · [Linux 2.4.1 downloads & guide](linux/README.md#linux-quick-start)**
+**[Windows 2.4.1 installer](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-Windows-x64.msi) · [Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-win-x64.zip) · [macOS 2.4.1 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-macOS-Universal.dmg) · [Mac guide](macos/README.md) · [Linux 2.4.1 downloads & guide](linux/README.md#linux-quick-start)**
 
 [Releases](https://github.com/miniongk/PawCursor/releases) · [Gitee downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.1) · [See Studio](docs/studio-friends-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
 
@@ -50,7 +50,7 @@ Select the [current mode](docs/studio-mode-en.png) at the bottom of **Friends** 
 - **Playful** lets your companion run after the pointer. Try scrolling continuously or circling the kitten to see if it gets dizzy.
 - **Rest in place** gives your companion a corner to blink and nap in. Choose **Place freely** to pick a spot anywhere on screen.
 
-**[Pointer settings for Classic](docs/studio-guard-en.png)** let you choose what happens over text and resize handles. In Windows, open **Settings → Pointer** and choose **Hide briefly** (the default), **Step aside** or **Stay close**. When you start a text selection, your companion waits for you to release the button. When you start dragging with the arrow, it can follow you across text. Pointer clearance, selection protection and click markers have separate switches.
+**[Pointer settings for Classic](docs/studio-guard-en.png)** let you choose what happens over text and resize handles. Open **Settings → Pointer** on Windows or **Settings** on Mac and choose **Hide briefly** (the default), **Step aside** or **Stay close**. When you start a text selection, your companion waits for you to release the button. When you start dragging with the arrow, it can follow you across text. Pointer clearance, selection protection and click markers have separate switches.
 
 **Smart distance** can be adjusted in [Settings](docs/studio-smart-en.png). Choose Close, Medium or Extra space.
 
@@ -72,9 +72,9 @@ Want to make a companion of your own? See the [local authoring guide in Chinese]
 
 On the desktop, clicks pass through companions to the app underneath. Try moves in Studio’s preview to avoid clicking other windows.
 
-**macOS 14 or later** · 2.3.0 · Universal for Apple silicon and Intel · Offline
+**macOS 14 or later** · 2.4.1 · Universal for Apple silicon and Intel · Offline
 
-Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.3.0/PawCursor-2.3.0-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
+Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.1/PawCursor-2.4.1-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
 
 The Mac build is ad hoc signed and has not been notarized by Apple. Read [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. See the [Mac Studio preview](docs/studio-mac.png).
 
@@ -94,9 +94,9 @@ If the window title says **Runtime Lab**, you are using the preview channel. Run
 - **App updates** download after you confirm. Follow the system installer after verification. To stay portable on Windows, download and extract the new ZIP manually.
 - **Companion updates** can refresh supported looks and sounds while the app is running. Your outfits stay in place. Check manually to discover newly available companions.
 
-Animation and audio work offline. The app checks for updates to the app and companions once a day by default. It tries Gitee first when your system region is mainland China and GitHub first elsewhere. Right-click the tray paw to check manually, switch sources or turn off automatic checks.
+Animation and audio work offline. The app checks for updates to the app and companions once a day by default. It tries Gitee first when your system region is mainland China and GitHub first elsewhere. On Windows, right-click the tray paw to check manually, switch sources or turn off automatic checks.
 
-On Linux, check for updates in **Settings**. X11 recognizes named text and precision cursors. On Wayland, drag protection depends on the desktop integration providing button states.
+On macOS and Linux, check for updates in **Settings**. X11 recognizes named text and precision cursors. On Wayland, drag protection depends on the desktop integration providing button states.
 
 <details>
 <summary><b>Windows · See Studio, pin a companion, switch back or try a toy cursor</b></summary>
