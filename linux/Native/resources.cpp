@@ -187,7 +187,7 @@ bool Resources::load_catalog(Settings& s) {
     for(int j=0;j<items(locales);j++){
         auto locale=at(locales,j),moves=get(locale,"petMoves");
         if(items(get(locale,"cat"))!=total || items(moves)!=total ||
-           items(get(locale,"prints"))<17)return false;
+           items(get(locale,"prints"))<18)return false;
         for(int k=0;k<total;k++){
             if(items(at(moves,k))!=13)return false;
 #ifdef PAW_PACKS
@@ -238,7 +238,13 @@ bool Resources::load_catalog(Settings& s) {
         }
         for(int n=0;n<items(patterns);n++){
             int pattern=json_object_get_int(at(patterns,n));
-            if(pattern<0 || pattern>16 || pattern==5)return false;
+            if(!json_object_is_type(at(patterns,n),json_type_int) || pattern<0 || pattern>113 ||
+               pattern==5 || (pattern==17 && id!=6) || (pattern>=18 && (pattern-18)/8!=id))return false;
+            for(int j=0;j<items(locales);j++){
+                auto labels=get(at(locales,j),"prints");
+                if(pattern>=items(labels) || !json_object_is_type(at(labels,pattern),json_type_string) ||
+                   !json_object_get_string_len(at(labels,pattern)))return false;
+            }
             style.patterns.push_back(pattern);
         }
         if(!style.valid(style.original))return false;
@@ -255,6 +261,11 @@ void Resources::bind(Settings& s) const {
     // the renderer as an unchecked pattern, part, or transparent colour.
     for(auto it=s.looks.begin();it!=s.looks.end();){
         auto style=styles.find(it->first);
+        int code=it->second[0];
+        if(style!=styles.end() && code>=18 && code<=113 && (code-18)/8==it->first){
+            const auto& active=style->second.patterns;
+            if(std::find(active.begin(),active.end(),code)==active.end())it->second[0]=0;
+        }
         // An explicit outfit can coincide with a newly published default.
         // Keep the user's choice when a later revision changes it again.
         bool discard=style==styles.end() || !style->second.valid(it->second);
