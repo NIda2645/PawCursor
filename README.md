@@ -11,9 +11,9 @@
 
 **简体中文** · [繁體中文](README.zh-Hant.md) · [English](README.en.md)
 
-**[Windows 2.4.3 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Windows-x64.msi) · [免安装 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-win-x64.zip) · [macOS 2.4.3 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md) · [Linux 2.4.3 下载与说明](linux/README.md)**
+**[Windows 2.5.0 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi) · [免安装 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip) · [macOS 2.4.3 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) · [Mac 安装说明](macos/README.md) · [Linux 2.4.3 下载与说明](linux/README.md)**
 
-[下载与版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下载](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.3) · [看控制台](docs/studio-friends.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
+[下载与版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下载](https://gitee.com/miniongk/PawCursor/releases/tag/v2.5.0) · [看控制台](docs/studio-friends.png) · [反馈与许愿](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
@@ -27,7 +27,7 @@
 
 </div>
 
-在[小伙伴](docs/studio-friends.png)里挑个伴，把鼠标移到左侧预览区就能和它玩。14 个动物分组里有 89 款造型，从猫咪、柴犬到壁虎、青蛙都有。
+在[小伙伴](docs/studio-friends.png)里挑个伴，把鼠标移到左侧预览区就能和它玩。Windows 2.5.0 把伙伴分成 7 个主题，第一页「家庭宠物」就有猫咪和狗狗。这次新增 36 位伙伴、108 种外观，安装后就能离线挑选。
 
 | 伙伴 | 可以试试 |
 | --- | --- |
@@ -68,9 +68,9 @@
 
 ## 下载与上手
 
-**Windows 10/11 x64** · 2.4.3 · 安装版或便携版
+**Windows 10/11 x64** · 2.5.0 · 安装版或便携版
 
-1. 下载 [MSI 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Windows-x64.msi)，选择安装位置，装好后从桌面打开 PawCursor。也可以选[便携 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-win-x64.zip)，完整解压到新文件夹，保留 DLL 和 `Content`，双击 `PawCursor.exe`。
+1. 下载 [MSI 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi)，选择安装位置，装好后从桌面打开 PawCursor。也可以选[便携 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip)，完整解压到新文件夹，保留 DLL 和 `Content`，双击 `PawCursor.exe`。
 2. 按 <kbd>Alt</kbd> + <kbd>P</kbd> 打开或收起控制台。
 3. 在「小伙伴」里选一款造型，先在左侧预览。按 <kbd>Enter</kbd> 应用搭配，按 <kbd>Esc</kbd> 保留原来的伙伴。
 
@@ -91,7 +91,7 @@ Mac 版使用临时签名，尚未经过 Apple 公证。首次打开前请看[�
 
 ## 主程序与伙伴更新
 
-如果你还在用 2.3 或更早版本，请先从托盘退出旧版，再手动安装一次 2.4.3。使用 2.4.0 至 2.4.2 正式版的用户可以右击托盘爪印，选择「检查主程序更新」。
+如果你还在用 2.3 或更早版本，请先从托盘退出旧版，再手动安装一次 2.5.0。使用 2.4.0 至 2.4.3 正式版的用户可以右击托盘爪印，选择「检查主程序更新」。
 
 如果窗口标题写着 **Runtime Lab**，你打开的是「PawCursor 内核预览」。它只检查预览通道。请用上面的 MSI 安装正式版，或打开已安装的「PawCursor」。两套设置分开保存。
 
