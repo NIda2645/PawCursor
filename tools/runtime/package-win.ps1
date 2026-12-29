@@ -64,9 +64,18 @@ $wxs=@'
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
  <Product Id="*" Name="PawCursor" Language="2052" Codepage="936" Version="@version@" Manufacturer="miniongk" UpgradeCode="{5960A9B2-8E75-4320-BC12-62C3599258CC}">
   <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64" SummaryCodepage="936"/>
-  <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 PawCursor。" AllowSameVersionUpgrades="no"/>
+  <!-- Rebuilt MSIs have new product codes. Migrate the previous install inside the rollback transaction. -->
+  <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 PawCursor。" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"/>
   <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
   <SetProperty Id="ROOTDRIVE" Value="[WindowsVolume]" Before="CostInitialize" Sequence="both">NOT ROOTDRIVE AND WindowsVolume</SetProperty>
+  <Property Id="WIXUI_INSTALLDIR" Value="APPDIR"/>
+  <Property Id="APPDIR" Secure="yes"/>
+  <!-- Search into a separate property so an explicit folder from the UI or msiexec wins. -->
+  <Property Id="PAW_SAVED_APPDIR" Secure="yes">
+    <RegistrySearch Id="PreviousInstallFolder" Root="HKCU" Key="Software\miniongk\PawCursor\Setup" Name="InstallDir" Type="raw" Win64="yes"/>
+  </Property>
+  <SetProperty Id="APPDIR" Value="[PAW_SAVED_APPDIR]" After="AppSearch" Sequence="both">NOT APPDIR AND PAW_SAVED_APPDIR</SetProperty>
+  <SetProperty Id="ARPINSTALLLOCATION" Value="[APPDIR]" After="CostFinalize" Sequence="execute"/>
   <Property Id="ARPPRODUCTICON" Value="PawStudio.ico" />
   <Property Id="ARPHELPLINK" Value="https://github.com/miniongk/PawCursor"/>
   <Icon Id="PawStudio.ico" SourceFile="@icon@"/>
@@ -84,6 +93,7 @@ $wxs=@'
   <DirectoryRef Id="APPDIR">
    <Component Id="AppShortcuts" Guid="{120B2C1D-4C5A-4359-AC29-775908C77B5F}" Win64="yes">
     <RegistryValue Root="HKCU" Key="Software\miniongk\PawCursor\Setup" Name="Links" Type="integer" Value="1" KeyPath="yes"/>
+    <RegistryValue Root="HKCU" Key="Software\miniongk\PawCursor\Setup" Name="InstallDir" Type="string" Value="[APPDIR]"/>
     <Shortcut Id="DesktopApp" Directory="DesktopFolder" Name="PawCursor" WorkingDirectory="APPDIR" Target="[APPDIR]PawCursor.exe" Arguments="--studio" Icon="PawStudio.ico"/>
     <Shortcut Id="MenuApp" Directory="ProgramMenuFolder" Name="PawCursor" WorkingDirectory="APPDIR" Target="[APPDIR]PawCursor.exe" Arguments="--studio" Icon="PawStudio.ico"/>
    </Component>
@@ -93,7 +103,7 @@ $wxs=@'
    <ComponentRef Id="AppShortcuts"/>
   </Feature>
   <WixVariable Id="WixUILicenseRtf" Value="license.rtf"/>
-  <UIRef Id="WixUI_Minimal"/>
+  <UIRef Id="WixUI_InstallDir"/>
  </Product>
 </Wix>
 '@
