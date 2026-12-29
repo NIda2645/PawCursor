@@ -14,7 +14,7 @@ namespace Pocket
         double approach, contact, wheelPause;
         bool waitingForUp, playAllowed, yarnDrag;
         readonly MousePlay play=new MousePlay();
-        Vec downPoint;
+        Vec downPoint,tapPoint;
         public int Distance { get; set; }
         SpaceMap pendingSpace;
         Vec sampledAt;
@@ -50,6 +50,7 @@ namespace Pocket
             dt=MathEx.Clamp(f.dt,.001,.1);
             unavailable=f.noPointer;
             pointer=unavailable && started && !f.reset ? previous : new Vec(f.x,f.y);
+            tapPoint=pointer;
             caret=f.caret;
             bool next=role.Spot==Partner.Classic;
             if(next!=classic){classic=next;f.reset=true;}
@@ -144,7 +145,7 @@ namespace Pocket
                 }
                 if(waitingForUp && (!f.leftHeld || (f.press&6)!=0))
                 {
-                    waitingForUp=false;f.press|=1;
+                    waitingForUp=false;f.press|=1;tapPoint=downPoint;
                 }
                 // A continuous wheel stream earns one roll, then the
                 // companion watches until scrolling stops. Clicks take priority.
@@ -313,6 +314,13 @@ namespace Pocket
             f.gazeY=pointer.Y-work.Top;
             f.width=work.Width;f.height=work.Height;
             f.x=target.X-work.Left;f.y=target.Y-work.Top;
+            // The space chosen for an idle cat is not a pointer coordinate.
+            // Take this sample only after drag/selection filtering. A small
+            // motion between button down and release doesn't change the tap.
+            if(f.press!=0 && !f.reduced && !f.menu && !f.dragging && !f.noPointer &&
+                ((!classic && !role.Fixed && !f.precision && !f.textPointer && !f.busy && !f.obscured) ||
+                 (f.tether && f.directHit && KeepClear)))
+                f.tapPoint=new V(tapPoint.X-work.Left,0,tapPoint.Y-work.Top);
             if(circle)kitten.WatchMouse(ref f,fall,play.Clockwise);
             kitten.Step(f);
             Vec foot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
@@ -320,7 +328,7 @@ namespace Pocket
             {
                 foot=follow.Display(foot,follow.Anchor,work,u,dt,f.reset,KeepClear,
                     kitten.ball,kitten.state=="spinFall",kitten.ContactWeight,
-                    f.toy==CursorToys.Default && !f.textPointer?19*scale:0);
+                    f.toy==CursorToys.Default && !f.textPointer?19*scale:0,kitten.SteppingToTap);
                 kitten.x=foot.X-work.Left;
                 kitten.y=foot.Y-work.Top;
             }

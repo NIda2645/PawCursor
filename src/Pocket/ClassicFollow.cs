@@ -117,8 +117,16 @@ namespace Pocket
         }
 
         public Vec Display(Vec foot,Vec cursor,RectangleF work,double unit,double dt,
-            bool reset,bool keepClear,bool carrying,bool resting,double strike,double pointerTail)
+            bool reset,bool keepClear,bool carrying,bool resting,double strike,double pointerTail,bool stepping)
         {
+            // The step starts at the *displayed* foot, including the gap.
+            // Adding the gap a second time would move the pad off its target.
+            if(stepping)
+            {
+                separation=new Vec();
+                padPress=1;
+                return foot;
+            }
             Vec offset=foot-cursor;
             double span=Math.Max(.001,offset.Length);
             Vec ray=offset*(1/span);

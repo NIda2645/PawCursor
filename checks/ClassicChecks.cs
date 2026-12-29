@@ -295,6 +295,72 @@ namespace Pocket
             }
         }
 
+        // Issue 15: moving upwards puts the smart resting place on the
+        // opposite side of the pointer. A click may arrive before the turn,
+        // while the classic overlay is still clearing the arrow, or mid-swat.
+        static void UpwardClicks(Cat model,int mode,int hz,float dpi,int size)
+        {
+            var guide=DesktopGuide.ForDesktop();
+            var role=Partner.New(Partner.Cat,3);
+            role.Size=size;role.Spot=mode;
+            double unit=dpi*(mode==Partner.Classic?role.ClassicScale:role.CatScale);
+            var cat=new Kitten();
+            Vec end=new Vec(-1100,170);
+            int press=2*hz,second=press+hz,third=second+hz/7;
+            var expected=new[]{end,end+new Vec(3,0),end+new Vec(3+12*unit,0)};
+            int hits=0;
+            string test=" mode "+mode+" size "+size+" at "+hz+" Hz, "+dpi+"x";
+            for(int i=0;i<6*hz;i++)
+            {
+                double up=Ease.Ramp(i,press-.55*hz,press);
+                Vec p=i<=press?end+new Vec(12,219)*(1-up):i<third?expected[1]:expected[2];
+                FrameInput f=Frame(p,i,hz,unit);
+                f.leftHeld=i>=press && i<press+hz/10;
+                f.press=i==press || i==second || i==third?1:0;
+                guide.Cat(cat,role,Work,dpi,f);
+                if(cat.state.StartsWith("paw"))
+                    Need(model.PawsClear(cat.pose,false),"wrist crossed face"+test);
+                if(cat.hit==0)continue;
+                Need(cat.hit==1 && hits<expected.Length && !f.leftHeld,"unexpected hit"+test);
+                var pose=cat.pose;
+                V pad=(Pursuit.Forward(pose.yaw)*(pose.fl.z+1.8)+Pursuit.Right(pose.yaw)*pose.fl.x)/
+                    Math.Sqrt(pose.scale)+pose.offset;
+                Vec at=new Vec(cat.x+Work.X+pad.x*unit,cat.y+Work.Y+pad.z*unit*Axes.Below);
+                double miss=(at-expected[hits]).Length;
+                Need(miss<.5 && pose.fl.y<.1 && Math.Cos(pose.yaw)>0,
+                    "upward tap "+hits+" missed by "+miss+"px, yaw "+pose.yaw+test);
+                hits++;
+            }
+            Need(hits==expected.Length && !cat.SteppingToTap,"lost or stalled swat"+test);
+            if(mode==Partner.Smart)
+            {
+                Vec foot=new Vec(cat.x+Work.X,cat.y+Work.Y);
+                Need((foot-expected[2]).Length>30*unit && cat.path.speed<1,"did not settle back"+test);
+            }
+        }
+
+        static void ClickGuard(int mode)
+        {
+            var role=Partner.New(Partner.Cat,0);
+            role.Spot=mode;
+            var guide=DesktopGuide.ForDesktop();
+            var cat=new Kitten();
+            double unit=mode==Partner.Classic?role.ClassicScale:role.CatScale;
+            Vec tip=new Vec(-1100,170);
+            for(int i=0;i<240;i++)
+            {
+                Vec p=i<100?tip:new Vec(tip.X,Work.Top+2);
+                var f=Frame(p,i,60,unit);
+                f.press=i==60 || i==180?1:0;
+                f.precision=i>=63 && i<=86;
+                guide.Cat(cat,role,Work,1,f);
+                if(i==61)Need(cat.SteppingToTap,"missing approach");
+                if(i>=63)Need(!cat.SteppingToTap,"approach in precision area or above work area");
+                if(i>=180 && mode!=Partner.Playful)
+                    Need(cat.y>=80*unit,"went off top edge to hit pointer");
+            }
+        }
+
         static void Windows()
         {
             foreach(int hz in new[]{30,60,120,144})
@@ -303,6 +369,17 @@ namespace Pocket
                 for(int size=0;size<3;size++)foreach(float dpi in new[]{1f,1.25f,2f})WindowMotion(hz,size,dpi);
             }
             Need(nativeImpacts==108,"lost a click");
+            using(var model=new Cat(2))
+            {
+                foreach(int mode in new[]{Partner.Smart,Partner.Playful,Partner.Classic})
+                {
+                    ClickGuard(mode);
+                    foreach(int hz in new[]{30,60,120,144})
+                        for(int size=0;size<3;size++)
+                            foreach(float dpi in new[]{1f,1.25f,2f})UpwardClicks(model,mode,hz,dpi,size);
+                }
+            }
+            Console.WriteLine("PASS  upward motion, click recovery and queued targets at 30-144 Hz");
             for(int id=0;id<Cat.CoatCount;id++)WindowRoster(Partner.New(0,id));
             WindowRoster(Partner.New(1,0));WindowRoster(Partner.New(2,25));
             WindowRoster(Partner.New(2,40));WindowRoster(Partner.New(3,0));
