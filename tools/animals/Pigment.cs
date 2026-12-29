@@ -13,6 +13,15 @@ internal sealed partial class Cat
         fur=animal.Coat;stripe=animal.Detail;seam=animal.Edge;
         iris=animal.Iris;pupil=animal.Ink;lid=animal.Ink;border=animal.Edge;
         peach=animal.Inner;muzzle=animal.Cream;shadeLo=animal.Edge;shadeHi=RGB(0xfff8ea);
+        if(look.Variety!=0){
+            var style=GroveCoat.Get(animal,look.Variety);
+            if(style!=null){
+                fur=style[0];stripe=patternPaint;muzzle=bellyPaint;iris=style[3];peach=style.Inner;
+                seam=border=shadeLo=style.Edge;
+                if(animal.Guest==GroveKind.Panda && look.Variety==2)pupil=RGB(0x98434b);
+                if(animal.Guest==GroveKind.Axolotl && look.Variety==2)pupil=RGB(0xa33438);
+            }
+        }
         NativeColours();
         velvetHiK=.21;velvetLoK=.24;
         eyeSize=animal.Eye+.21*p.spark;eyeRSq=eyeSize*eyeSize;invEyeR=1/eyeSize;
@@ -37,7 +46,7 @@ internal sealed partial class Cat
             else if(animal.Bands>0)col=(t>.89 || Ease.Fraction(t*animal.Bands+.32)<.41)?stripe:fur;
             else if(animal.Tail==TailType.Plume)col=Blend(fur,muzzle,Ease.Ramp(t,.685,.79));
             else if(animal.Tail==TailType.Curl)col=Blend(fur,muzzle,Ease.Ramp(t,.75,.96));
-            if(look[5]!=0&&animal.Bands==0)col=Blend(col,tipPaint,animal.Tail==TailType.Bob?1:Ease.Ramp(t,.68,.77));
+            if((look[5]!=0||look.Variety!=0)&&animal.Bands==0)col=Blend(col,tipPaint,animal.Tail==TailType.Bob?1:Ease.Ramp(t,.68,.77));
             tailBase[j]=col;
         }
     }
@@ -67,6 +76,10 @@ internal sealed partial class Cat
     }
     int FacePattern(double x,double y,double z)
     {
+        if(animal.Guest!=GroveKind.None){
+            int tint=GroveFace(Math.Abs(x),y,z);
+            return look.Variety==0?tint:CoatMark(head+face.Project(x,y,z)*headSize,Skull,tint);
+        }
         double ax=Math.Abs(x);
         if(inkMustelid)return MustelidMask(x,y,z);
         if(inkPercher)return PerchMask(x,y,z);
@@ -95,7 +108,9 @@ internal sealed partial class Cat
     }
     int AnimalSmile(double tx,double ty,double tz,double x,int f)
     {
-        if(Bird)return f;
+        if(animal.Guest==GroveKind.Platypus||animal.Guest==GroveKind.Pangolin||animal.Guest==GroveKind.Alpaca)return f;
+        if(Bird||animal.Guest==GroveKind.Capybara||animal.Guest==GroveKind.Pig||
+           animal.Guest==GroveKind.Cow||animal.Guest==GroveKind.Elephant||animal.Guest==GroveKind.Giraffe)return f;
         bool small=animal.Muzzle==MuzzleType.Split;
         double dy=ty+(small?3.25:2.89),wd=small?1.65:2.74;
         if(Ham==null&&x<wd && dy<1.42 && dy>-1.86 && x*x/(wd*wd)+dy*dy/(small?1.45:2.76)-.19*dy<1){
@@ -118,6 +133,14 @@ internal sealed partial class Cat
     }
     int TorsoInk(V q)
     {
+        if(animal.Guest==GroveKind.Panda)
+            return Blend(fur,patternPaint,Ease.Ramp((q-hips).Dot(bodyFwd)*invLen,.91,1.06)*
+                Ease.Ramp((q-hips).Dot(brow),-15,-5));
+        if(animal.Guest==GroveKind.Hedgehog)
+            return Blend(bellyPaint,patternPaint,Ease.Ramp((q-hips).Dot(brow),-8,1));
+        if(animal.Guest==GroveKind.Deer)return FawnCoat(q);
+        if(Grove.Field(animal.Guest))return FieldCoat(q);
+        if(animal.Guest>=GroveKind.Lion)return MeadowCoat(q);
         if(inkMustelid)return MustelidBodyInk(q);
         if(inkDuck)return DuckTorsoInk(q);
         if(Ham!=null)return HamsterBodyInk(q);
@@ -134,20 +157,21 @@ internal sealed partial class Cat
     }
     int LimbInk(int id,V q)
     {
+        if(animal.Guest==GroveKind.Panda)return look[4]!=0?footPaint:patternPaint;
         if(inkDuck)return DuckLimbInk(id,q);
         int i=(id-Leg)&3;
-        if(Bird)return i<2?tipPaint:(look[4]!=0?footPaint:animal.Sole);
+        if(Bird)return i<2?tipPaint:(look[4]!=0||look.Variety!=0?footPaint:animal.Sole);
         int skin=fur;
         if(Ham!=null){
             double w=Ease.Ramp((q-paws[i]).Squared,29,212);
             int hair=w>0?HamsterBodyInk(q):fur;
-            int pad=look[4]!=0?footPaint:animal.Sole;
+            int pad=look[4]!=0||look.Variety!=0?footPaint:animal.Sole;
             return Blend(pad,hair,w);
         }
         if(look[4]!=0 || look.Print==PrintType.Socks)skin=SockColour(q,i,skin);
         else if(animal.Socks>0){
             V d=q-paws[i];
-            skin=Blend(animal.Sole,fur,Ease.Ramp(d.Squared,animal.Socks*animal.Socks,(animal.Socks+2)*(animal.Socks+2)));
+            skin=Blend(look.Variety!=0?footPaint:animal.Sole,fur,Ease.Ramp(d.Squared,animal.Socks*animal.Socks,(animal.Socks+2)*(animal.Socks+2)));
         }
         if(id>=Tip && legSole[i]>.12){
             V v=pawAxes[i].Inverse(q-pawCenters[i]);
@@ -173,6 +197,7 @@ internal sealed partial class Cat
         else if(id==Tongue)c=RGB(0xb94538);
         else if(id==Trunk){
             c=TorsoInk(q);
+            if(look.Variety!=0)c=CoatMark(q,id,c);
             if(!originalSkin)c=PrintedBody(q,c);
         }
         else if(id>=Tail&&id<=Tail+Segments){
@@ -183,6 +208,7 @@ internal sealed partial class Cat
             }
         }
         else c=LimbInk(id,q);
+        if(look.Variety!=0 && id!=Trunk)c=CoatMark(q,id,c);
         return Velvet(c,light);
     }
 }

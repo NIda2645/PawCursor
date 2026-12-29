@@ -17,6 +17,43 @@ internal static class FusionChecks
         return all;
     }
 #if PAW_ANIMALS
+    static void VerifyWhiteCat()
+    {
+        const int white=Cat.WhiteCat;
+        var natural=PetLook.Original(white);
+        Check(natural.Print==PrintType.Natural,"plain white by default");
+        var heart=natural;
+        heart.Print=PrintType.WhiteHeart;
+        for(int id=0;id<Cat.CoatCount;id++)
+            Check(Outfits.PrintAllowed(id,heart.Print)==(id==white),"white heart scope");
+        for(int lang=0;lang<Locale.Count;lang++)
+            Check(PartnerTitles.Print((int)heart.Print,lang).Length>0,"white heart label");
+        PetLook saved;
+        var custom=heart;
+        custom[8]=unchecked((int)0xff975270);
+        custom.Collar=CollarType.Bell;
+        Check(PetLook.Read(white,custom.Pack(),out saved) && saved.Equals(custom),"white heart round trip");
+        Check(!PetLook.Read(0,custom.Pack(),out saved),"reject white heart on black cat");
+        foreach(string legacy in new[]{"Heart","5"})
+            Check(PetLook.Read(white,custom.Pack().Replace("WhiteHeart",legacy),out saved)
+                && saved.Print==PrintType.Natural && saved[8]==0 && saved.Collar==custom.Collar,"retired sticker stays off");
+        using(var model=new Cat(2))
+        using(var plain=AnimalBook.Portrait(model,white,natural,0))
+        using(var marked=AnimalBook.Portrait(model,white,heart,0))
+        using(var reset=AnimalBook.Portrait(model,white,natural,0))
+        {
+            int darker=0;
+            for(int y=0;y<plain.Height;y++)
+            for(int x=0;x<plain.Width;x++)
+            {
+                var a=plain.GetPixel(x,y);
+                var b=marked.GetPixel(x,y);
+                Check(reset.GetPixel(x,y)==a && a.A==b.A,"white coat reset and silhouette");
+                if(a.R-b.R>40 && a.G-b.G>40 && a.B-b.B>40)darker++;
+            }
+            Check(darker>100,"optional grey forehead marking");
+        }
+    }
     static void VerifyLynxPoint()
     {
         var natural=new PetLook();
@@ -45,6 +82,7 @@ internal static class FusionChecks
     public static void Verify()
     {
 #if PAW_ANIMALS
+        VerifyWhiteCat();
         VerifyLynxPoint();
 #endif
         var list=Gallery();

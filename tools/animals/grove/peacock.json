@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.peacock-jade",
+  "revision": 1,
+  "template": 85,
+  "name": {
+    "zh": "孔雀·青玉",
+    "en": "Jade peacock"
+  },
+  "family": {
+    "key": "grove.peacock",
+    "zh": "孔雀",
+    "en": "Peacock"
+  },
+  "scale": 0.94,
+  "body": {
+    "length": 0,
+    "fluff": 1,
+    "bands": 0,
+    "ear": 6,
+    "spread": 0.3,
+    "step": 27,
+    "dash": 77,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.42,
+    "eye": 5.31,
+    "socks": 0,
+    "bounce": 2,
+    "nose": 3.8
+  },
+  "palette": {
+    "coat": "#0866ae",
+    "cream": "#7ad8cf",
+    "detail": "#f2b05a",
+    "inner": "#f38d65",
+    "iris": "#f2de54",
+    "accent": "#17998d",
+    "edge": "#123969",
+    "sole": "#644646",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

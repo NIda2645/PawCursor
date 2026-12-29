@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.platypus-chestnut",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "鸭嘴兽·水栗",
+    "en": "Chestnut platypus"
+  },
+  "family": {
+    "key": "grove.platypus",
+    "zh": "鸭嘴兽",
+    "en": "Platypus"
+  },
+  "scale": 0.97,
+  "body": {
+    "length": 36,
+    "fluff": 8.7,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0.17,
+    "step": 31,
+    "dash": 73,
+    "drop": 5,
+    "cheek": 2.87,
+    "wag": 0.66,
+    "eye": 5.3,
+    "socks": 8,
+    "bounce": 2.41,
+    "nose": 2.65
+  },
+  "palette": {
+    "coat": "#995238",
+    "cream": "#f1ca89",
+    "detail": "#573343",
+    "inner": "#de8763",
+    "iris": "#e4b05a",
+    "accent": "#58a9ca",
+    "edge": "#55322d",
+    "sole": "#dc8d42",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

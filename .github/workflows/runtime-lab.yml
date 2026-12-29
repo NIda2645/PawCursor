@@ -58,7 +58,7 @@ jobs:
           if($LASTEXITCODE){ throw 'Studio and 256 slot stress test' }
           & "$bin\Pocket.Verify.exe"
           if($LASTEXITCODE){ throw 'Desktop integration' }
-          & "$bin\AnimalAudit.exe" "$qa" --check --motion
+          & "$bin\AnimalAudit.exe" "$qa" --bundled-grove --check --motion
           if($LASTEXITCODE){ throw 'Anatomy or sound failure' }
           & "$bin\MemoryBench.exe" 30 1.25 same | Out-File "$qa\memory.csv" -Encoding ascii
           if($LASTEXITCODE){ throw 'Memory stress' }
@@ -68,14 +68,23 @@ jobs:
           [void][IO.Directory]::CreateDirectory($ref)
           tar -xf "$env:RUNNER_TEMP\ref.tar" -C "$ref"
           & .\tools\perf\build.ps1 -Source $ref -Output "$qa\reference"
+          & .\tools\perf\build.ps1 -Output "$qa\managed"
           foreach($check in @('proof','extended')){
             & "$qa\reference\RuntimeBench.exe" "--$check" "$qa\reference"
             if($LASTEXITCODE){ throw 'Baseline renderer' }
+            & "$qa\managed\RuntimeBench.exe" "--$check" "$qa\managed"
+            if($LASTEXITCODE){ throw 'Current managed renderer' }
             & "$bin\RuntimeBench.exe" "--$check" "$qa\runtime"
             if($LASTEXITCODE){ throw 'Rust renderer' }
           }
           foreach($file in @('frames.csv','extended.csv')){
-            if((Get-FileHash "$qa\reference\$file").Hash -ne (Get-FileHash "$qa\runtime\$file").Hash){ throw "Image mismatch $file" }
+            if((Get-FileHash "$qa\managed\$file").Hash -ne (Get-FileHash "$qa\runtime\$file").Hash){ throw "Renderer mismatch $file" }
+            # The old renderer baked a heart into coat 2. Its frame keys and
+            # every other coat's hashes must still match the v2.3.0 baseline.
+            $white='(?m)^(2,[^\r\n]*?),[A-F0-9]{64}(?:,[A-F0-9]{64})?\r?$'
+            $old=(Get-Content "$qa\reference\$file" -Raw) -creplace $white,'$1'
+            $now=(Get-Content "$qa\runtime\$file" -Raw) -creplace $white,'$1'
+            if($old -cne $now){ throw "Historical frame mismatch $file" }
           }
           & .\tools\runtime\checks-studio\Compare-Studio.ps1 -Reference $ref -Runtime $bin -Output $qa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

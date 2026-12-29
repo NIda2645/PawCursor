@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.bat-twilight",
+  "revision": 1,
+  "template": 85,
+  "name": {
+    "zh": "蝙蝠·暮暮",
+    "en": "Twilight bat"
+  },
+  "family": {
+    "key": "grove.bat",
+    "zh": "蝙蝠",
+    "en": "Bat"
+  },
+  "scale": 0.93,
+  "body": {
+    "length": 0,
+    "fluff": 1,
+    "bands": 0,
+    "ear": 18,
+    "spread": 0.4,
+    "step": 21,
+    "dash": 103,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.58,
+    "eye": 5.5,
+    "socks": 0,
+    "bounce": 3.65,
+    "nose": 2.5
+  },
+  "palette": {
+    "coat": "#55446d",
+    "cream": "#c0a6e2",
+    "ink": "#221c35",
+    "detail": "#302443",
+    "inner": "#ce7cae",
+    "iris": "#fcaf54",
+    "accent": "#8c65af",
+    "edge": "#32243f",
+    "sole": "#675184"
+  },
+  "marks": [
+    [
+      11.2,
+      0,
+      8.2,
+      7,
+      0.09,
+      "detail"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

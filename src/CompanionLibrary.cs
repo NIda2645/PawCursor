@@ -24,6 +24,57 @@ internal sealed class CompanionLibrary
             throw new InvalidDataException("Invalid companion directory.");
     }
     internal void Prepare(){Ensure(Folder);Ensure(verified);}
+#if PAW_RELEASE_CHANNEL && !PAW_PORTABLE
+    // Use the existing signed-package format. A local file wins, and a
+    // verified copy without its live file indicates an intentional removal.
+    internal void InstallStarters()
+    {
+        lock(gate)
+        {
+            try
+            {
+                string receipt=Path.Combine(verified,"grove-v1.installed");
+                if(File.Exists(receipt))return;
+                var assembly=typeof(CompanionLibrary).Assembly;
+                var names=Array.FindAll(assembly.GetManifestResourceNames(),delegate(string name){
+                    return name.StartsWith("Starter.grove.",StringComparison.Ordinal)&&name.EndsWith(".paw",StringComparison.Ordinal);
+                });
+                if(names.Length==0)return;
+                Array.Sort(names,StringComparer.Ordinal);
+                var rows=new List<CompanionPack>(Scan().Extras);
+                foreach(string name in names)
+                {
+                    string key=Path.GetFileNameWithoutExtension(name.Substring("Starter.".Length));
+                    string dest=Path.Combine(Folder,key+".paw");
+                    if(File.Exists(dest)||File.Exists(Path.Combine(verified,key+".verified")))continue;
+                    if(rows.Count>=PawCatalog.MaxExternal)break;
+                    byte[] bytes;
+                    using(var stream=assembly.GetManifestResourceStream(name))
+                    using(var reader=new BinaryReader(stream))
+                    {
+                        Require(stream.Length<=CompanionPack.MaxFile,"Oversized starter pack.");
+                        bytes=reader.ReadBytes((int)stream.Length);
+                    }
+                    var item=CompanionPack.Parse(bytes);
+                    Require(item.Target<0&&item.Key==key&&item.Model.Guest!=GroveKind.None,"Invalid starter pack.");
+                    CheckGroup(item,rows);
+                    string tmp=Path.Combine(Folder,Guid.NewGuid().ToString("N")+".pending");
+                    try{Write(tmp,bytes);File.Move(tmp,dest);}
+                    finally{RemoveScratch(tmp);}
+                    rows.Add(item);
+                }
+                Write(receipt,new byte[]{1});
+            }
+            catch(Exception e)
+            {
+                if(!Expected(e))throw;
+                // Do not block an existing library. Retry incomplete installs
+                // on the next launch, keeping all successfully placed files.
+                System.Diagnostics.Trace.WriteLine("PawCursor starter packs: "+e.Message);
+            }
+        }
+    }
+#endif
     static void Write(string path,byte[] data)
     {
         string temp=Path.Combine(Path.GetDirectoryName(path),Guid.NewGuid().ToString("N")+".partial");

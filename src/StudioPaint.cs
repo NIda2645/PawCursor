@@ -131,7 +131,8 @@ sealed partial class StudioWindow
     {
 #if PAW_ANIMALS
         if(!ReferenceEquals(headLooks,Outfits.Saved)){ClearHeads();headLooks=Outfits.Saved;}
-        if((!Cat.BodyOutline||coat>Cat.Cameo) && heads[coat]==null)heads[coat]=RenderPortrait(coat,Outfits.Saved[coat],-.58);
+        if((!Cat.BodyOutline||coat>Cat.Cameo||coat==Cat.WhiteCat&&!Outfits.Saved[coat].Equals(new PetLook())) &&
+            heads[coat]==null)heads[coat]=RenderPortrait(coat,Outfits.Saved[coat],-.58);
 #endif
         if(heads[coat]==null)
         {

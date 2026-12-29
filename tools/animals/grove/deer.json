@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "key": "grove.deer-rowan",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "梅花鹿·鹿鸣",
+    "en": "Rowan sika deer"
+  },
+  "family": {
+    "key": "grove.deer",
+    "zh": "梅花鹿",
+    "en": "Sika deer"
+  },
+  "scale": 0.98,
+  "body": {
+    "length": 11.2,
+    "fluff": 4.5,
+    "bands": 0,
+    "ear": 9.8,
+    "spread": 0.93,
+    "step": 46,
+    "dash": 106,
+    "drop": 0.1,
+    "cheek": 0.63,
+    "wag": 0.53,
+    "eye": 5.32,
+    "socks": 13,
+    "bounce": 5.74,
+    "nose": 5.73
+  },
+  "palette": {
+    "coat": "#c67841",
+    "cream": "#fff0cc",
+    "ink": "#342029",
+    "detail": "#78402d",
+    "inner": "#eaad89",
+    "iris": "#7c4224",
+    "accent": "#96ae60",
+    "edge": "#794429",
+    "sole": "#50352d"
+  },
+  "marks": [
+    [
+      11.8,
+      7.1,
+      3.72,
+      1.55,
+      -0.4,
+      "cream"
+    ],
+    [
+      4.2,
+      9,
+      1.35,
+      1.65,
+      0.1,
+      "cream"
+    ],
+    [
+      7.65,
+      11.8,
+      1.55,
+      1.48,
+      -0.22,
+      "cream"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

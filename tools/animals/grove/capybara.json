@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.capybara-yuzu",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "水豚·橘子",
+    "en": "Yuzu capybara"
+  },
+  "family": {
+    "key": "grove.capybara",
+    "zh": "水豚",
+    "en": "Capybara"
+  },
+  "scale": 1.04,
+  "body": {
+    "length": 3.4,
+    "fluff": 2.3,
+    "bands": 0,
+    "ear": 6.85,
+    "spread": 0.43,
+    "step": 28,
+    "dash": 65,
+    "drop": 6.8,
+    "cheek": 3.8,
+    "wag": 0.1,
+    "eye": 4.02,
+    "socks": 9,
+    "bounce": 0.73,
+    "nose": 6.45
+  },
+  "palette": {
+    "coat": "#cc905a",
+    "cream": "#f6c888",
+    "ink": "#311f28",
+    "detail": "#884a30",
+    "inner": "#a36341",
+    "iris": "#653422",
+    "accent": "#fa8926",
+    "edge": "#754334",
+    "sole": "#744130"
+  },
+  "marks": [
+    [
+      3,
+      -5.5,
+      9,
+      7,
+      0,
+      "detail"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

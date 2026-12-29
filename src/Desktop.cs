@@ -12,15 +12,15 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
-[assembly: System.Reflection.AssemblyVersion("2.4.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.4.3.0")]
+[assembly: System.Reflection.AssemblyVersion("2.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.5.0.0")]
 
 #if PAW_ANIMAL_LAB
-[assembly: System.Reflection.AssemblyInformationalVersion("2.4.3-animals-local.1")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.5.0-animals-local.1")]
 #elif PAWCURSOR_PREVIEW
 [assembly: System.Reflection.AssemblyInformationalVersion("2.4.3-redpanda-preview.1")]
 #else
-[assembly: System.Reflection.AssemblyInformationalVersion("2.4.3")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.5.0")]
 #endif
 partial class DesktopCat : Form
 {
@@ -145,13 +145,18 @@ partial class DesktopCat : Form
     // A test build can read existing choices on first launch, but never
     // writes in the installed application's profile or shares its exit event.
 #if PAW_ANIMAL_LAB
+#if PAW_PACKS
+    internal const string Edition="PawCursor   ·   林间小队";
+    const string Profile="PawCursor-GrovePreview", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
+#else
     internal const string Edition="PawCursor   ·   Animal Lab";
     const string Profile="PawCursor-AnimalLab", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
+#endif
 #elif PAWCURSOR_PREVIEW
     internal const string Edition="PawCursor   2.4  ·  Red Panda";
     const string Profile="PawCursorFusion-RedPanda", Channel=@"Local\PawCursor.RedPanda.", ProductLabel="PawCursor Red Panda";
 #else
-    internal const string Edition="PawCursor   2.4.3";
+    internal const string Edition="PawCursor   2.5.0";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
 #endif
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");
@@ -399,9 +404,9 @@ partial class DesktopCat : Form
         }
         LoadPartners(volume);
 #if PAW_ANIMAL_LAB
-        if(!test && !File.Exists(PartnerFile))
-        {
-            roster.Select(Partner.New(Partner.Cat,AnimalBook.StartId));
+            if(!test && !File.Exists(PartnerFile))
+            {
+                roster.Select(Partner.New(Partner.Cat,0));
             SyncCoat();firstRun=true;
         }
 #elif PAWCURSOR_PREVIEW

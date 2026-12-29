@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.woodpecker-tock",
+  "revision": 1,
+  "template": 85,
+  "name": {
+    "zh": "啄木鸟·笃笃",
+    "en": "Tock woodpecker"
+  },
+  "family": {
+    "key": "grove.woodpecker",
+    "zh": "啄木鸟",
+    "en": "Woodpecker"
+  },
+  "scale": 0.95,
+  "body": {
+    "length": 0,
+    "fluff": 1,
+    "bands": 0,
+    "ear": 6,
+    "spread": 0.5,
+    "step": 21,
+    "dash": 95,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.51,
+    "eye": 5.25,
+    "socks": 0,
+    "bounce": 3,
+    "nose": 6.48
+  },
+  "palette": {
+    "coat": "#283750",
+    "cream": "#fff2dc",
+    "detail": "#d89d54",
+    "inner": "#eb9752",
+    "iris": "#ffac31",
+    "accent": "#3c5360",
+    "edge": "#232239",
+    "sole": "#9a6647",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

@@ -51,6 +51,7 @@ internal sealed partial class Cat
         }
     }
     void WildCollar(ref V pos,ref Axes collar,ref double r,ref double s,ref V front,ref V axis,ref V side){
+        if(Grove.Marine(animal.Guest)){MarineCollar(ref pos,ref collar,ref r,ref s,ref front,ref axis,ref side);return;}
         if(Pear){
             pos=V.Mix(chest,head,.266);
             s=.682;
@@ -94,8 +95,10 @@ internal sealed partial class Cat
             case WLabel:c=overlayPaint;break;
             default:c=Pear?PearColour(q,id):LittleColour(q,id);break;
         }
+        if(look.Variety!=0 && id!=WEye && id!=WLabel && (look.Print==PrintType.Natural || c!=overlayPaint))
+            c=CoatMark(q,id,c);
         double k=Pear?.31:.247;
         if(id==WEye)k*=.76;
-        return Blend(c,shade>0?RGB(0xfffcdf):animal.Edge,Math.Abs(shade)*k);
+        return Blend(c,shade>0?RGB(0xfffcdf):look.Variety==0?animal.Edge:seam,Math.Abs(shade)*k);
     }
 }

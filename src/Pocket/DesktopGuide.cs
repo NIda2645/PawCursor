@@ -14,6 +14,7 @@ namespace Pocket
         double approach, contact, wheelPause;
         bool waitingForUp, playAllowed, yarnDrag;
         readonly MousePlay play=new MousePlay();
+        readonly IdleTricks tricks=new IdleTricks();
         Vec downPoint,tapPoint;
         public int Distance { get; set; }
         SpaceMap pendingSpace;
@@ -256,6 +257,7 @@ namespace Pocket
         public void Cat(Kitten kitten,Partner role,RectangleF work,float dpi,FrameInput f)
         {
             f.animal=role.Id;
+            f.suppressIdle=f.BusyForIdle;
             Begin(role,work,dpi,ref f);
             double u=f.unit;
             Vec oldFoot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
@@ -322,6 +324,7 @@ namespace Pocket
                  (f.tether && f.directHit && KeepClear)))
                 f.tapPoint=new V(tapPoint.X-work.Left,0,tapPoint.Y-work.Top);
             if(circle)kitten.WatchMouse(ref f,fall,play.Clockwise);
+            f.suppressIdle|=protective || circle || pet || speed>=5;
             kitten.Step(f);
             Vec foot=new Vec(work.Left+kitten.x,work.Top+kitten.y);
             if(f.tether)
@@ -339,6 +342,8 @@ namespace Pocket
 
         public void Cast(Companions cast,Partner role,RectangleF work,float dpi,FrameInput f)
         {
+            // Begin may consume a click for a protected area or a fixed companion.
+            bool busy=f.BusyForIdle;
             f.unit=dpi*role.DollScale;
             Begin(role,work,dpi,ref f);
             if(f.reset)cast.Start(role,work,dpi,pointer,false);
@@ -360,6 +365,7 @@ namespace Pocket
                 cast.Advance(dt,pointer,Directional && !f.reduced?follow.TrackFigure(role,work,u,dt,f.reset):
                     follow.FigureCenter(role,u),false,false,!protective && !f.reduced,true);
             else cast.Advance(dt,pointer,target,smart || !protective,smart,!circle && !protective && (!quiet || pet));
+            tricks.Step(cast,dt,f.reset,!busy && !circle && !protective && !pet && speed<5);
             Footprint=role.Duo ? Box(cast.Duet.CatFoot,77*u,102*u,15*u) : RectangleF.Empty;
             bool risk=role.Duo && Blocked(cast.Duet.CatFoot,73*u,100*u,12*u);
             for(int i=0;i<actors.Count;i++)

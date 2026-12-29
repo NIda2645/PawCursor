@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "key": "grove.squirrel-hazel",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "松鼠·榛果",
+    "en": "Hazel squirrel"
+  },
+  "family": {
+    "key": "grove.squirrel",
+    "zh": "松鼠",
+    "en": "Squirrel"
+  },
+  "scale": 0.94,
+  "body": {
+    "length": 59,
+    "fluff": 12.9,
+    "bands": 0,
+    "ear": 9.2,
+    "spread": 0.18,
+    "step": 34,
+    "dash": 89,
+    "drop": 3.5,
+    "cheek": 3.5,
+    "wag": 0.85,
+    "eye": 5.45,
+    "socks": 6,
+    "bounce": 4.15,
+    "nose": 2.7
+  },
+  "palette": {
+    "coat": "#c95b2d",
+    "cream": "#fff0cd",
+    "ink": "#251d2d",
+    "detail": "#79402c",
+    "inner": "#e98765",
+    "iris": "#642e1f",
+    "accent": "#ffa42a",
+    "edge": "#71332a",
+    "sole": "#793724"
+  },
+  "marks": [
+    [
+      11.6,
+      7.6,
+      4.4,
+      1.7,
+      -0.19,
+      "cream"
+    ],
+    [
+      12.9,
+      -4.8,
+      3,
+      1.85,
+      0.2,
+      "inner"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

@@ -87,6 +87,11 @@ sealed partial class StudioWindow
         printPage=-1;
         ClearCatalogZones();
         if(looks==null)return;
+        // Browsing a section is independent of the active desktop pet.
+        // Hold on to its key, not its position before a live pack refresh.
+        var browse=!detailView&&galleryMap!=null&&page>=0&&page<galleryMap.Pages.Count
+            ?galleryMap.Pages[page]:null;
+        int offset=browse==null?0:page-browse.First;
 
         // Compare with the previous draft baseline before rebinding any edits.
         var old=looks;
@@ -137,6 +142,10 @@ sealed partial class StudioWindow
             }
         }
         else page=TilePage(-family);
+        if(browse!=null){
+            int first=Library.First(browse.Key);
+            page=first<0?0:first+Math.Min(offset,Library.Pages[first].Pages-1);
+        }
         Invalidate();
     }
 

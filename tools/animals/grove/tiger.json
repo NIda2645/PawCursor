@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.tiger-mangosteen",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "老虎·山竹",
+    "en": "Mangosteen tiger"
+  },
+  "family": {
+    "key": "grove.tiger",
+    "zh": "老虎",
+    "en": "Tiger"
+  },
+  "scale": 1.045,
+  "body": {
+    "length": 51,
+    "fluff": 4.3,
+    "bands": 0,
+    "ear": 9,
+    "spread": 0.34,
+    "step": 42,
+    "dash": 96,
+    "drop": 1.1,
+    "cheek": 4,
+    "wag": 0.61,
+    "eye": 5.74,
+    "socks": 9,
+    "bounce": 4.3,
+    "nose": 2.8
+  },
+  "palette": {
+    "coat": "#f79028",
+    "cream": "#fff1dc",
+    "detail": "#402535",
+    "inner": "#ef8f7c",
+    "iris": "#99b340",
+    "accent": "#874925",
+    "edge": "#542931",
+    "sole": "#fff0d2",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

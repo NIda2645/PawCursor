@@ -3,6 +3,54 @@ using System;
 internal sealed partial class Kitten
 {
     Creature species;
+    double signatureTime,signatureLength,signatureExit;
+    int signatureOwner,signatureVariant;
+
+    bool QuietSeat(FrameInput f)
+    {
+        return !f.suppressIdle && !f.BusyForIdle && !f.fastRest && !f.onStage &&
+            f.pointerSpeed<16 && path.screenSpeed<16 &&
+            !path.pivoting && !SteppingToTap && !steppingBack && paw==0 && calling<0 && hold<=0 &&
+            manual=="" && nextDemo=="" && string.IsNullOrEmpty(f.demo);
+    }
+
+    static double SignatureDuration(bool brief){return brief?.72:1.8;}
+    void StartSignature(int id,bool brief)
+    {
+        signatureOwner=id;
+        signatureTime=signatureExit=0;
+        signatureLength=SignatureDuration(brief);
+        signatureVariant=signatureVariant<0?rng.Next(2):1-signatureVariant;
+    }
+
+    // Animate in the seated pose, leaving the action, input and sleep clocks
+    // alone. Change() already blends from the last body when the animal moves.
+    double ApplySignature(FrameInput f,ref Posture target,double dt)
+    {
+        if(action!="sit" || f.animal!=signatureOwner || f.reduced)
+        {
+            signatureLength=0;
+            return 0;
+        }
+        if(signatureExit>0 || !QuietSeat(f))signatureExit+=dt;
+        else signatureTime+=dt;
+        double t=signatureTime/signatureLength;
+        if(t>=1 || signatureExit>=.085)
+        {
+            signatureLength=0;
+            return 0;
+        }
+        Posture beat=target;
+        if(!MammalEggs.Apply(f.animal,species,ref beat,t,signatureVariant) &&
+            !WildEggs.Apply(f.animal,species,ref beat,t,signatureVariant))
+        {
+            signatureLength=0;
+            return 0;
+        }
+        double weight=Ease.Ramp(signatureExit,.085,0)*(signatureLength<1?.65:1);
+        target=weight==1?beat:Posture.Mix(target,beat,weight);
+        return weight*Ease.Window(t,0,.18,.82,1);
+    }
 }
 
 internal static partial class AnimalMotion
@@ -23,6 +71,9 @@ internal static partial class AnimalMotion
     public static void Travel(Creature a,ref Posture p,double phase,double gallop,double length)
     {
         double t=Ease.Fraction(phase);
+        if(Grove.Marine(a.Guest) && MarineTravel(a,ref p,t,gallop,length))return;
+        if(Grove.Field(a.Guest) && FieldTravel(a,ref p,t,gallop,length))return;
+        if(Grove.Micro(a.Guest) && MicroTravel(a,ref p,t,gallop,length))return;
         if(a.Group=="mustelid"){MustelidMove(a,ref p,t,gallop,length);return;}
         if(a.Group=="birds"){AvianTravel(a,ref p,t,gallop,length);return;}
         if(a.Muzzle==MuzzleType.Smooth){TravelWild(a,ref p,t,gallop,length);return;}
@@ -74,9 +125,62 @@ internal static partial class AnimalMotion
         p.spreadL=.064*load;p.spreadR=.084*load;
     }
 
+    internal static bool GroundedGuest(GroveKind k)
+    {
+        return k==GroveKind.Cow || k==GroveKind.Sheep || k==GroveKind.Pig || k==GroveKind.Alpaca ||
+            k==GroveKind.Giraffe || k==GroveKind.Deer || k==GroveKind.Elephant;
+    }
+
+    // Keep four points of support through grooming and greeting. The only
+    // raised foot is in the fast crossing, where diagonal feet alternate.
+    static bool GroundedAct(ref Posture p,string state,double t,double jump)
+    {
+        if(state=="pounce"){
+            // Match the start and end of the live root's horizontal travel.
+            double u=Ease.Limit((jump-.26)/.52);
+            double phase=2*(1-Math.Pow(1-u,1.32));
+            double weight=Ease.Window(jump,.11,.26,.78,.96);
+            p=Moves.Idle(t);
+            for(int i=0;i<4;i++){
+                V foot=p.Foot(i);
+                V step=Contact(foot.x,foot.z,phase+(i==0||i==3?.5:0),.59,39,8.15);
+                p.Put(i,V.Mix(foot,step,weight));
+            }
+            p.chest.y+=1.09*S(2*phase)*weight;
+            p.head.y+=1.57*S(2*phase-.06)*weight;p.head.z+=2*weight;
+            p.earL+=.21*weight;p.earR+=.21*weight;
+            return true;
+        }
+        bool tidy=state=="wash";
+        if(!tidy && state!="purr360")return false;
+        p=Moves.Idle(t);
+        double weightAt=tidy?Ease.Window(t,.12,.46,1.86,2.37):Ease.Window(t,.07,.46,2.03,2.52);
+        double wave=weightAt*S(t*(tidy?2.66:1.19));
+        p.earL+=.26*weightAt+.22*wave;p.earR+=.26*weightAt-.22*wave;
+        p.look.x+=(tidy?.31:.11)*wave;p.look.z+=.12*wave;
+        p.head.x+=2.37*wave;
+        if(tidy)p.open*=1-.69*weightAt;
+        else {
+            p.head.y+=2.31*wave;p.look.y-=.19*wave;
+            p.smile+=.59*weightAt;p.happy+=.24*weightAt;
+        }
+        return true;
+    }
+
     public static void Expression(Creature a,ref Posture p,string state,double age,double jump=0)
     {
         if(state=="walk"||state=="run")return;
+        // The second Studio button also plays the animal's own idle gesture.
+        if(a.Guest!=GroveKind.None && state=="knead"){
+            p=Moves.Sit(age,false);
+            Expression(a,ref p,"sit",age);
+            Grove.Pose(a.Guest,ref p,Ease.Limit(age/2.65),0);
+            return;
+        }
+        if(Grove.Marine(a.Guest) && MarineAct(a,ref p,state,age,jump))return;
+        if(Grove.Field(a.Guest) && FieldAct(a,ref p,state,age,jump))return;
+        if(Grove.Micro(a.Guest) && MicroAct(a,ref p,state,age,jump))return;
+        if(GroundedGuest(a.Guest) && GroundedAct(ref p,state,age,jump))return;
         if(a.Group=="mustelid"){MustelidAct(a,ref p,state,age,jump);return;}
         if(a.Group=="birds"){AvianAct(a,ref p,state,age,jump);return;}
         if(a.Gait==GaitType.Waddle){BirdMotion(a,ref p,state,age,jump);return;}

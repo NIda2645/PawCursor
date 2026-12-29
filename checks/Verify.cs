@@ -169,8 +169,11 @@ sealed partial class StudioWindow
                         foreach(var z in zones)
                             if(z.Tag=="lookSpecies"||z.Tag=="lookCast")
                                 Verify.Check(featured.Add(z.Tag+z.Index),"duplicate group "+z.Index);
-                        Verify.Check(featured.Count==Math.Min(TileCount,AnimalBook.Groups.Length+2)+1 &&
+                        Verify.Check(featured.Count==Library.Pages[page].Slots.Count+1 &&
                             featured.Contains("lookCast"+Partner.Pair),"missing gallery cards "+featured.Count);
+                        Verify.Check(Library.Pages[0].Key==GalleryMap.Theme.Home &&
+                            AnimalBook.Groups[Library.Pages[0].Slots[0]].Code=="cat"&&
+                            AnimalBook.Groups[Library.Pages[0].Slots[1]].Code=="shiba","Cats and dogs first");
                     }
                 }
             }

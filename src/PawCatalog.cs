@@ -130,6 +130,8 @@ internal sealed partial class CompanionPack
                 // Voice-specific special actions (e.g. Milk Frog's laugh)
                 // stay with their source species until explicitly supported.
                 Require(c.Group!="milkfrog"&&c.Ham==null,"Specialized voice");
+                c.Guest=Grove.Bind(pack.Family,c.Kind);
+                if(c.Guest!=GroveKind.None){c.Zh=pack.Chinese;c.En=pack.English;}
             }
             c.Hat=CompanionSeed.Tag<HatType>(r);
             c.Collar=CompanionSeed.Tag<CollarType>(r);

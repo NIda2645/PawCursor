@@ -92,6 +92,7 @@ internal static partial class AnimalAudit
     // Leopard + tangerine are two coats on a clawed foot. The climbing
     // gecko has separate toes and a lifting pad, so it is a distinct model.
     static string ShapeKey(Creature a){
+        if(a.Guest!=GroveKind.None)return "guest-"+a.Guest;
         bool separate=a.Gait==GaitType.Pear||a.Layout==SurfaceLayout.Tree||a.Layout==SurfaceLayout.Lagoon;
         return separate?a.Kind+"-"+a.Layout:a.Kind;
     }
@@ -157,19 +158,25 @@ internal static partial class AnimalAudit
         var absent=new List<string>();
         using(var c=new Cat(1)){
             for(int id=0;id<Cat.CoatCount;id++){
+                var spec=AnimalBook.Get(id);
+                int varieties=spec!=null&&spec.Guest!=GroveKind.None?3:1;
+                for(int coat=0;coat<varieties;coat++)
                 foreach(var skinPrint in AnimalBook.Patterns(id)){
-                var baseLook=PetLook.Original(id);baseLook.Print=skinPrint;
+                var baseLook=PetLook.Original(id);
+                if(coat>0)baseLook=GroveCoat.Select(baseLook,coat);
+                baseLook.Print=skinPrint;
+                string key=coat==0?id.ToString():spec.Guest+"-"+coat;
                 baseLook.Hat=HatType.Beret;baseLook.Collar=CollarType.Bow;
                 var options=new List<PetLook>();
                 var labels=new List<string>();
                 for(int k=0;k<(baseLook.Print==PrintType.Natural?8:9);k++){
                     var v=baseLook;
-                    v[k]=unchecked((int)0xff23fd71);options.Add(v);labels.Add(id+"/"+skinPrint+" color "+k);
+                    v[k]=unchecked((int)0xff23fd71);options.Add(v);labels.Add(key+"/"+skinPrint+" color "+k);
                 }
                 if(skinPrint==PrintType.Natural)foreach(var pattern in AnimalBook.Patterns(id)){
                     if(pattern==baseLook.Print)continue;
                     var patternLook=baseLook;patternLook.Print=pattern;
-                    options.Add(patternLook);labels.Add(id+" print "+pattern);
+                    options.Add(patternLook);labels.Add(key+" print "+pattern);
                 }
                 int[] count=new int[options.Count];
                 foreach(double yaw in new[]{-.15,-1.4,2.79}){
@@ -191,6 +198,7 @@ internal static partial class AnimalAudit
         Require(absent.Count==0,"No effect: "+string.Join(", ",absent));
     }
     static void RunChecks(){
+        IdleChecks();
         CheckOutline();
         AudioChecks();
         AreaChanges();

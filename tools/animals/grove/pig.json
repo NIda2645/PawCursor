@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.pig-peach",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "小猪·蜜桃",
+    "en": "Peach piglet"
+  },
+  "family": {
+    "key": "grove.pig",
+    "zh": "小猪",
+    "en": "Piglet"
+  },
+  "scale": 0.98,
+  "body": {
+    "length": 15,
+    "fluff": 2,
+    "bands": 0,
+    "ear": 11,
+    "spread": 0.4,
+    "step": 28,
+    "dash": 76,
+    "drop": 5.35,
+    "cheek": 4.3,
+    "wag": 0.53,
+    "eye": 5.34,
+    "socks": 8,
+    "bounce": 3.05,
+    "nose": 4
+  },
+  "palette": {
+    "coat": "#ffa8ad",
+    "cream": "#ffe2cd",
+    "detail": "#e66583",
+    "inner": "#f98796",
+    "iris": "#934037",
+    "accent": "#ffc45a",
+    "edge": "#9c495f",
+    "sole": "#a85b63",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

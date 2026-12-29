@@ -2,8 +2,8 @@
 // exports. Native adapters preserve the same action indices.
 internal static class PartnerTitles
 {
-    static readonly string[] printsZh={"原花色","白鼻线","耳尖","背鞍","不对称斑","","白手套","小雀斑","眼罩","头顶斑","腮红","围兜","环尾","白腰带","花斑","白眉","魅魔纹","虎斑暹罗"};
-    static readonly string[] printsEn={"Original","Blaze","Ear tips","Saddle","Patches","","Socks","Freckles","Mask","Crown","Blush","Bib","Rings","Band","Mottle","Brows","Wing sigil","Lynx Point"};
+    static readonly string[] printsZh={"原花色","白鼻线","耳尖","背鞍","不对称斑","爱心","白手套","小雀斑","眼罩","头顶斑","腮红","围兜","环尾","白腰带","花斑","白眉","魅魔纹","虎斑暹罗"};
+    static readonly string[] printsEn={"Original","Blaze","Ear tips","Saddle","Patches","Heart","Socks","Freckles","Mask","Crown","Blush","Bib","Rings","Band","Mottle","Brows","Wing sigil","Lynx Point"};
     static string T(int language,string zh,string en){return language<=1?zh:en;}
     internal static int PrintCount {
         get{
@@ -23,10 +23,16 @@ internal static class PartnerTitles
             return item==null?"":language==1?item.Hant:T(language,item.Zh,item.En);
         }
 #endif
+        if(key==(int)PrintType.WhiteHeart){
+            if(language==1)return "愛心";
+            if(language==3)return "ハート";
+            if(language==4)return "하트";
+        }
         if(key==(int)PrintType.LynxPoint && language==1)return "虎斑暹羅";
         return key<0||key>=printsZh.Length?"":T(language,printsZh[key],printsEn[key]);
     }
     internal static string Breed(Creature a,int language){
+        if(a.Guest!=GroveKind.None)return T(language,a.Zh,a.En);
         if(a.Ham!=null)return T(language,a.Ham.Zh,a.Ham.En);
         switch(a.Kind){
             case "ferret":return T(language,"雪貂","Ferret");
@@ -43,6 +49,10 @@ internal static class PartnerTitles
         string source=Effects.Voice(id);
         if(source=="cat")return key==12?Loc.QuickChips[2]:Loc.StudioActions[key];
         var animal=AnimalBook.Get(id);
+        if(animal!=null && animal.Guest!=GroveKind.None){
+            string label=Grove.Label(animal.Guest,key,language);
+            if(label!=null)return label;
+        }
         if(animal!=null&&animal.Group=="birds"){
             bool duck=source=="duck",parrot=source=="parrot",sparrow=source=="sparrow";
             switch(key){

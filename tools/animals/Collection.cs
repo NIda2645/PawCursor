@@ -7,7 +7,6 @@ using Pocket;
 // native Partner, preserving ids, per-family audio, placement and physics.
 sealed partial class StudioWindow
 {
-    const int TileCount=16;
     readonly Dictionary<string,int> lineMemory=new Dictionary<string,int>();
     static readonly int[][] costumeGroups={
         new[]{0,1,4,5,6,7,8,9},new[]{10,11,12,13,14,15,16},new[]{17,18,19,20,21,22,23,24},
@@ -37,19 +36,24 @@ sealed partial class StudioWindow
 #endif
         }
     }
-    List<int> AvailableTiles(){
-        var list=new List<int>();int hamster=-1;
-        for(int i=0;i<AnimalBook.Groups.Length;i++)if(AnimalBook.Groups[i].Code=="hamster")hamster=i;
-        if(hamster>=0)list.Add(hamster);
-        list.Add(0);
-        if(current.ArtReady){list.Add(-Partner.Bubu);list.Add(-Partner.Balls);}
-        for(int i=1;i<AnimalBook.Groups.Length;i++)if(i!=hamster)list.Add(i);
-        if(current.ArtReady&&list.Count<TileCount)list.Add(-Partner.Pair);
-        return list;
+    GalleryMap galleryMap;
+    GalleryMap Library{
+        get{
+            var all=AnimalBook.Groups;
+            if(galleryMap==null||galleryMap.Source!=all||galleryMap.Figures!=current.ArtReady)
+                galleryMap=new GalleryMap(all,current.ArtReady);
+            return galleryMap;
+        }
     }
-    int PageCount{get{return (AvailableTiles().Count+TileCount-1)/TileCount;}}
-    int TilePage(int cat){return Math.Max(0,AvailableTiles().IndexOf(cat))/TileCount;}
+    int PageCount{get{return Library.Pages.Count;}}
+    int TilePage(int slot){return Library.PageOf(slot);}
+    void BrowsePage(int next){
+        if(next<0||next>=PageCount)return;
+        page=next;focus=-1;places=false;Invalidate();
+    }
+    int returnFromPair;
     void OpenFamily(int kind){
+        if(kind==Partner.Pair)returnFromPair=page;
         SelectFamily(kind);
         detailView=true;lookTab=view=colorPart=0;wearPart=6;
         if(kind==Partner.Bubu||kind==Partner.Balls)KeepCostume(Selection.Id);
@@ -57,6 +61,7 @@ sealed partial class StudioWindow
     }
     bool NavigateGallery(string tag,int idx){
         switch(tag){
+            case "lookTopic":BrowsePage(Library.First((GalleryMap.Theme)idx));return true;
             case "lookCast":OpenFamily(idx);return true;
             case "lookCurrent":
                 if(family==0)OpenSpecies(Array.IndexOf(AnimalBook.Groups,Group));else OpenFamily(family);
@@ -105,6 +110,9 @@ sealed partial class StudioWindow
                 new[]{T("经典","Classic"),T("节日","Festive"),T("装扮","Outfits")}:
                 new[]{T("单球","Solo"),T("主题造型","Costumes"),T("五球同台","All five")};
             Bar(g,R(Rx,178,Rw,36),sections,CostumeSection(Selection.Id)%3,"lookTheme",12.5f);
+        }else if(item!=null&&item.Guest!=GroveKind.None&&lookTab==1){
+            var coats=new[]{CoatTitle(item,0),CoatTitle(item,1),CoatTitle(item,2)};
+            Bar(g,R(Rx,178,Rw,36),coats,looks[id].Variety,"lookCoat",12.5f);
         }else if(item!=null&&Group.Tabs){
             var groups=AnimalBook.Lines(Group);
             string[] labels=new string[groups.Count];int selected=0;
@@ -127,7 +135,9 @@ sealed partial class StudioWindow
 #endif
         }else{
             Write(g,Loc.Coats[id],R(Rx,179,239,30),13,ink,true,true);
-            Write(g,T("可在左侧切换视角，点击伙伴试动作","Change the view or tap your pet to play."),R(Rx+245,179,304,30),12,muted);
+            bool compare=item!=null&&item.Guest!=GroveKind.None&&lookTab==0;
+            Write(g,compare?T("切换左侧视角，同时对比三款花色","Turn the preview to compare all three."):
+                T("可在左侧切换视角，点击伙伴试动作","Change the view or tap your pet to play."),R(Rx+245,179,304,30),12,muted);
         }
         if(Selection.Group){GroupStage(g);return;}
         string[] tabs={T("预设","Presets"),family==0?T("花色","Markings"):T("配色与贴花","Colour & print"),T("配件","Accessories")};
@@ -140,44 +150,119 @@ sealed partial class StudioWindow
         if(lookTab==1){if(family==0)FurEditor(g,id,looks[id]);else PrintEditor(g,id,looks[id]);}
         if(lookTab==2)Jewelry(g,id,looks[id]);
     }
+    void ThemeIcon(Graphics g,GalleryMap.Theme key,float x,float y,Color color){
+        var saved=g.Save();
+        g.TranslateTransform(x,y);
+        using(var pen=new Pen(color,1.65f)){
+            pen.StartCap=pen.EndCap=System.Drawing.Drawing2D.LineCap.Round;
+            pen.LineJoin=System.Drawing.Drawing2D.LineJoin.Round;
+            switch(key){
+                case GalleryMap.Theme.Home:
+                    using(var paw=new SolidBrush(color)){
+                        g.FillEllipse(paw,1,6,3.7f,4.5f);g.FillEllipse(paw,5,2,4,5);
+                        g.FillEllipse(paw,11,2,4,5);g.FillEllipse(paw,15.3f,6,3.7f,4.5f);
+                        using(var pad=new System.Drawing.Drawing2D.GraphicsPath()){
+                            pad.AddBezier(5,12,9,6,11,6,15,12);
+                            pad.AddBezier(15,12,19,19,12,17,10,16.7f);
+                            pad.AddBezier(10,16.7f,8,17,1,19,5,12);
+                            g.FillPath(paw,pad);
+                        }
+                    }
+                    break;
+                case GalleryMap.Theme.Woods:
+                    g.DrawPolygon(pen,new[]{new PointF(10,1),new PointF(4.5f,8),new PointF(7.2f,8),
+                        new PointF(2,15),new PointF(18,15),new PointF(12.8f,8),new PointF(15.5f,8)});
+                    g.DrawLine(pen,10,15,10,19);break;
+                case GalleryMap.Theme.Dusk:
+                    g.DrawBezier(pen,8,2,-5,8,7,25,17,12);
+                    g.DrawBezier(pen,8,2,6,9,11,14,17,12);
+                    g.DrawLine(pen,15,1,15,6);g.DrawLine(pen,12.5f,3.5f,17.5f,3.5f);break;
+                case GalleryMap.Theme.Farm:
+                    g.DrawLines(pen,new[]{new PointF(1,9),new PointF(5,4),new PointF(10,2),new PointF(15,4),new PointF(19,9)});
+                    g.DrawLines(pen,new[]{new PointF(3,8),new PointF(3,17),new PointF(17,17),new PointF(17,8)});
+                    g.DrawRectangle(pen,7,10,6,7);g.DrawLine(pen,9,6,11,6);break;
+                case GalleryMap.Theme.Savanna:
+                    g.DrawArc(pen,5,5,10,10,180,180);
+                    for(int i=0;i<=4;i++){
+                        double a=i*Math.PI/4;
+                        g.DrawLine(pen,10+(float)Math.Cos(a)*7.4f,10-(float)Math.Sin(a)*7.4f,10+(float)Math.Cos(a)*9,10-(float)Math.Sin(a)*9);
+                    }
+                    g.DrawLine(pen,2,13,18,13);g.DrawLine(pen,5,17,15,17);break;
+                case GalleryMap.Theme.Tide:
+                    for(int i=5;i<18;i+=5)g.DrawBezier(pen,1,i,8,i-7,12,i+7,19,i);
+                    break;
+                case GalleryMap.Theme.Wilds:
+                    g.DrawBezier(pen,5,15,0,3,13,6,17,2);
+                    g.DrawBezier(pen,17,2,18,11,14,18,5,15);
+                    g.DrawLine(pen,2,18,12,9);break;
+                default:
+                    for(int i=0;i<4;i++)g.DrawRectangle(pen,2+i%2*9,2+i/2*9,6,6);
+                    break;
+            }
+        }
+        g.Restore(saved);
+    }
+    void TopicList(Graphics g,GalleryMap lib,GalleryMap.Section selected){
+        FillRound(g,R(Rx,180,132,388),14,panel,Color.Transparent,0);
+        float step=Math.Min(54,378f/lib.Sections.Count);
+        for(int i=0;i<lib.Sections.Count;i++){
+            var s=lib.Sections[i];int k=(int)s.Key;
+            bool active=s==selected,hover=IsHover("lookTopic",k);
+            var box=R(Rx+5,186+i*step,122,step-3);
+            if(active||hover)FillRound(g,box,10,active?soft:peach,active?line:Color.Transparent,1);
+            var color=active||hover?accentInk:muted;
+            ThemeIcon(g,s.Key,box.X+10,box.Y+box.Height/2-10,color);
+            string name=T(s.Zh,s.En);
+            Write(g,name,R(box.Left+36,box.Y,box.Width-39,box.Height),13,active?accentInk:ink,active,true);
+            AddZone(box,"lookTopic",k,name,active);
+        }
+    }
     void SpeciesGrid(Graphics g){
-        var all=AnimalBook.Groups;var cache=AvailableTiles();
-        int count=PageCount;
-        page=Math.Max(0,Math.Min(page,count-1));
-        bool withFigures=page==0 && current.ArtReady;
+        var all=AnimalBook.Groups;var lib=Library;
+        page=Math.Max(0,Math.Min(page,PageCount-1));
+        var section=lib.Pages[page];
+        int first=(page-section.First)*GalleryMap.Capacity;
+        int total=Math.Min(GalleryMap.Capacity,section.Slots.Count-first);
+        bool home=section.Key==GalleryMap.Theme.Home;
+        bool withFigures=home&&current.ArtReady;
         if(withFigures){
-            if(art.Count>64-TileCount-5)ClearLooks();
+            if(art.Count>64-total-5)ClearLooks();
             if(art.Count==0 && galleryIcons!=null)galleryIcons.Restore(art);
         }
-        Write(g,T("小伙伴","Friends"),R(Rx,137,167,34),16,ink,true,true);
-        if(count>1){
-            Btn(g,R(Rx+177,139,31,29),"‹","lookPrev",0);
-            Write(g,(page+1)+" / "+count,R(Rx+210,139,54,29),12,muted);
-            Btn(g,R(Rx+267,139,31,29),"›","lookNext",0);
+        Write(g,T("伙伴分类","Collections"),R(Rx+2,137,92,34),16,ink,true,true);
+        Write(g,T("共 "+lib.Count+" 组",lib.Count+" groups"),R(Rx+94,137,90,34),12,muted,false,true);
+        if(section.Pages>1){
+            Btn(g,R(Rx+184,139,31,29),"‹","lookPrev",0);
+            Write(g,(page-section.First+1)+" / "+section.Pages,R(Rx+216,139,57,29),12,muted);
+            Btn(g,R(Rx+274,139,31,29),"›","lookNext",0);
         }
-        if(current.ArtReady&&!cache.Contains(-Partner.Pair))
-            Btn(g,R(Rx+(count>1?302:244),137,count>1?71:127,32),count>1?T("双宠","Pair"):T("双宠同台","Pair mode"),"lookCast",Partner.Pair,family==Partner.Pair,12.5f);
-        Btn(g,R(Rx+381,137,168,32),T("查看当前搭配","Current look"),"lookCurrent",0,false,12.5f);
-        int total=Math.Min(TileCount,cache.Count-page*TileCount);
-        float h=total>12?91:123;
-        const float gap=9;
+        if(current.ArtReady)Btn(g,R(Rx+321,137,101,32),T("双宠同台","Pair mode"),"lookCast",Partner.Pair,family==Partner.Pair,12.5f);
+        Btn(g,R(Rx+431,137,118,32),T("当前搭配","Current look"),"lookCurrent",0,false,12.5f);
+        TopicList(g,lib,section);
+        const float gap=8;
+        float startX=Rx+144,space=Rw-144;
+        bool tall=!home && total<=6;
         for(int i=0;i<total;i++){
-            int slot=cache[i+page*TileCount];
-            int amount=Math.Min(4,total-i+i%4);
-            float w=(Rw-(amount-1)*gap)/amount;
-            var box=R(Rx+(i%4)*(w+gap),180+(h+gap)*(i/4),w,h);
+            int slot=section.Slots[first+i];
+            bool classic=home&&i>=lib.HomePets;
+            if(classic&&i==lib.HomePets){
+                Write(g,T("经典伙伴","Classics"),R(startX+2,435,82,27),13,muted,true,true);
+                Divider(g,startX+78,449,startX+space);
+            }
+            int col=classic?i-lib.HomePets:i%GalleryMap.Columns;
+            int amount=classic?total-lib.HomePets:Math.Min(GalleryMap.Columns,(home?lib.HomePets:total)-i+col);
+            if(amount==1)amount=GalleryMap.Columns;
+            float w=(space-(amount-1)*gap)/amount;
+            float h=classic?100:home?121:tall?190:124;
+            var box=R(startX+col*(w+gap),classic?468:180+(h+gap)*(i/GalleryMap.Columns),w,h);
             int key=slot<0?-slot:slot;
             string tag=slot<0?"lookCast":"lookSpecies";
             bool on=slot<0?family==-slot:family==0&&Group==all[slot];
             bool hover=IsHover(tag,key);
             FillRound(g,box,13,on?peach:hover?panel:soft,on||hover?accent:line,on?1.65f:1);
             string label=slot<0?GroupCaption(-slot):GroupName(all[slot]);
-            float side=h-22,cx=box.Left+box.Width*.5f,cy=box.Top+(h-23)*.5f+1;
-            if(slot==-3){
-                float d=side*.71f;
-                g.DrawImage(Sample(6,looks[6],-46),R(cx-d*.96f,cy-d*.44f,d,d));
-                g.DrawImage(Sample(Outfits.Figure,looks[Outfits.Figure],-46),R(cx-d*.012f,cy-d*.5f,d,d));
-            }else if(slot==-2){
+            float side=Math.Min(w+1,h-(tall?51:22)),cx=box.Left+box.Width*.5f,cy=box.Top+(h-(tall?48:23))*.5f+1;
+            if(slot==-Partner.Balls){
                 for(int n=0;n<5;n++){
                     float d=side*.53f,x=cx+(n%3-1+(n>=3?.5f:0))*d*.76f;
                     float y=cy+(n<3?-.19f:.18f)*side;
@@ -186,10 +271,17 @@ sealed partial class StudioWindow
                 }
             }else{
                 int id=slot<0?Outfits.Figure+drafts[1].Id:lastIds[slot];
-                g.DrawImage(Sample(id,looks[id],-66,slot==-1?0:-1),R(cx-side*.5f,cy-side*.5f,side,side));
+                var spec=slot<0?null:AnimalBook.Get(id);
+                bool fan=spec!=null&&spec.Guest==GroveKind.Peacock;
+                int angle=fan?0:spec!=null&&spec.Guest==GroveKind.Shark?-105:-66;
+                g.DrawImage(Sample(id,looks[id],angle,slot==-Partner.Bubu?0:-1,fan),R(cx-side*.5f,cy-side*.5f,side,side));
             }
             if(on)Check(g,box.Right-14,box.Top+14);
-            Write(g,label,R(box.Left+4,box.Bottom-26,w-8,23),13,on?accentInk:ink,true);
+            Write(g,label,R(box.Left+4,box.Bottom-(tall?50:26),w-8,23),tall?14:13,on?accentInk:ink,true);
+            if(tall){
+                string hint=PartnerTitles.Action(lastIds[slot],1,current.Lang);
+                Write(g,hint,R(box.Left+4,box.Bottom-29,w-8,23),12,muted);
+            }
             AddZone(box,tag,key,label,on);
         }
         if(withFigures && (galleryIcons==null || !galleryIcons.Matches(figureSlots)))

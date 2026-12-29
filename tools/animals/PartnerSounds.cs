@@ -123,9 +123,11 @@ sealed partial class Effects
         var spec=AnimalBook.Get(id);
         string name=familyVoice;
         int voiceSeed=id;
+        string source=Recording(id);
 #if PAW_PACKS
         var pack=PawCatalog.Get(id);
         if(pack!=null)voiceSeed=pack.Seed;
+        if(spec!=null && spec.Guest!=GroveKind.None)familyVoice=name=source;
 #endif
         double shape=1+.009*((voiceSeed*7)%17-8);
         if(spec!=null&&spec.Ham!=null){
@@ -134,12 +136,11 @@ sealed partial class Effects
         }
         if(spec!=null&&spec.Ham!=null)shape*=spec.Ham.Size==HamSize.Large?.892:spec.Ham.Size==HamSize.Medium?1:1.142;
         bool cat=name=="cat",milk=name=="milk",mouse=name=="mouse";
-        bool wings=name=="bee"||name=="butterfly"||name=="ladybird";
+        bool wings=name=="bee"||name=="butterfly"||name=="ladybird"||name=="grove.firefly";
         bool wet=name=="frog",soft=name=="rabbit"||name=="snake"||name=="butterfly";
         double feet=mouse?1.43:milk?.69:wet?1.24:wings?1.47:name=="dog"?.88:name=="panda"?.93:1.09;
         double note=shape*(name=="chick"?.95:name=="panda"?.89:name=="snake"?.83:1);
         double gain=name=="bee"?.67:name=="snake"?.48:name=="chick"||name=="panda"?.63:milk?1.067:.94;
-        string source=Recording(id);
         var texture=SurfaceSound.Of(source);
         byte[] call;
 #if PAW_PACKS
@@ -181,8 +182,13 @@ sealed partial class Effects
         Mix("wash",L(brush,shape*(soft?.84:1.13),.71),L(movement,m*1.123,.55,.128),L(brush,m*1.03,.41,.314));
         Mix("over",L(motion,m,.63*gain),L(landing,1.21*m,.7,.285),L(movement,m*.91,.7,.123));
         Mix("dizzy",L(movement,m*.76,.81),L(brush,m,.56,.14),L(landing,m,.684,.32),L(impact,m*.85,.36,.44));
-        Mix("rub",L(mouse?seed:motion,m*.943,.75*gain),L(impact,m*1.064,.59,.174),L(impact,m*.944,.64,.402),
-            L(impact,m*1.064,.48,.632),L(impact,m*.941,.43,.856));
+#if PAW_PACKS
+        if(spec!=null && spec.Guest!=GroveKind.None)
+            GroveGesture(spec.Guest,call,brush,impact,note,gain);
+        else
+#endif
+            Mix("rub",L(mouse?seed:motion,m*.943,.75*gain),L(impact,m*1.064,.59,.174),L(impact,m*.944,.64,.402),
+                L(impact,m*1.064,.48,.632),L(impact,m*.941,.43,.856));
         if(mouse&&source!="mouse")
             Mix("rub",L(brush,1.08*m,.7),L(impact,1.55*m,.46,gap),L(brush,1.23*m,.77,2.04*gap),L(impact,1.45*m,.49,3*gap),L(brush,m,.75,4.4*gap),L(seed,1.35*m,.49,7.5*gap));
         if(name=="chick")Mix("rub",L(impact,1.27*m,.91),L(impact,1.41*m,.82,.255),L(impact,1.32*m,.74,.535));
@@ -217,6 +223,55 @@ sealed partial class Effects
             Mix("double",L(impact,m,.94),L(impact,m*.93,.87,.108),L(laugh,note*.905,.534,.17));
         }
     }
+#if PAW_PACKS
+    // The Studio's second action uses the knead slot. Place effects at the
+    // visible contact within the gesture, not at the initial button press.
+    void GroveGesture(GroveKind kind,byte[] call,byte[] brush,byte[] tap,double note,double gain){
+        switch(kind){
+            case GroveKind.Seal:
+                Mix("rub",L(call,note,.71,.36),L(tap,note,.5,.90),L(tap,note*.96,.45,1.46),L(tap,note*1.06,.43,2.01));break;
+            case GroveKind.Shark:
+                Mix("rub",L(call,note*.98,.74,.31));break;
+            case GroveKind.Octopus:
+                Mix("rub",L(call,note,.77,.56),L(call,note*.84,.68,1.21),L(call,note*1.22,.47,1.78));break;
+            case GroveKind.Jellyfish:
+                Mix("rub",L(call,note*1.06,.72,.39),L(call,note*.89,.50,1.27));break;
+            case GroveKind.Pangolin:
+                Mix("rub",L(call,note,.78,.19),L(call,note*.92,.54,1.56));break;
+            case GroveKind.Sloth:
+                Mix("rub",L(brush,note*.91,.12,.28),L(call,note*.96,.72,.54));break;
+            case GroveKind.Platypus:
+                Mix("rub",L(call,note,.82,.52),L(call,note*1.15,.42,1.29));break;
+            case GroveKind.Alpaca:
+                Mix("rub",L(call,note,.65,.49),L(brush,note*1.21,.11,1.92));break;
+            case GroveKind.Kangaroo:
+                Mix("rub",L(brush,note*1.25,.22,.56),L(call,note*1.19,.74,1.02),L(call,note,.49,2.16));break;
+            case GroveKind.Hermit:
+                Mix("rub",L(call,note,.71,.28),L(call,note*1.17,.52,1.13),L(call,note*.93,.49,1.85));break;
+            case GroveKind.Chameleon:
+                Mix("rub",L(call,note,.95,1.04),L(call,note*.82,.35,1.45));break;
+            case GroveKind.Mantis:
+                Mix("rub",L(brush,note*1.21,.11,.19),L(call,note,.84,.96));break;
+            case GroveKind.Panda:
+                Mix("rub",L(brush,note,.39,.26),L(call,note,.83,.95),L(call,note*.91,.66,1.57));break;
+            case GroveKind.Beaver:
+                Mix("rub",L(brush,note,.38,.21),L(call,note,.91,1.31));break;
+            case GroveKind.Woodpecker:
+                Mix("rub",L(brush,note,.33,.09),L(call,note,.76,.48),L(call,note*.97,.68,1.43));break;
+            case GroveKind.Peacock:
+            case GroveKind.Firefly:
+            case GroveKind.Bat:
+                Mix("rub",L(brush,note,.51,.08),L(call,note,gain*.74,.34),L(brush,note*.76,.37,1.89));break;
+            case GroveKind.Otter:
+                Mix("rub",L(brush,note,.58,.21),L(tap,note,.6,.72),L(tap,note*.91,.47,1.1),
+                    L(tap,note*1.08,.52,1.57),L(brush,note*.94,.44,1.71));break;
+            case GroveKind.Skunk:
+                Mix("rub",L(call,note,.59,.13),L(tap,note,.78,.95),L(tap,note*.93,.76,1.69));break;
+            default:
+                Mix("rub",L(brush,note,.41,.14),L(call,note,gain*.61,.66),L(brush,note*.88,.29,1.72));break;
+        }
+    }
+#endif
     void DollBank(int family,int id){
         bool pair=family==Partner.Pair,balls=family==Partner.Balls,group=balls&&id==Shelf.AllFive;
         double k=(balls?1.083:pair?.982:.937)*(1+.021*((id*11)%13-6));

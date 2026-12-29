@@ -2,6 +2,7 @@ param(
     [string]$Output='',
     [switch]$Tests,
     [switch]$Offline,
+    [switch]$AnimalLab,
     [switch]$ReferenceRaster,
     [switch]$ForceScalar
 )
@@ -15,6 +16,7 @@ Push-Location $repo
 try{
     $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $defines='PAW_ANIMALS;PAW_PACKS;PAW_SPLIT;PAW_RELEASE_CHANNEL'
+    if($AnimalLab){$defines='PAW_ANIMALS;PAW_PACKS;PAW_SPLIT;PAW_ANIMAL_LAB'}
     $cargoOpts=@('--locked','--release','--target-dir',"$obj/rust")
     if($Offline){$cargoOpts+='--offline'}
     foreach($part in @('packs','raster')){
@@ -42,6 +44,17 @@ try{
     $opts=@('/nologo','/utf8output','/unsafe','/platform:x64','/codepage:65001','/optimize+',"/define:$defines",'/win32icon:src\cat.ico')
     $sources=@('src\*.cs','src\Pocket\*.cs','tools\animals\*.cs',"$obj\AnimalBook.g.cs","$obj\MediaIndex.g.cs","$obj\PackRuntime.g.cs")
     $resources=@(Get-ChildItem -Path '.\assets\brand\pawcursor-horizontal*.png','.\src\cat.ico' -File |ForEach-Object {"/resource:$($_.FullName),$($_.Name)"})
+    # Existing portable updaters require the same 12 files. Keep the signed
+    # payloads intact and let the release seed the user's normal library once.
+    $batch=if($AnimalLab){"$dest/Companions"}else{"$obj/Grove"}
+    if(Get-Command py.exe -ErrorAction SilentlyContinue){& py -3.12 tools/animals/grove/stage.py $batch}
+    else{& python tools/animals/grove/stage.py $batch}
+    if($LASTEXITCODE){throw 'Failed to verify bundled companions'}
+    if(!$AnimalLab){
+        $packs=@(Get-ChildItem -Path "$batch/*.paw" -File | Sort-Object Name)
+        if($packs.Count -ne 36){throw 'Expected 36 signed companions'}
+        $resources+=@($packs | ForEach-Object {"/resource:$($_.FullName),Starter.$($_.Name)"})
+    }
     & $compiler @opts /target:winexe /main:DesktopCat "/out:$dest\PawCursor.exe" @resources @sources
     if($LASTEXITCODE){throw 'Windows runtime compilation failed'}
     Copy-Item -LiteralPath "$repo/LICENSE","$repo/NOTICE.txt","$PSScriptRoot/licenses/Rust-THIRD-PARTY.txt" -Destination $dest

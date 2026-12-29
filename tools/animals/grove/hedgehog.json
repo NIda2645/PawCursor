@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.hedgehog-chestnut",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "刺猬·板栗",
+    "en": "Chestnut hedgehog"
+  },
+  "family": {
+    "key": "grove.hedgehog",
+    "zh": "刺猬",
+    "en": "Hedgehog"
+  },
+  "scale": 0.86,
+  "body": {
+    "length": 5,
+    "fluff": 3,
+    "bands": 0,
+    "ear": 6,
+    "spread": 0.7,
+    "step": 22,
+    "dash": 59,
+    "drop": 8.3,
+    "cheek": 1.2,
+    "wag": 0.18,
+    "eye": 4.56,
+    "socks": 8,
+    "bounce": 0.65,
+    "nose": 6.25
+  },
+  "palette": {
+    "coat": "#f7dab6",
+    "cream": "#fff4d9",
+    "ink": "#2b1a22",
+    "detail": "#744438",
+    "inner": "#c88366",
+    "iris": "#633f33",
+    "accent": "#b17650",
+    "edge": "#654238",
+    "sole": "#965953"
+  },
+  "marks": [
+    [
+      3,
+      11,
+      13,
+      3.5,
+      0,
+      "detail"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

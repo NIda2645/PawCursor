@@ -358,6 +358,10 @@ sealed partial class StudioWindow : Form
         focus=-1;
         hoverTag=pressedTag=""; hoverIndex=pressedId=-1;
         SelectFamily(s.ArtReady?Book.Active:0);
+#if PAW_ANIMALS
+        // Start browsing at home without changing the user's active pet.
+        page=0;returnFromPair=0;
+#endif
     }
     void SelectFamily(int id)
     {

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.skunk-foam",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "臭鼬·奶盖",
+    "en": "Foam skunk"
+  },
+  "family": {
+    "key": "grove.skunk",
+    "zh": "臭鼬",
+    "en": "Skunk"
+  },
+  "scale": 0.93,
+  "body": {
+    "length": 55,
+    "fluff": 11,
+    "bands": 0,
+    "ear": 6,
+    "spread": 0.57,
+    "step": 33,
+    "dash": 81,
+    "drop": 2.45,
+    "cheek": 2,
+    "wag": 0.76,
+    "eye": 5.41,
+    "socks": 6,
+    "bounce": 3.2,
+    "nose": 2.4
+  },
+  "palette": {
+    "coat": "#383044",
+    "cream": "#fff6e7",
+    "detail": "#1d172d",
+    "inner": "#c4839e",
+    "iris": "#ffbb55",
+    "accent": "#a299c1",
+    "edge": "#2d2035",
+    "sole": "#241d32",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

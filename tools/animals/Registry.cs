@@ -40,7 +40,7 @@ internal static partial class AnimalBook
     }
     // Studio renders a grid on one thread. Reuse the same density-2 scratch
     // surface between portraits, returning a separate cropped bitmap each time.
-    internal static Bitmap Portrait(Cat cat,int id,PetLook look,double angle)
+    internal static Bitmap Portrait(Cat cat,int id,PetLook look,double angle,bool display=false)
     {
         using(var b=new Bitmap(344,344,PixelFormat.Format32bppPArgb)){
 
@@ -51,6 +51,7 @@ internal static partial class AnimalBook
             Posture p=Moves.Sit(.38,false);
             var spec=Get(id);
             if(spec!=null)AnimalMotion.Expression(spec,ref p,"sit",.38);
+            if(display&&spec!=null&&spec.Guest==GroveKind.Peacock)Grove.Pose(spec.Guest,ref p,.47,0);
             p.yaw=angle;
             g.TranslateTransform(164,259);g.ScaleTransform(2,2);cat.Draw(g,id,p,.38);
         }

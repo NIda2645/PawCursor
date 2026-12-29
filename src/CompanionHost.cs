@@ -49,12 +49,21 @@ partial class DesktopCat
 
     static void InitializePackages()
     {
+#if PAW_ANIMAL_LAB
+        // A self-contained preview: the normal signature checks and live watcher
+        // operate on the unpacked folder, away from the installed collection.
+        string dir=AppDomain.CurrentDomain.BaseDirectory;
+#else
         string appData=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string dir=Path.Combine(appData,Profile);
         // Reuse the installed 2.x profile. Preview packs and their update
         // preferences belong to a separate, opt-in installation.
         Directory.CreateDirectory(dir);
+#endif
         library=new CompanionLibrary(Path.Combine(dir,"Companions"));
+#if PAW_RELEASE_CHANNEL
+        library.InstallStarters();
+#endif
         try{PawCatalog.Publish(library.Scan());}
         catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
     }
@@ -71,7 +80,13 @@ partial class DesktopCat
         };
         packDelay.Interval=450;
         packDelay.Tick+=ProcessPackages;
-        Shown+=delegate {if(!test){StartWatching();ConnectUpdates();}};
+        Shown+=delegate {
+            if(test)return;
+            StartWatching();
+#if !PAW_ANIMAL_LAB
+            ConnectUpdates();
+#endif
+        };
     }
     void StartWatching()
     {

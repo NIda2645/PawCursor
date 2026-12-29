@@ -153,6 +153,7 @@ def compile_to(folder,output):
         lines.append('internal enum '+key.capitalize()+'Type {'+', '.join(k.capitalize() for k in choices)+'}')
     lines.append('internal enum SurfaceLayout {Plain, '+', '.join(name.capitalize() for group in LAYOUTS.values() for name in group)+'}')
     lines+=['internal sealed class Creature {','public SurfaceLayout Layout=SurfaceLayout.Plain;','public string Kind,Label,English,Group,Zh,En,Voice;', 'public PrintType[] Designs;']
+    lines.append('internal GroveKind Guest=GroveKind.None;')
     lines.append('public PrintType DefaultPrint; public HatType Hat; public CollarType Collar;')
     lines.append('public HamsterShape Ham; public HamCoat Stock; public bool Plush;')
     for key in CHOICES:

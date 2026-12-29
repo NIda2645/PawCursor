@@ -43,7 +43,7 @@ sealed partial class StudioWindow
         const int fps=30,duration=44;
         const float scale=1.5f;
         int rodent=IndexOf("hamster"),milk=IndexOf("milkfrog");
-        int entry=AnimalBook.StartId;
+        int entry=AnimalBook.Groups[rodent].Presets[0];
         var book=new Roster();book.Select(Partner.New(0,entry));
         var route=new[]{
             new Stop(.9,"lookSpecies",rodent),new Stop(1.96,"role",entry+3),
@@ -56,8 +56,8 @@ sealed partial class StudioWindow
             new Stop(16.91,"move",1),new Stop(18.48,"lookAll",0),
             new Stop(19.28,"lookCast",2),new Stop(20.16,"lookTheme",2),
             new Stop(21.12,"move",4),new Stop(23.21,"lookAll",0),
-            new Stop(24.08,"lookSpecies",IndexOf("frog")),new Stop(25.05,"cat",3),
-            new Stop(26.45,"lookAll",0),new Stop(27.3,"lookSpecies",milk),
+            new Stop(23.63,"lookTopic",(int)GalleryMap.Theme.Dusk),new Stop(24.34,"lookSpecies",IndexOf("frog")),new Stop(25.05,"cat",3),
+            new Stop(26.22,"lookAll",0),new Stop(26.83,"lookTopic",(int)GalleryMap.Theme.Home),new Stop(27.57,"lookSpecies",milk),
             new Stop(28.42,"role",AnimalBook.Groups[milk].Presets[1]),new Stop(29.5,"lookTab",1),
             new Stop(30.56,"lookPrint",(int)PrintType.Wingmark),
             new Stop(31.95,"lookView",2),new Stop(32.89,"lookView",4),new Stop(33.88,"lookView",1),

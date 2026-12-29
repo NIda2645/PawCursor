@@ -18,6 +18,14 @@ internal struct FrameInput
     public System.Drawing.RectangleF caret;
     public bool guided, anchored, allowPet, leftHeld, smartGestures, fastPull, onStage;
     public double gazeX, gazeY, pointerSpeed;
+
+    // DesktopGuide can consume a press or wheel before sending it to an actor.
+    public bool suppressIdle;
+    public bool BusyForIdle
+    {
+        get { return press!=0 || scroll!=0 || volume!=0 || leftHeld || dragging || grab ||
+            busy || menu || precision || textPointer || obscured || noPointer || reduced; }
+    }
 }
 
 internal sealed partial class Kitten
@@ -82,7 +90,10 @@ internal sealed partial class Kitten
         swatTime=tapDelay=queued=volume=duration=stillTime=0;calling=-1;
         earSpring=earVel=prevSpeed=peakCursorSpeed=gaitMix=0;
         jumpFrom=jumpTo=point;jumpSlideVel=new V();jumpDuration=.58;jumpHeight=44;jumpYaw=path.yaw;pounceCooldown=0;landingTap=0;
-        runApproachTime=0;idleQuirkCooldown=6;idleQuirkAt=0;
+        runApproachTime=0;idleQuirkCooldown=0;idleQuirkAt=0;
+#if PAW_ANIMALS
+        signatureLength=0;signatureVariant=-1;
+#endif
         petCharge=petPhase=petLean=startleCooldown=startleAt=sleepPeek=pupilSmooth=0;energy=.85;
         blinkTimer=0;nextBlink=2.6;blinkDur=.18;blinkKind=0;
         earTwitchTimer=0;earTwitchNext=3.8;earTwitchSide=1;
@@ -1035,19 +1046,35 @@ internal sealed partial class Kitten
         double sitAt=quickRest?1.0:1.55;
         double lieAt=quickRest?2.2:9.0;
         double sleepAt=quickRest?3.71:12.5;
-        // Spontaneous pre-sleep feline quirks (wash, knead, gentle curiosity tap, or rare easter eggs)
-        // Only occasionally (global 20-30s cooldown, at most once per rest), keeping desktop life fresh!
-        if(!f.reduced&&!quickRest&&action=="sit"&&!idleQuirkTried&&!path.pivoting&&idleQuirkCooldown<=0&&
-            paw==0&&calling<0&&busyAge<=0&&!willHold)
+        // One lottery per rest, shared with grooming and curiosity. Never
+        // run two schedulers or postpone lying down for a seated gesture.
+#if PAW_ANIMALS
+        bool eligible=QuietSeat(f) && rest<lieAt-SignatureDuration(quickRest);
+#else
+        bool eligible=!quickRest && !f.reduced;
+#endif
+        if(eligible&&action=="sit"&&!idleQuirkTried&&!path.pivoting&&idleQuirkCooldown<=0&&
+            paw==0&&calling<0&&busyAge<=0&&!willHold&&path.Settled(watching))
         {
-            if(idleQuirkAt<=0)idleQuirkAt=4.2+rng.NextDouble()*2.6;
+            if(idleQuirkAt<=0)idleQuirkAt=quickRest?1.36+rng.NextDouble()*.075:4.2+rng.NextDouble()*2.6;
             if(rest>=idleQuirkAt)
             {
                 idleQuirkTried=true;
-                if(rng.NextDouble()<.65)
+                if(rng.NextDouble()<(quickRest?.33:.65))
                 {
                     idleQuirkCooldown=20+rng.NextDouble()*10;
                     double roll=rng.NextDouble();
+#if PAW_ANIMALS
+                    double chance=species!=null||panda?.72:.50;
+                    if(quickRest || roll<chance)
+                    {
+                        StartSignature(f.animal,quickRest);
+                        return;
+                    }
+                    // Keep the old full-body ear scratch and bug chase on cats.
+                    roll=(roll-chance)/(1-chance);
+                    if(species!=null||panda)roll*=.64;
+#endif
                     double washCut=energy<.50?.36:.24;
                     if(roll<washCut)
                     {
@@ -1371,6 +1398,10 @@ internal sealed partial class Kitten
             action=="pounce"?Ease.Limit(age/Math.Max(.1,jumpDuration)):0);
 #endif
         if(panda)PandaMotion.AtRest(ref target,action,age,restRight);
+        double attention=1;
+#if PAW_ANIMALS
+        if(signatureLength>0)attention=1-ApplySignature(f,ref target,dt);
+#endif
         if(action=="spinFall"?spinClockwise:restRight&&(OrientedRest(action)||panda&&action=="purr360"))
             target=target.Mirror();
         double t=blend>0?Ease.Smooth(age/blend):1;
@@ -1437,14 +1468,14 @@ internal sealed partial class Kitten
         bool clipped=action=="roll"||action=="purr360"||action=="spinFall"||action=="pounce"||
             action=="sleep"||action=="lieDown"||action=="wake"||action=="wash"||action=="knead"||
             action=="earScratch"||action=="peekBug"||action=="pet"||action=="startle";
-        double swayWeight=clipped?0:(action=="sit"||action=="loading")?.18:1;
+        double swayWeight=clipped?0:(action=="sit"||action=="loading")?.18*attention:1;
         path.Sway(ref p,dt,swayWeight);
         // Finish the stride and settle the shoulders before the wrist
         // descends. A sprinting head is too low for the standing swat.
         if(SteppingToTap && swatTime>0)
             p=Posture.Mix(p,Posture.Stand(),Ease.Window(swatTime,.025,.21,.56,.96));
 
-        double aimWeight=clipped||action=="loading"?0:action=="sit"?.85:1;
+        double aimWeight=clipped||action=="loading"?0:action=="sit"?.85*attention:1;
         if(paw!=0)aimWeight=Math.Max(aimWeight,1);
         Aim(ref p,dt,aimWeight,f);
 
@@ -1495,7 +1526,7 @@ internal sealed partial class Kitten
         Enliven(ref p,dt);
 
         bool stationary=action=="idle"||action=="sit"||action=="loading"||action=="pet";
-        bool lifted=nextDemo!=""||action=="knead"||action=="roll"||action=="purr360"||action=="spinFall"||action=="pounce"||
+        bool lifted=attention<1||nextDemo!=""||action=="knead"||action=="roll"||action=="purr360"||action=="spinFall"||action=="pounce"||
             action=="sleep"||action=="lieDown"||action=="wake"||action=="wash"||
             action=="earScratch"||action=="peekBug"||action=="startle";
         if(panda && action=="purr360"){stationary=true;lifted=false;}

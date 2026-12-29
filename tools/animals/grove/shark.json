@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.shark-surf",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "鲨鱼·浪花",
+    "en": "Surf shark"
+  },
+  "family": {
+    "key": "grove.shark",
+    "zh": "鲨鱼",
+    "en": "Shark"
+  },
+  "scale": 1.05,
+  "body": {
+    "length": 47,
+    "fluff": 5.64,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0,
+    "step": 48,
+    "dash": 104,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.85,
+    "eye": 5.63,
+    "socks": 0,
+    "bounce": 2.4,
+    "nose": 2.7
+  },
+  "palette": {
+    "coat": "#527cbd",
+    "cream": "#fef5df",
+    "detail": "#305997",
+    "inner": "#4167a6",
+    "iris": "#254266",
+    "accent": "#f99374",
+    "edge": "#253a68",
+    "sole": "#698fd5",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

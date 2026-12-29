@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.sheep-cloud",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "绵羊·云朵",
+    "en": "Cloud sheep"
+  },
+  "family": {
+    "key": "grove.sheep",
+    "zh": "绵羊",
+    "en": "Sheep"
+  },
+  "scale": 1.02,
+  "body": {
+    "length": 7,
+    "fluff": 4.3,
+    "bands": 0,
+    "ear": 9,
+    "spread": 1.12,
+    "step": 32,
+    "dash": 78,
+    "drop": 3.2,
+    "cheek": 3.2,
+    "wag": 0.3,
+    "eye": 5.34,
+    "socks": 9,
+    "bounce": 4,
+    "nose": 2.65
+  },
+  "palette": {
+    "coat": "#635974",
+    "cream": "#fff6db",
+    "detail": "#cfb795",
+    "inner": "#fba7a0",
+    "iris": "#f8b374",
+    "accent": "#f7cc99",
+    "edge": "#55445c",
+    "sole": "#4e3f53",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

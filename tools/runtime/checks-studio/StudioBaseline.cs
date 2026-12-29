@@ -18,13 +18,14 @@ public sealed class StudioBaseline : MarshalByRefObject
     {
         if(!condition)throw new InvalidDataException(message);
     }
-    static void Verify(Assembly binary,bool reference)
+    static void Verify(Assembly binary,bool reference,Version galleryVersion)
     {
         var cat=binary.GetType("Cat",true);
         if(reference)
         {
-            Check(binary.GetName().Version==new Version(2,3,0,0) && binary.GetType("PawCatalog")==null,
-                "Expected the v2.3.0 Windows release.");
+            Check(binary.GetName().Version==(galleryVersion??new Version(2,3,0,0)) && binary.GetType("PawCatalog")==null,
+                "Unexpected managed reference build.");
+            if(galleryVersion!=null)binary.GetType("GalleryMap",true);
             Check((int)cat.GetField("CoatCount",Static).GetRawConstantValue()==89,
                 "Expected all 89 original animal presets.");
             return;
@@ -56,12 +57,12 @@ public sealed class StudioBaseline : MarshalByRefObject
         }
     }
     Assembly binary;
-    public void Load(bool reference)
+    public void Load(bool reference,Version galleryVersion)
     {
         string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"PawCursor.exe");
         binary=Assembly.LoadFrom(file);
         Check(String.Equals(binary.Location,file,StringComparison.OrdinalIgnoreCase),"Incorrect binary "+file);
-        Verify(binary,reference);
+        Verify(binary,reference,galleryVersion);
     }
     public void Capture(int suite,bool record)
     {
@@ -97,14 +98,14 @@ public sealed class StudioBaseline : MarshalByRefObject
         }
     }
 
-    static StudioBaseline Mount(string folder,bool reference)
+    static StudioBaseline Mount(string folder,bool reference,Version galleryVersion=null)
     {
         string role=reference?"reference":"runtime";
         var setup=new AppDomainSetup { ApplicationBase=Path.GetFullPath(folder) };
         var domain=AppDomain.CreateDomain(role,null,setup);
         var type=typeof(StudioBaseline);
         var capture=(StudioBaseline)domain.CreateInstanceFromAndUnwrap(type.Assembly.Location,type.FullName);
-        capture.Load(reference);
+        capture.Load(reference,galleryVersion);
         return capture;
     }
 
@@ -113,17 +114,20 @@ public sealed class StudioBaseline : MarshalByRefObject
     {
         try
         {
-            Check(args.Length==3,"Expected reference and runtime directories and a locale/scale index.");
+            Check(args.Length==4,"Expected reference, runtime, locale/scale index and gallery reference.");
             int suite=int.Parse(args[2]);
             Check(suite>=0 && suite<Languages.Length*2,"Unknown locale/scale index.");
             var original=Mount(args[0],true);
             var runtime=Mount(args[1],false);
+            var gallery=Mount(args[3],true,AssemblyName.GetAssemblyName(Path.Combine(args[1],"PawCursor.exe")).Version);
             // Warm both sets of fonts and all five pages before recording.
             // Each pass has a fresh form, settings and roster. Only the final
             // pass writes files, with no retries or changes to the bitmaps.
             original.Capture(suite,false);
+            gallery.Capture(suite,false);
             runtime.Capture(suite,false);
             original.Capture(suite,true);
+            gallery.Capture(suite,true);
             runtime.Capture(suite,true);
             return 0;
         }

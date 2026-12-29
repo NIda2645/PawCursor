@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.otter-brook",
+  "revision": 1,
+  "template": 75,
+  "name": {
+    "zh": "水獭·溪流",
+    "en": "Brook otter"
+  },
+  "family": {
+    "key": "grove.otter",
+    "zh": "水獭",
+    "en": "Otter"
+  },
+  "scale": 0.99,
+  "body": {
+    "length": 48,
+    "fluff": 7.78,
+    "bands": 0,
+    "ear": 6,
+    "spread": 0.4,
+    "step": 34,
+    "dash": 81,
+    "drop": 0.65,
+    "cheek": 2.75,
+    "wag": 0.66,
+    "eye": 4.93,
+    "socks": 10,
+    "bounce": 1.1,
+    "nose": 3.6
+  },
+  "palette": {
+    "coat": "#915134",
+    "cream": "#ffe3ba",
+    "ink": "#2e2024",
+    "detail": "#623323",
+    "inner": "#e49b7d",
+    "iris": "#633125",
+    "accent": "#53a6ac",
+    "edge": "#553228",
+    "sole": "#653124"
+  },
+  "marks": [
+    [
+      5,
+      -5.7,
+      9,
+      6,
+      0,
+      "cream"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

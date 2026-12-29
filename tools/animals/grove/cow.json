@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.cow-sesame",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "奶牛·芝麻",
+    "en": "Sesame cow"
+  },
+  "family": {
+    "key": "grove.cow",
+    "zh": "奶牛",
+    "en": "Cow"
+  },
+  "scale": 1.08,
+  "body": {
+    "length": 33,
+    "fluff": 2.5,
+    "bands": 0,
+    "ear": 10.06,
+    "spread": 0.99,
+    "step": 31,
+    "dash": 61,
+    "drop": 1.55,
+    "cheek": 4.25,
+    "wag": 0.35,
+    "eye": 5.16,
+    "socks": 11,
+    "bounce": 1.7,
+    "nose": 3.3
+  },
+  "palette": {
+    "coat": "#fff9e7",
+    "cream": "#fff3cd",
+    "detail": "#383240",
+    "inner": "#f295a0",
+    "iris": "#765243",
+    "accent": "#e5514a",
+    "edge": "#503a42",
+    "sole": "#403141",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Text;
 using Pocket;
 
-internal enum PrintType { Natural, Blaze, Tips, Saddle, Splash, Socks=6, Freckles, Domino, Cap, Cheeks, Bib, Ring, Belt, Dapple, Brows, Wingmark, LynxPoint }
+internal enum PrintType { Natural, Blaze, Tips, Saddle, Splash, WhiteHeart=5, Socks=6, Freckles, Domino, Cap, Cheeks, Bib, Ring, Belt, Dapple, Brows, Wingmark, LynxPoint }
 internal enum HatType { None, Leaf, Beret, Knit, Ribbon }
 internal enum CollarType { None, Scarf, Bell, Bow, Bandana }
 
@@ -14,6 +14,7 @@ internal enum CollarType { None, Scarf, Bell, Bow, Bandana }
 internal struct PetLook : IEquatable<PetLook>
 {
     internal PrintType Print;
+    internal byte Variety;
     internal bool Long;
     internal HatType Hat;
     internal CollarType Collar;
@@ -25,7 +26,7 @@ internal struct PetLook : IEquatable<PetLook>
             case 4:foot=value;break;case 5:tip=value;break;case 6:hat=value;break;case 7:neck=value;break;case 8:overlay=value;break;default:throw new ArgumentException();}}
     }
     public bool Equals(PetLook b){
-        if(Long!=b.Long||Print!=b.Print||Hat!=b.Hat||Collar!=b.Collar)return false;
+        if(Variety!=b.Variety||Long!=b.Long||Print!=b.Print||Hat!=b.Hat||Collar!=b.Collar)return false;
         for(int i=0;i<9;i++)if(this[i]!=b[i])return false;
         return true;
     }
@@ -33,7 +34,7 @@ internal struct PetLook : IEquatable<PetLook>
         var a=AnimalBook.Get(id);
         return a!=null && (a.Gait==GaitType.Waddle || a.Ears==EarsType.Long&&a.Mask==MaskType.Plain);
     }
-    public bool IsLining(int id){return id==0||id==9;}
+    public bool IsLining(int id){return id==0||id==Cat.WhiteCat||id==9;}
     public int Colour(int id,int k){
         if(this[k]!=0)return this[k];
         if((int)Print>=CoatPattern.First-1 && (k==0 || k==2 || k==8)){
@@ -41,6 +42,10 @@ internal struct PetLook : IEquatable<PetLook>
             if(pattern!=null)return pattern.Pigment(k);
         }
         var spec=AnimalBook.Get(id);
+        if(Variety!=0 && k<6){
+            var coatStyle=GroveCoat.Get(spec,Variety);
+            if(coatStyle!=null)return coatStyle[k];
+        }
         if(id>=Outfits.Figure&&k==0)return Shelf.Tone(id-Outfits.Figure).ToArgb();
         if(id>=Outfits.Figure&&k==8)return unchecked((int)0xffffd675);
         if(k==8){
@@ -93,10 +98,17 @@ internal struct PetLook : IEquatable<PetLook>
         var b=new StringBuilder(Print+" "+Hat+" "+Collar);
         for(int i=0;i<9;i++)b.Append(" "+this[i].ToString("x8",CultureInfo.InvariantCulture));
         if(Long)b.Append(" long");
+        if(Variety!=0)b.Append(Variety==1?" coat1":" coat2");
         return b.ToString();
     }
     internal static bool Read(int id,string text,out PetLook v){
         v=new PetLook();
+        if(text.EndsWith(" coat1",StringComparison.Ordinal)||text.EndsWith(" coat2",StringComparison.Ordinal)){
+            var guest=AnimalBook.Get(id);
+            if(guest==null||guest.Guest==GroveKind.None)return false;
+            v.Variety=(byte)(text[text.Length-1]-'0');
+            text=text.Substring(0,text.Length-6);
+        }
         v.Long=text.EndsWith(" long",StringComparison.Ordinal);
         if(v.Long){
             var spec=AnimalBook.Get(id);
@@ -104,6 +116,7 @@ internal struct PetLook : IEquatable<PetLook>
             text=text.Substring(0,text.Length-5);
         }
         string[] fields=text.Split(' ');
+        // The retired global sticker must not opt an old outfit into WhiteHeart.
         bool retired=fields[0]=="Heart"||fields[0]=="5";
         if(retired)fields[0]="Natural";
         if((fields.Length!=11&&fields.Length!=12) || !Enum.TryParse(fields[0],out v.Print) || !Outfits.PrintAllowed(id,v.Print)
@@ -352,7 +365,11 @@ internal static partial class AnimalBook
         PrintType.Natural,PrintType.Freckles,PrintType.Splash,PrintType.Socks,PrintType.Domino
     };
     static readonly PrintType[] siamesePrints=new List<PrintType>(catPrints){PrintType.LynxPoint}.ToArray();
-    internal static PrintType[] StockPrints(int id){return id==Cat.Siamese?siamesePrints:catPrints;}
+    static readonly PrintType[] whitePrints=new List<PrintType>(catPrints){PrintType.WhiteHeart}.ToArray();
+    internal static PrintType[] StockPrints(int id){
+        if(id==Cat.WhiteCat)return whitePrints;
+        return id==Cat.Siamese?siamesePrints:catPrints;
+    }
     internal static PrintType[] Patterns(int id){
         if(id>=0 && id<CoatPattern.Targets){
 #if PAW_PACKS

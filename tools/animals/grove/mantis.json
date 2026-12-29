@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.mantis-bamboo",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "螳螂·竹节",
+    "en": "Bamboo mantis"
+  },
+  "family": {
+    "key": "grove.mantis",
+    "zh": "螳螂",
+    "en": "Mantis"
+  },
+  "scale": 0.99,
+  "body": {
+    "length": 22,
+    "fluff": 3.8,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0,
+    "step": 29,
+    "dash": 74,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.41,
+    "eye": 5.67,
+    "socks": 0,
+    "bounce": 2.55,
+    "nose": 2.6
+  },
+  "palette": {
+    "coat": "#7dbd39",
+    "cream": "#e4f296",
+    "detail": "#286a45",
+    "inner": "#aee6a6",
+    "iris": "#f2c846",
+    "accent": "#97bc51",
+    "edge": "#29553d",
+    "sole": "#8ade91",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

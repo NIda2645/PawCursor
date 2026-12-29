@@ -16,6 +16,7 @@ sealed partial class StudioWindow
         Posture p=Moves.Idle(now);
         var a=AnimalBook.Get(Selection.Id);
         if(a!=null)AnimalMotion.Expression(a,ref p,"idle",now);
+        if(lookTab==0&&a!=null&&a.Guest==GroveKind.Peacock)Grove.Pose(a.Guest,ref p,.47,0);
         p.yaw=angles[view];
         p.look.x*=.35;p.look.z*=.46;
         p.open=1;p.happy=0;p.gazeX=p.gazeY=0;
@@ -64,7 +65,7 @@ sealed partial class StudioWindow
     void ShowSpecies(){
         detailView=false;view=0;
         RememberPreset(drafts[0].Id);
-        page=TilePage(family==0?Array.IndexOf(AnimalBook.Groups,Group):-family);
+        page=family==Partner.Pair?Math.Min(returnFromPair,PageCount-1):TilePage(family==0?Array.IndexOf(AnimalBook.Groups,Group):-family);
         focus=-1;places=false;
         Invalidate();
     }
@@ -112,8 +113,7 @@ sealed partial class StudioWindow
     void TurnCollection(int direction){
         if(detailView){if(family!=3)CyclePreset(direction);return;}
         int count=PageCount;
-        page=(page+count+direction)%count;
-        focus=-1;Invalidate();
+        BrowsePage((page+count+direction)%count);
     }
     void CyclePreset(int delta){
         if(family==3)return;
@@ -133,12 +133,22 @@ sealed partial class StudioWindow
             if(key==(Keys.Control|Keys.Y)){Rewind(false);return true;}
         }
         if(!CanFocusZone(focus)&&(key==Keys.Left||key==Keys.Right||key==Keys.Up||key==Keys.Down)){
-            int d=key==Keys.Left?-1:key==Keys.Right?1:key==Keys.Down?4:-4;
+            int d=key==Keys.Left?-1:key==Keys.Right?1:key==Keys.Down?GalleryMap.Columns:-GalleryMap.Columns;
             if(detailView)CyclePreset(Math.Abs(d)==1?d:Math.Sign(d)*(VisiblePresets.Count>5?5:1));
             else{
                 int cur=family==0?Array.IndexOf(AnimalBook.Groups,Group):-family;
-                var tiles=AvailableTiles();
-                int next=tiles[(tiles.IndexOf(cur)+d+tiles.Count*6)%tiles.Count];
+                var s=Library.Pages[page];
+                int first=(page-s.First)*GalleryMap.Capacity;
+                int total=Math.Min(GalleryMap.Capacity,s.Slots.Count-first);
+                int index=s.Slots.IndexOf(cur)-first;
+                if(index<0||index>=total)index=d>0?0:total-1;
+                else if(Math.Abs(d)==1)index=(index+d+total)%total;
+                else{
+                    int rows=(total+GalleryMap.Columns-1)/GalleryMap.Columns;
+                    int row=(index/GalleryMap.Columns+Math.Sign(d)+rows)%rows;
+                    index=Math.Min(total-1,row*GalleryMap.Columns+index%GalleryMap.Columns);
+                }
+                int next=s.Slots[first+index];
                 if(next<0)SelectFamily(-next);else{SelectFamily(0);ChooseId(lastIds[next]);}
                 ShowSpecies();
             }
@@ -155,9 +165,17 @@ sealed partial class StudioWindow
         switch(tag){
             case "lookSpecies":OpenSpecies(idx);return true;
             case "lookAll":ShowSpecies();return true;
-            case "lookPrev":TurnCollection(-1);return true;
-            case "lookNext":TurnCollection(1);return true;
+            case "lookPrev":case "lookNext":
+                var section=Library.Pages[page];
+                BrowsePage(section.First+(page-section.First+(tag=="lookNext"?1:-1)+section.Pages)%section.Pages);
+                return true;
             case "lookView":view=idx;ResetStage();break;
+            case "lookCoat":
+                var animal=AnimalBook.Get(id);
+                if(family!=0||animal==null||animal.Guest==GroveKind.None||idx<0||idx>2||v.Variety==idx)return true;
+                Revise(GroveCoat.Select(v,idx));
+                colorPart=0;printPage=-1;focus=-1;
+                break;
             case "lookPrintPrev":case "lookPrintNext":printPage=idx;focus=-1;break;
             case "lookTab":lookTab=idx;printPage=-1;focus=-1;if(family==0&&lookTab!=0&&view==0){view=1;ResetStage();}break;
             case "lookPrint":if(!Outfits.PrintAllowed(id,(PrintType)idx))return true;v.Print=(PrintType)idx;colorPart=idx==0?2:8;Revise(v);break;

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.beaver-willow",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "河狸·木木",
+    "en": "Willow beaver"
+  },
+  "family": {
+    "key": "grove.beaver",
+    "zh": "河狸",
+    "en": "Beaver"
+  },
+  "scale": 0.98,
+  "body": {
+    "length": 28,
+    "fluff": 8.9,
+    "bands": 0,
+    "ear": 6.5,
+    "spread": 0.34,
+    "step": 29,
+    "dash": 69,
+    "drop": 4,
+    "cheek": 4.4,
+    "wag": 0.52,
+    "eye": 4.99,
+    "socks": 6,
+    "bounce": 2.34,
+    "nose": 3.7
+  },
+  "palette": {
+    "coat": "#ad6232",
+    "cream": "#ffd9a5",
+    "detail": "#61372e",
+    "inner": "#ef886a",
+    "iris": "#8b4320",
+    "accent": "#9e5634",
+    "edge": "#542e2a",
+    "sole": "#532b2a",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

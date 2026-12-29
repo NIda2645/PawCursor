@@ -21,6 +21,22 @@ sealed partial class StudioWindow
     static readonly string[] partsEn={"Coat","Chest","Markings","Eyes","Paws","Tail","Head","Neck"};
     string AreaLabel(int index){
         var a=AnimalBook.Get(Selection.Id);
+        if(a!=null && a.Guest!=GroveKind.None){
+            var kind=a.Guest;
+            if(Grove.Marine(kind)){
+                if(index==4)return kind==GroveKind.Octopus?T("腕足","Arms"):kind==GroveKind.Jellyfish?T("触手","Tentacles"):T("侧鳍","Flippers");
+                if(index==5)return kind==GroveKind.Octopus||kind==GroveKind.Jellyfish?T("末端","Tips"):T("尾鳍","Tail fin");
+                if(index==1&&kind==GroveKind.Jellyfish)return T("伞缘","Bell rim");
+            }
+            if(index==4&&kind==GroveKind.Hermit)return T("螯足","Claws");
+            if(index==5&&kind==GroveKind.Hermit)return T("螺壳","Shell");
+            if(index==5&&kind==GroveKind.Mantis)return T("触角","Antennae");
+            if(index==4&&kind==GroveKind.Mantis)return T("镰足","Forelegs");
+            if(index==2&&kind==GroveKind.Pangolin)return T("鳞片","Scales");
+            if(index==5 && a.Guest==GroveKind.Turtle)return T("壳边","Shell rim");
+            if(index==5 && a.Kind=="raccoon" && a.Guest!=GroveKind.Squirrel && a.Guest<GroveKind.Lion)return T("耳缘","Ear rim");
+            if(index==2 && (a.Guest==GroveKind.Squirrel || a.Guest==GroveKind.Koala || a.Guest==GroveKind.Deer))return T("耳内","Inner ear");
+        }
         if(index==8&&family!=0)return T("贴花","Print");
         if(index==0&&family!=0)return T("主色","Base");
         if(index==8)return PartnerTitles.Print((int)looks[Selection.Id].Print,current.Lang);
@@ -55,18 +71,20 @@ sealed partial class StudioWindow
         if(index==5&&a!=null&&a.Bands>0)return T("尾环","Bands");
         return T(partsZh[index],partsEn[index]);
     }
-    string GroupName(AnimalFamily group){return T(group.Zh,group.En);}
+    string GroupName(AnimalFamily group){return group.Code=="shiba"?T("狗狗","Dogs"):T(group.Zh,group.En);}
     struct PortraitKey : IEquatable<PortraitKey>
     {
         readonly int id,angle;
         readonly bool outline;
+        readonly bool display;
         readonly PetLook look;
 #if PAW_PACKS
         readonly string key;
 #endif
-        internal PortraitKey(int id,PetLook look,int angle)
+        internal PortraitKey(int id,PetLook look,int angle,bool display=false)
         {
             this.id=id;this.angle=angle;this.look=look;outline=Cat.BodyOutline;
+            this.display=display;
 #if PAW_PACKS
             key=PawCatalog.KeyFor(id);
 #endif
@@ -76,10 +94,10 @@ sealed partial class StudioWindow
 #if PAW_PACKS
             if(key!=other.key)return false;
 #endif
-            return id==other.id && angle==other.angle && outline==other.outline && look.Equals(other.look);
+            return id==other.id && angle==other.angle && outline==other.outline && display==other.display && look.Equals(other.look);
         }
         public override bool Equals(object other){return other is PortraitKey && Equals((PortraitKey)other);}
-        public override int GetHashCode(){return ((id*397+angle)*31+(int)look.Print)*31+(int)look.Hat*5+(int)look.Collar;}
+        public override int GetHashCode(){return (((id*397+angle)*31+(int)look.Print)*31+(int)look.Hat*5+(int)look.Collar)*3+look.Variety;}
     }
     // The first gallery uses one character and all five balls. A tiny,
     // bounded copy of their exact premultiplied pixels avoids rebuilding
@@ -147,17 +165,17 @@ sealed partial class StudioWindow
     readonly PortraitKey[] figureSlots=new PortraitKey[6];
     FigureIcons galleryIcons;
     Cat portraitRenderer;
-    Bitmap RenderPortrait(int id,PetLook v,double angle){
+    Bitmap RenderPortrait(int id,PetLook v,double angle,bool display=false){
         if(portraitRenderer==null)portraitRenderer=Renderer(galleryScratch,2);
-        return AnimalBook.Portrait(portraitRenderer,id,v,angle);
+        return AnimalBook.Portrait(portraitRenderer,id,v,angle,display);
     }
-    Bitmap Sample(int id,PetLook v,int angle,int icon=-1){
-        var key=new PortraitKey(id,v,angle);
+    Bitmap Sample(int id,PetLook v,int angle,int icon=-1,bool display=false){
+        var key=new PortraitKey(id,v,angle,display);
         if(icon>=0)figureSlots[icon]=key;
         Bitmap b;
         if(!art.TryGetValue(key,out b)){
             if(art.Count>=64)ClearLooks();
-            b=id>=Outfits.Figure?Pocket.Art.StyledPortrait(id-Outfits.Figure,v):RenderPortrait(id,v,angle*.01);
+            b=id>=Outfits.Figure?Pocket.Art.StyledPortrait(id-Outfits.Figure,v):RenderPortrait(id,v,angle*.01,display);
             art.Add(key,b);
         }
         return b;
@@ -169,7 +187,7 @@ sealed partial class StudioWindow
         float h=bottom-r.Y;
         float side=Math.Min(r.Width+4,h+6);
         float x=r.Left+(r.Width-side)*.5f,y=r.Top+(h-side)*.5f+2;
-        g.DrawImage(Sample(id,v,angle),R(x,y,side,side));
+        g.DrawImage(Sample(id,v,angle,-1,tag=="lookCoat"),R(x,y,side,side));
         Write(g,label,R(r.X+3,bottom-1,r.Width-6,22),size,on?accentInk:ink,true);
         if(info!=null)Write(g,info,R(r.X+2,bottom+19,r.Width-4,22),11.5f,muted);
         if(on)Check(g,r.Right-13,r.Y+13);
@@ -182,6 +200,27 @@ sealed partial class StudioWindow
         if(enabled)Btn(g,box,label,undo?"lookUndo":"lookRedo",0,false,12,true);
         else Write(g,label,box,12,Color.FromArgb(125,muted));
     }
+    string CoatTitle(Creature animal,int choice){
+        var coat=GroveCoat.Get(animal,choice);
+        return coat==null?T("原版","Original"):T(coat.Zh,coat.En);
+    }
+    void GrovePresets(Graphics g,int id,Creature animal){
+        const float gap=8;
+        float width=(Rw-gap*2)/3f;
+        var v=looks[id];
+        int angle=view!=0?(int)Math.Round(angles[view]*100):animal.Guest==GroveKind.Peacock?0:
+            animal.Guest==GroveKind.Shark||animal.Guest==GroveKind.Hermit||animal.Guest==GroveKind.Firefly?-104:-67;
+        for(int i=0;i<3;i++){
+            var tile=R(Rx+i*(width+gap),269,width,184);
+            bool on=v.Variety==i;
+            var preview=on?v:GroveCoat.Select(v,i);
+            string info=on?T("当前花色","Selected"):T("点击试穿","Try on");
+            ArtTile(g,tile,id,preview,"lookCoat",i,CoatTitle(animal,i),on,angle,14,info);
+        }
+        Write(g,T("换花色会保留配件。想找回刚才的配色，点「撤销」。","Accessories stay on. Undo restores your previous colours."),R(Rx,471,Rw,31),12.5f,muted,false,true);
+        Btn(g,R(Rx,518,269,40),T("调整花色   ›","Edit markings   ›"),"lookTab",1,true,13);
+        Btn(g,R(Rx+279,518,270,40),T("试戴配件   ›","Try accessories   ›"),"lookTab",2,false,13);
+    }
     void Presets(Graphics g){
         if(family!=0){DollPresets(g);return;}
 #if PAW_PACKS
@@ -189,6 +228,10 @@ sealed partial class StudioWindow
 #else
         if(Group.Code=="hamster"){HamsterPresets(g);return;}
 #endif
+        var animal=AnimalBook.Get(Selection.Id);
+        if(animal!=null&&animal.Guest!=GroveKind.None&&Group.Presets.Count==1){
+            GrovePresets(g,Selection.Id,animal);return;
+        }
         var presets=VisiblePresets;
         int cols=presets.Count>8?5:presets.Count>3?4:3;
         int rows=(presets.Count+cols-1)/cols;
@@ -237,9 +280,10 @@ sealed partial class StudioWindow
             var print=options[p];
             var v=look;v.Print=print;int n=(int)print;
             string label=PartnerTitles.Print(n,current.Lang);
+            if(n==0&&look.Variety!=0)label=T("无叠加","No overlay");
             float width=(Rw+8f-2*margin)/count;
             var tile=R(Rx+margin+index*width,268,width-8,98);
-            int angle=frontal?0:print==PrintType.Saddle||print==PrintType.Ring?-123:-53;
+            int angle=frontal||print==PrintType.WhiteHeart?0:print==PrintType.Saddle||print==PrintType.Ring?-123:-53;
             ArtTile(g,tile,id,v,"lookPrint",n,label,look.Print==print,angle,count==7?11:12,null);
             index++;
         }

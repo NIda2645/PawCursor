@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.giraffe-pudding",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "长颈鹿·布丁",
+    "en": "Pudding giraffe"
+  },
+  "family": {
+    "key": "grove.giraffe",
+    "zh": "长颈鹿",
+    "en": "Giraffe"
+  },
+  "scale": 0.99,
+  "body": {
+    "length": 29,
+    "fluff": 2.6,
+    "bands": 0,
+    "ear": 10,
+    "spread": 0.93,
+    "step": 44,
+    "dash": 83,
+    "drop": -1.4,
+    "cheek": 3,
+    "wag": 0.39,
+    "eye": 5.4,
+    "socks": 9,
+    "bounce": 3.26,
+    "nose": 3
+  },
+  "palette": {
+    "coat": "#ffca55",
+    "cream": "#fff0bb",
+    "detail": "#a65021",
+    "inner": "#f69c71",
+    "iris": "#904524",
+    "accent": "#bd7b32",
+    "edge": "#6f3523",
+    "sole": "#643226",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

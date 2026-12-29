@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.elephant-drizzle",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "小象·雨点",
+    "en": "Drizzle elephant"
+  },
+  "family": {
+    "key": "grove.elephant",
+    "zh": "小象",
+    "en": "Elephant"
+  },
+  "scale": 1.08,
+  "body": {
+    "length": 19,
+    "fluff": 2.5,
+    "bands": 0,
+    "ear": 17,
+    "spread": 0.77,
+    "step": 30,
+    "dash": 56,
+    "drop": 4.65,
+    "cheek": 4,
+    "wag": 0.18,
+    "eye": 5.15,
+    "socks": 8,
+    "bounce": 1.45,
+    "nose": 3
+  },
+  "palette": {
+    "coat": "#8b9dd2",
+    "cream": "#d7e7ff",
+    "detail": "#5369a0",
+    "inner": "#eea0ae",
+    "iris": "#434681",
+    "accent": "#a1badf",
+    "edge": "#41416b",
+    "sole": "#bfcff6",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

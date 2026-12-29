@@ -20,6 +20,7 @@ internal sealed partial class Cat
         ulong color=((sum+((sum>>8)&mask))>>8)&mask;
         return RGB(unchecked((int)(color|(color>>24))));
     }
+    internal const int WhiteCat=2;
     internal const int Siamese=6;
     const int Cow=7, Ragdoll=8, Blue=9, Golden=10, Silver=11;
     static readonly int[] Furs={0x181622,0xff9d49,0xfffdf8,0xfff1d8,0xc8cfd8,0xc0906b,0xf5dfc0,0xfffdf9,0xfffaf2,0x768296,0xffdfb0,0xf7f9fc,0xc94d23,0xfffbf5};
@@ -271,6 +272,7 @@ internal sealed partial class Cat
     int Pigment(double qx,double qy,double qz,int id,double shade)
     {
 #if PAW_ANIMALS
+        if(id>=GroveMaterial)return GroveInk(new V(qx,qy,qz),id,shade);
         if((id>=Cloth&&id<=Charm)||(id>=HatCloth&&id<=ButtonFoot))return AccessoryColour(id,shade);
         if(IsWild&&id!=Yarn)return WildPaint(new V(qx,qy,qz),id,shade);
 #endif
@@ -435,15 +437,7 @@ internal sealed partial class Cat
             int warm=Blend(fur,RGB(0xb48667),depth*Ease.Ramp(mask,2.35,.72));
             return Blend(warm,stripe,depth*Ease.Ramp(mask,1.64,.36));
         }
-        if(coat==2 && tz>0 && ty>0)
-        {
-            double u=x*(1/7.6);
-            if(u<1)
-            {
-                double v=(.75*tz-.661*ty)*1.25;
-                if(v>=-1.8-5.9*Math.Sqrt(4*u*(1-u)) && v<=9.2-11*u*Math.Sqrt(u))return stripe;
-            }
-        }
+        if(coat==WhiteCat)return fur;
         if(coat==3)
         {
             double w=1.4*Math.Sin(.18*tz);

@@ -94,13 +94,36 @@ internal static partial class AnimalAudit
             if(!String.IsNullOrEmpty(subset)&&Array.IndexOf(subset.Split(','),current.ToString())<0)continue;
             Creature sp=AnimalBook.Get(current);
             bool hamster=sp!=null&&sp.Ham!=null;
-            for(int hair=0;hair<(hamster?2:1);hair++){
+            bool guest=sp!=null&&sp.Guest!=GroveKind.None;
+            for(int appearance=0;appearance<(guest?3:hamster?2:1);appearance++){
+                int hair=hamster?appearance:0;
                 label=sp==null?AnimalBook.Rig(current)==Cat.RedPanda?"panda":current==Cat.Cameo?"maine":"cat":sp.Kind;
+                if(guest)label="guest-"+sp.Guest+"-"+appearance;
                 if(hamster)label+=hair==1?"-long":"-short";
                 if(sp!=null&&sp.Gait==GaitType.Pear)label+="-"+sp.Layout;
                 PetLook look=PetLook.Original(current);
+                if(guest&&appearance>0)look=GroveCoat.Select(look,appearance);
                 look.Long=hair==1;
                 variants++;
+                for(int side=0;side<2;side++){
+                    cmd="idle-gesture-"+side;
+                    for(frame=0;frame<=108;frame+=3){
+                        double t=frame/108.0,time=4+t*1.8;
+                        var p=Pose(current,"sit",time);
+                        if(AnimalBook.Rig(current)==Cat.RedPanda)PandaMotion.AtRest(ref p,"sit",time,false);
+                        var neutral=p;
+                        bool handled=MammalEggs.Apply(current,sp,ref p,t,side) ||
+                            WildEggs.Apply(current,sp,ref p,t,side);
+                        Require(handled,"missing idle gesture "+current);
+                        if(frame==0 || frame==108)Require(p.Equals(neutral),"idle seam "+current+" "+frame);
+                        if(sp!=null)AnimalMotion.ProtectContacts(sp,ref p,"sit");
+                        p.yaw+=t*Ease.Tau+.217*current;
+                        look.Hat=(HatType)((frame+current)%5);
+                        look.Collar=(CollarType)((frame/3+side)%5);
+                        Require(cat.AuditPose(current,p,time,look),"idle gesture clipped "+current);
+                        cat.AnatomyScan(track);total++;
+                    }
+                }
                 for(int index=0;index<anatomyList.Length;index++){
                     cmd=anatomyList[index];
                     var k=Actor();int hits=0,until=LengthOf(cmd);

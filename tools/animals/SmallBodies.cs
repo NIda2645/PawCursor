@@ -494,7 +494,8 @@ internal sealed partial class Cat
                     c=Blend(c,patternPaint,fleck*.72*front);
                 }else{
                     double scale=Ease.Ramp(y,.7,6.3);
-                    if(animal.Layout==SurfaceLayout.Leopard||animal.Layout==SurfaceLayout.Corn) {
+                    if(animal.Guest==GroveKind.Axolotl)c=Blend(c,bellyPaint,.18*scale);
+                    else if(animal.Layout==SurfaceLayout.Leopard||animal.Layout==SurfaceLayout.Corn) {
                         double mark=Math.Min(Ellipse(u-7.2,y-7.88,2.45,1.88),Ellipse(u-12.7,y-5.75,1.72,2.25));
                         c=Blend(c,patternPaint,Felt(mark,.36)*scale);
                     }else{
@@ -527,6 +528,8 @@ internal sealed partial class Cat
         }
         if(id>=Tail&&id<=Tail+Segments){
             int k=id-Tail;
+            if(animal.Guest==GroveKind.Axolotl && look.Print!=PrintType.Ring)
+                return Blend(fur,tipPaint,Ease.Ramp(k,7,24));
             double band=Ease.Ramp(Math.Abs(Ease.Fraction(k/7.15)-.5),.252,.149);
             int col=Blend(fur,look.Print==PrintType.Ring?overlayPaint:patternPaint,band);
             return Blend(col,tipPaint,Ease.Ramp(k,16,23));

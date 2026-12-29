@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.monkey-cocoa",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "猴子·可可",
+    "en": "Cocoa monkey"
+  },
+  "family": {
+    "key": "grove.monkey",
+    "zh": "猴子",
+    "en": "Monkey"
+  },
+  "scale": 0.92,
+  "body": {
+    "length": 55,
+    "fluff": 3.2,
+    "bands": 0,
+    "ear": 11,
+    "spread": 0.97,
+    "step": 36,
+    "dash": 95,
+    "drop": 1.4,
+    "cheek": 3.7,
+    "wag": 0.92,
+    "eye": 5.76,
+    "socks": 7,
+    "bounce": 5.21,
+    "nose": 2.3
+  },
+  "palette": {
+    "coat": "#915034",
+    "cream": "#ffdab1",
+    "detail": "#5e2e26",
+    "inner": "#f49882",
+    "iris": "#823c1f",
+    "accent": "#fdc844",
+    "edge": "#512b2d",
+    "sole": "#f4ab83",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

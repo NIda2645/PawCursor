@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.kangaroo-bean",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "袋鼠·蹦豆",
+    "en": "Bean kangaroo"
+  },
+  "family": {
+    "key": "grove.kangaroo",
+    "zh": "袋鼠",
+    "en": "Kangaroo"
+  },
+  "scale": 1.02,
+  "body": {
+    "length": 53,
+    "fluff": 6.95,
+    "bands": 0,
+    "ear": 15,
+    "spread": 0.3,
+    "step": 48,
+    "dash": 99,
+    "drop": 0,
+    "cheek": 3.56,
+    "wag": 0.65,
+    "eye": 5.28,
+    "socks": 7,
+    "bounce": 8.8,
+    "nose": 3
+  },
+  "palette": {
+    "coat": "#d7803c",
+    "cream": "#ffe5b1",
+    "detail": "#8a4128",
+    "inner": "#f4a076",
+    "iris": "#753418",
+    "accent": "#7c9855",
+    "edge": "#633627",
+    "sole": "#65332a",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

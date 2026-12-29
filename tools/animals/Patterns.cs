@@ -79,6 +79,13 @@ internal sealed partial class Cat
             foreach(Patch mark in animal.Marks)if(mark.pigment==4&&mark.Includes(ax,y))return patternPaint;
         switch(look.Print){
             case PrintType.Natural:return c;
+            case PrintType.WhiteHeart:
+                if(coat==WhiteCat && z>0 && y>0 && ax<7.6){
+                    double u=ax*(1/7.6);
+                    double v=(.75*z-.661*y)*1.25;
+                    if(v>=-1.8-5.9*Math.Sqrt(4*u*(1-u)) && v<=9.2-11*u*Math.Sqrt(u))return overlayPaint;
+                }
+                break;
             case PrintType.Splash:
                 if(Ellipse(x-10,y-5,10.3,12.4)<1 && z>1 || Ellipse(x+15,y+4,4.25,3.5)<1 && z>1)return overlayPaint;
                 break;

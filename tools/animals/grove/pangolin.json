@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.pangolin-cone",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "穿山甲·松塔",
+    "en": "Cone pangolin"
+  },
+  "family": {
+    "key": "grove.pangolin",
+    "zh": "穿山甲",
+    "en": "Pangolin"
+  },
+  "scale": 1,
+  "body": {
+    "length": 46,
+    "fluff": 7.1,
+    "bands": 0,
+    "ear": 5,
+    "spread": 0.23,
+    "step": 32,
+    "dash": 66,
+    "drop": 5,
+    "cheek": 3,
+    "wag": 0.27,
+    "eye": 5.21,
+    "socks": 8,
+    "bounce": 1.9,
+    "nose": 3.1
+  },
+  "palette": {
+    "coat": "#ba8660",
+    "cream": "#ffdfac",
+    "detail": "#75402e",
+    "inner": "#d89c6e",
+    "iris": "#733921",
+    "accent": "#89b742",
+    "edge": "#4a3028",
+    "sole": "#694230",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

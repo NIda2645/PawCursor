@@ -95,6 +95,13 @@ internal static partial class AnimalAudit
         dir=args[0];
         Application.EnableVisualStyles();
         var timer=Stopwatch.StartNew();
+#if PAW_PACKS
+        int grove=Array.IndexOf(args,"--grove");
+        if(grove>=0)LoadGrove(args[grove+1]);
+#if PAW_RELEASE_CHANNEL
+        if(Array.IndexOf(args,"--bundled-grove")>=0)CheckStarters(dir);
+#endif
+#endif
         if(Array.IndexOf(args,"--audio")>=0)AudioChecks();
         if(Array.IndexOf(args,"--samples")>=0)Samples();
         if(Array.IndexOf(args,"--check")>=0)RunChecks();

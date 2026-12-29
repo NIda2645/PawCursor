@@ -100,6 +100,7 @@ namespace Pocket
         internal double StretchLimit = 1.24;
         internal double EyeHeight = 32;
         internal bool Classic;
+        internal IdlePose Idle;
 
         readonly double seed, offset;
         Vec target, destination, aim, look;
@@ -121,6 +122,7 @@ namespace Pocket
         }
         public void Reset(Vec at,Jumper transport=null)
         {
+            Idle = new IdlePose();
             carrier = transport;
             Pin(at);
             aim = localFoot + new Vec(28*Unit,-34*Unit);
@@ -595,6 +597,8 @@ namespace Pocket
                 frame.Beat = MathEx.Lerp(previousGesture.Beat,frame.Beat,mix);
                 frame.Sway = MathEx.Lerp(previousGesture.Sway,frame.Sway,mix);
             }
+            if(Idle.Weight>0)
+                Idle.Apply(ref frame,StretchLimit);
             double visible = (1-MathEx.Smooth(.12,.67,frame.Lid))*(1-MathEx.Smooth(.09,.4,Sleep));
             frame.Awe = Math.Max(0,expression)*visible;
             frame.Grin = Math.Max(0,-expression)*visible;

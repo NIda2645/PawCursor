@@ -9,6 +9,11 @@ sealed partial class Effects
     internal static string Recording(int id)
     {
         var a=AnimalBook.Get(id);
+#if PAW_PACKS
+        // A skeleton is not an audio identity. The signed family selects
+        // the contact profile as well as the reference recording.
+        if(a!=null && a.Guest!=GroveKind.None)return PawCatalog.Get(id).Family;
+#endif
         return a==null?Voice(id):a.Voice;
     }
     struct SurfaceSound
@@ -21,6 +26,42 @@ sealed partial class Effects
         {
             switch(source)
             {
+                case "grove.squirrel":    return new SurfaceSound(223,875,.039,.59,.055);
+                case "grove.hedgehog":    return new SurfaceSound(227,712,.048,.78,.079);
+                case "grove.owl":         return new SurfaceSound(229,481,.059,.81,.108);
+                case "grove.capybara":    return new SurfaceSound(233,307,.091,.38,.149);
+                case "grove.panda":       return new SurfaceSound(239,216,.118,.51,.176);
+                case "grove.koala":       return new SurfaceSound(241,338,.076,.69,.162);
+                case "grove.deer":        return new SurfaceSound(251,545,.042,.22,.094);
+                case "grove.otter":       return new SurfaceSound(257,519,.061,.72,.078);
+                case "grove.bat":         return new SurfaceSound(263,991,.043,.93,.067);
+                case "grove.axolotl":     return new SurfaceSound(269,463,.072,.68,.107);
+                case "grove.turtle":      return new SurfaceSound(271,486,.057,.21,.209);
+                case "grove.firefly":     return new SurfaceSound(277,1266,.051,.96,.038);
+                case "grove.lion":        return new SurfaceSound(281,289,.078,.45,.113);
+                case "grove.tiger":       return new SurfaceSound(283,239,.082,.62,.137);
+                case "grove.elephant":    return new SurfaceSound(293,148,.135,.27,.219);
+                case "grove.giraffe":     return new SurfaceSound(307,364,.078,.23,.162);
+                case "grove.sheep":       return new SurfaceSound(311,407,.068,.51,.114);
+                case "grove.cow":         return new SurfaceSound(313,257,.094,.32,.181);
+                case "grove.pig":         return new SurfaceSound(317,587,.043,.26,.071);
+                case "grove.monkey":      return new SurfaceSound(331,648,.056,.53,.067);
+                case "grove.beaver":      return new SurfaceSound(337,337,.073,.58,.118);
+                case "grove.skunk":       return new SurfaceSound(347,592,.063,.67,.082);
+                case "grove.woodpecker":  return new SurfaceSound(349,1059,.039,.29,.059);
+                case "grove.peacock":     return new SurfaceSound(353,568,.065,.74,.127);
+            case "grove.seal":        return new SurfaceSound(359,334,.064,.63,.124);
+            case "grove.shark":       return new SurfaceSound(367,196,.108,.93,.165);
+            case "grove.octopus":     return new SurfaceSound(373,492,.056,.62,.084);
+            case "grove.jellyfish":   return new SurfaceSound(379,660,.097,.91,.163);
+            case "grove.pangolin":    return new SurfaceSound(383,415,.055,.53,.072);
+            case "grove.sloth":       return new SurfaceSound(389,302,.104,.67,.165);
+            case "grove.platypus":    return new SurfaceSound(397,384,.061,.53,.105);
+            case "grove.alpaca":      return new SurfaceSound(401,478,.052,.37,.133);
+            case "grove.kangaroo":    return new SurfaceSound(409,177,.095,.46,.162);
+            case "grove.hermit":      return new SurfaceSound(419,783,.039,.31,.075);
+            case "grove.chameleon":   return new SurfaceSound(421,642,.055,.72,.129);
+            case "grove.mantis":      return new SurfaceSound(431,1183,.037,.6,.048);
                 case "panda":     return new SurfaceSound(11,285,.066,.48,.140);
                 case "dog":       return new SurfaceSound(13,405,.055,.25,.106);
                 case "fox":       return new SurfaceSound(17,441,.064,.57,.097);

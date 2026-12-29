@@ -27,9 +27,17 @@ sealed partial class StudioWindow
         for(int i=0;i<AnimalBook.Groups.Length;i++)if(AnimalBook.Groups[i].Code==kind)return i;
         return -1;
     }
+    void VisitPage(int target){
+        if(page==target)return;
+        var s=Library.Pages[target];
+        ClickCard("lookTopic",(int)s.Key);
+        for(int p=s.First;p<target;p++)ClickCard("lookNext",0);
+        if(page!=target)throw new InvalidDataException("Wrong section "+s.Zh);
+    }
     internal void ShootStyles(string dir){
         int fox=IndexOf("fox");
         if(fox<0)return;
+        VisitPage(TilePage(fox));
         ClickCard("lookSpecies",fox);
         ClickCard("lookView",1);
         ClickCard("tab",3);
@@ -52,6 +60,7 @@ sealed partial class StudioWindow
         ClickCard("lookAll",0);
         int bunny=IndexOf("rabbit");
         if(bunny>=0){
+            VisitPage(TilePage(bunny));
             ClickCard("lookSpecies",bunny);ClickCard("lookTab",2);
             ClickCard("lookHat",(int)HatType.Knit);ClickCard("lookPaint",12);
             ClickCard("lookNeck",(int)CollarType.Bow);ClickCard("lookPaint",12);
@@ -110,15 +119,27 @@ sealed partial class StudioWindow
         using(var b=Snapshot(s,0,false)){}
         int total=0;
         for(int i=0;i<AnimalBook.Groups.Length;i++){
-            int target=TilePage(i);
-            while(page!=target)ClickCard("lookNext",0);
+            VisitPage(TilePage(i));
             ClickCard("lookSpecies",i);
             foreach(int k in Group.Presets){
                 if(Group.Tabs){
                     var list=AnimalBook.Lines(Group);
                     for(int a=0;a<list.Count;a++)if(list[a].Contains(k))ClickCard("lookBreed",a);
                 }
-                ClickCard("role",k);
+                var spec=AnimalBook.Get(k);
+                if(spec!=null&&spec.Guest!=GroveKind.None&&Group.Presets.Count==1){
+                    ClickCard("lookCoat",0);
+                    ClickCard("lookCoat",1);
+                    if(looks[k].Variety!=1)throw new InvalidDataException("Choose coat "+k);
+                    ClickCard("lookUndo",0);
+                    if(looks[k].Variety!=0)throw new InvalidDataException("Undo coat "+k);
+                    ClickCard("lookRedo",0);
+                    if(looks[k].Variety!=1)throw new InvalidDataException("Redo coat "+k);
+                    ClickCard("lookCoat",2);
+                    ClickCard("lookView",4);
+                    if(looks[k].Variety!=2||view!=4)throw new InvalidDataException("Rear coat view "+k);
+                    ClickCard("lookView",0);
+                }else ClickCard("role",k);
                 if(Selection.Id!=k)throw new InvalidDataException("Wrong preset "+k);
                 total++;
             }
@@ -140,6 +161,14 @@ sealed partial class StudioWindow
             if(looks[id][7]==v[7])throw new InvalidDataException("No undo");
             ClickCard("lookRedo",0);
             if(!looks[id].Equals(v))throw new InvalidDataException("No redo");
+            if(v.Variety!=0){
+                ClickCard("lookTab",1);
+                ClickCard("lookCoat",1);
+                if(!looks[id].Equals(GroveCoat.Select(v,1))||looks[id][6]!=v[6]||looks[id][7]!=v[7])
+                    throw new InvalidDataException("Coat reset accessory colours "+id);
+                ClickCard("lookUndo",0);
+                if(!looks[id].Equals(v))throw new InvalidDataException("Undo coat edit "+id);
+            }
             ClickCard("lookReset",0);
             if(!looks[id].Equals(PetLook.Original(id)))throw new InvalidDataException("Reset");
             ClickCard("lookUndo",0);
@@ -153,7 +182,11 @@ sealed partial class StudioWindow
         if(ChangedLooks())throw new InvalidDataException("Restart");
         for(int i=0;i<looks.Length;i++)if(!looks[i].Equals(Outfits.Saved[i]))throw new InvalidDataException("Mismatch");
         if(!Outfits.Save(looks))throw new InvalidDataException("Second save");
-        File.Delete(Outfits.PathName);Directory.Delete(tmp);
+        File.Delete(Outfits.PathName);
+#if PAW_PACKS
+        File.Delete(Path.Combine(tmp,"outfits-packs.txt"));
+#endif
+        Directory.Delete(tmp);
         Outfits.Load(tmp);Outfits.PathName=null;
         int result;
         if(!ColourCode("#3EAa00",out result)||result!=C(0x3eaa00).ToArgb()||ColourCode("#abc",out result)||ColourCode("1Xffaa",out result))

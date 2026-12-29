@@ -123,7 +123,7 @@ sealed partial class StudioWindow
     void VerifyLine(string name,int limit,string file)
     {
         int groupId=IndexOf(name);
-        for(int n=0;page!=TilePage(groupId) && n<PageCount;n++)ClickCard("lookNext",0);
+        VisitPage(TilePage(groupId));
         ClickCard("lookSpecies",groupId);
         var list=PresetLine;
         int pages=(list.Count+limit-1)/limit;
@@ -180,12 +180,16 @@ sealed partial class StudioWindow
         Check(IndexOf("pack.flight59")>=0 && AnimalBook.For(255).Code=="pack.flight59","waddle independent group");
         Check(PageCount>3,"too few group pages");
         int tiles=0;
+        var groupsSeen=new HashSet<int>();
         for(int p=0;p<PageCount;p++){
-            if(p>0)ClickCard("lookNext",0);
+            VisitPage(p);
+            foreach(var z in zones)if(z.Tag=="lookSpecies")Check(groupsSeen.Add(z.Index),"Duplicate group "+z.Index);
             tiles+=zones.Count(z=>z.Tag=="lookSpecies");
         }
         Check(tiles==AnimalBook.Groups.Length,"species count");
         Shot(root,"endgroup",false);
+        ClickCard("lookNext",0);Check(page==Library.First(GalleryMap.Theme.Extras),"extra group wrap");
+        ClickCard("lookPrev",0);Check(page==PageCount-1,"extra group backward wrap");
         ClickCard("lookSpecies",IndexOf("pack.flight59"));Check(Selection.Id==255,"last item");ClickCard("lookAll",0);
         Console.WriteLine("PASS "+tiles+" species groups, "+PageCount+" pages, id 255");
         VerifyLine("fox",15,"newfox");
@@ -234,7 +238,7 @@ sealed partial class StudioWindow
         Check(lastIds[IndexOf("fox")]==fox,"fox group remembered");
         ClickCard("lookUndo",0);Check(!looks[bird].Equals(changedBird),"undo");
         ClickCard("lookRedo",0);Check(looks[bird].Equals(changedBird),"redo");
-        ClickCard("lookAll",0);ClickCard("lookSpecies",IndexOf("fox"));Check(Selection.Id==fox,"fox navigation");
+        ClickCard("lookAll",0);VisitPage(TilePage(IndexOf("fox")));ClickCard("lookSpecies",IndexOf("fox"));Check(Selection.Id==fox,"fox navigation");
         ClickCard("lookUndo",0);Check(!looks[fox].Equals(changedFox),"fox undo");
         ClickCard("lookRedo",0);Check(looks[fox].Equals(changedFox),"fox redo");
         Console.WriteLine("PASS reorder, selection, line memory, undo and redo, old presets");

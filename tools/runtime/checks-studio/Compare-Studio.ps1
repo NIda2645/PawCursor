@@ -42,11 +42,16 @@ function Copy-StudioBuild([string]$Source,[string]$Destination,[bool]$WithConten
 $outRoot=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 $run=Join-Path $outRoot ('studio-baseline-'+[Guid]::NewGuid().ToString('N'))
 $old=Join-Path $run 'reference'
+$gallery=Join-Path $run 'gallery'
 $new=Join-Path $run 'runtime'
 [void][IO.Directory]::CreateDirectory($old)
+[void][IO.Directory]::CreateDirectory($gallery)
 [void][IO.Directory]::CreateDirectory($new)
 Write-Output "Output $run"
 Copy-StudioBuild $Reference $old $false
+# The grouped gallery is new in 2.5. Compare it to an independent managed
+# build, while keeping the original v2.3.0 reference for all detail pages.
+Build-StudioReference "$PSScriptRoot\..\..\.." $gallery
 if($Runtime){Copy-StudioBuild $Runtime $new $true}
 else {& "$PSScriptRoot\..\build.ps1" -Output $new -Offline}
 
@@ -55,10 +60,13 @@ if($LASTEXITCODE){throw 'Studio capture helper compilation failed.'}
 # Keep both captures on one STA thread and one GDI+ instance. A new process
 # per suite prevents font cache history from crossing languages or scales.
 foreach($suite in 0..9){
-    & "$run\StudioBaseline.exe" $old $new $suite
+    & "$run\StudioBaseline.exe" $old $new $suite $gallery
     if($LASTEXITCODE){throw "Paired capture failed in suite $suite."}
 }
-$before=@(Get-ChildItem -LiteralPath "$old\frames" -Filter '*.png' -File | Sort-Object Name)
+$before=@(@(
+    Get-ChildItem -LiteralPath "$old\frames" -Filter '*.png' -File | Where-Object Name -NotLike '*-friends.png'
+    Get-ChildItem -LiteralPath "$gallery\frames" -Filter '*-friends.png' -File
+) | Sort-Object Name)
 $after=@(Get-ChildItem -LiteralPath "$new\frames" -Filter '*.png' -File | Sort-Object Name)
 if($before.Count -ne 50 -or $after.Count -ne 50 -or (Compare-Object $before.Name $after.Name)){
     throw 'Incomplete frame set. Expected the same 50 named PNGs in each directory.'
@@ -76,7 +84,8 @@ if($failed.Count){
     $diff=Join-Path $run 'diff'
     [void][IO.Directory]::CreateDirectory($diff)
     foreach($frame in $failed.Frame){
-        Copy-Item -LiteralPath "$old\frames\$frame" -Destination "$diff\old-$frame"
+        $source=if($frame -like '*-friends.png'){$gallery}else{$old}
+        Copy-Item -LiteralPath "$source\frames\$frame" -Destination "$diff\old-$frame"
         Copy-Item -LiteralPath "$new\frames\$frame" -Destination "$diff\new-$frame"
     }
     Write-Output ($failed.Frame -join ', ')

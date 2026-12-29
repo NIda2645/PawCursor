@@ -35,6 +35,9 @@ internal static partial class AnimalBook
     }
     internal static int StartId{
         get{
+#if PAW_ANIMAL_LAB && PAW_PACKS
+            for(int i=0;i<Count;i++)if(Items[i].Guest==GroveKind.Squirrel)return First+i;
+#endif
             for(int i=0;i<Count;i++)if(Items[i].Ham!=null)return First+i;
             return First;
         }
@@ -207,7 +210,9 @@ internal sealed partial class Cat
         double n=Ease.Ramp(p.cradle.y,.54,.928);
         if(n<.06)return;
         V middle=V.Mix(paws[0],paws[1],.5)+body.nose*5.65+body.up*2.23;
-        Axes f=body.Turn(.119,-.323,.16*Math.Sin(beat*11.43));
+        // Rotation follows the actual grip, including the mirrored pose.
+        double turn=.24*p.cradle.z*(p.fl.y-p.fr.y);
+        Axes f=body.Turn(.119,-.323,.16*Math.Sin(beat*11.43)+turn);
         Oval(middle,f,3.92*n,5.47*n,2.13*n,Seed);
         Oval(middle+f.nose*(2.04*n),f,1.03*n,4.51*n,.59*n,SeedLine);
     }
@@ -217,7 +222,7 @@ internal sealed partial class Cat
         double compact=1-p.tuck*.26;
         for(int n=-1;n<=1;n+=2){
             EarPair(n);
-            double cheek=animal.Cheek*(1-.51*Ease.Limit(n*p.groom));
+            double cheek=(animal.Cheek+2.9*Ease.Limit(n*p.cradle.x))*(1-.51*Ease.Limit(n*p.groom));
             V c=head+face.Project(n*12.2,-5.6,5.4)*headSize;
             Oval(c,face,(8.82+cheek)*headSize*compact,(8.74+.44*cheek)*headSize,11*headSize,Skull);
             if(look.Long){

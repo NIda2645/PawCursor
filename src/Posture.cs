@@ -85,6 +85,9 @@ internal struct Posture
     public double open,gazeX,gazeY,happy,dizzy,mouth;
     public double snooze,hearts,stars,slapL,slapR,call,spinner,phase;
     public double smile,blush,spark,stretch,tiltTip,pupil;
+#if PAW_ANIMALS
+    public double gesture;
+#endif
     public V Foot(int i) { return i==0?fl:i==1?fr:i==2?bl:br; }
     public double Curl(int i) { return i==0?curlFL:i==1?curlFR:i==2?curlBL:curlBR; }
     public void Put(int i,V point)
@@ -183,6 +186,9 @@ internal struct Posture
         a.smile=Ease.Mix(a.smile,b.smile,t);
         a.blush=Ease.Mix(a.blush,b.blush,t);
         a.spark=Ease.Mix(a.spark,b.spark,t);
+#if PAW_ANIMALS
+        a.gesture=Ease.Mix(a.gesture,b.gesture,t);
+#endif
         a.stretch=Ease.Mix(a.stretch,b.stretch,t);
         a.tiltTip=Ease.Mix(a.tiltTip,b.tiltTip,t);
         a.pupil=Ease.Mix(a.pupil,b.pupil,t);

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.seal-snow",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "海豹·雪团",
+    "en": "Snow seal"
+  },
+  "family": {
+    "key": "grove.seal",
+    "zh": "海豹",
+    "en": "Seal"
+  },
+  "scale": 1.02,
+  "body": {
+    "length": 26,
+    "fluff": 4.7,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0.11,
+    "step": 34,
+    "dash": 84,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.55,
+    "eye": 5.48,
+    "socks": 0,
+    "bounce": 1.9,
+    "nose": 2.8
+  },
+  "palette": {
+    "coat": "#adbdcc",
+    "cream": "#f8f6e9",
+    "detail": "#637389",
+    "inner": "#8d9ab1",
+    "iris": "#583932",
+    "accent": "#67b0d0",
+    "edge": "#46526c",
+    "sole": "#818fa3",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

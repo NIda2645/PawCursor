@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.axolotl-peach",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "美西螈·桃桃",
+    "en": "Peach axolotl"
+  },
+  "family": {
+    "key": "grove.axolotl",
+    "zh": "美西螈",
+    "en": "Axolotl"
+  },
+  "scale": 1.05,
+  "body": {
+    "length": 44,
+    "fluff": 5.9,
+    "bands": 0,
+    "ear": 5,
+    "spread": 0,
+    "step": 32,
+    "dash": 68,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.65,
+    "eye": 5.1,
+    "socks": 0,
+    "bounce": 1.2,
+    "nose": 0
+  },
+  "palette": {
+    "coat": "#ffaab9",
+    "cream": "#fff3ec",
+    "ink": "#382139",
+    "detail": "#e86281",
+    "inner": "#f27b97",
+    "iris": "#854151",
+    "accent": "#e54579",
+    "edge": "#a04467",
+    "sole": "#ff879f"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

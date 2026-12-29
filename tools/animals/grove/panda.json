@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.panda-bamboo",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "大熊猫·青竹",
+    "en": "Bamboo"
+  },
+  "family": {
+    "key": "grove.panda",
+    "zh": "大熊猫",
+    "en": "Giant panda"
+  },
+  "scale": 1.06,
+  "body": {
+    "length": 6.8,
+    "fluff": 4.5,
+    "bands": 0,
+    "ear": 9.8,
+    "spread": 0.36,
+    "step": 30,
+    "dash": 65,
+    "drop": 5.6,
+    "cheek": 3.6,
+    "wag": 0.16,
+    "eye": 5.5,
+    "socks": 21,
+    "bounce": 1.94,
+    "nose": 2.4
+  },
+  "palette": {
+    "coat": "#fff9e8",
+    "cream": "#fffdf6",
+    "ink": "#181827",
+    "detail": "#2a2938",
+    "inner": "#4c4453",
+    "iris": "#945035",
+    "accent": "#82ac55",
+    "edge": "#333041",
+    "sole": "#282636"
+  },
+  "marks": [
+    [
+      10.6,
+      0,
+      7.1,
+      10,
+      0.62,
+      "detail"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

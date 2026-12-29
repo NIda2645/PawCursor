@@ -11,10 +11,16 @@ internal sealed partial class Cat
     double earScale;
     void ShapePose()
     {
+        if(Grove.Field(animal.Guest))FieldShape();
         // Never move a support point merely to change a body's proportions.
         // Scale torso height away from the bearing feet, keep wrist targets.
         double wake=Ease.Ramp(p.head.y,29,48)*(1-p.tuck);
         double down=animal.Drop*wake;
+        if(animal.Guest==GroveKind.Giraffe){
+            // Extend the neck, not the weight-bearing legs. Fold it for sleep.
+            double high=Ease.Ramp(p.head.y,18,39)*(1-p.tuck);
+            p.head.y+=15.6*high;p.head.z+=1.8*high;
+        }
         p.hips.y-=down*Ease.Ramp(p.hips.y,13,23);
         p.chest.y-=down*.94;p.head.y-=down;
         if(p.groom!=0){
@@ -52,6 +58,7 @@ internal sealed partial class Cat
     }
     void FurTail()
     {
+        if(animal.Guest!=GroveKind.None && GroveTail())return;
         if(Ham!=null){HamsterTail();return;}
         if(animal.Tail==TailType.None)return;
         if(animal.Tail==TailType.Bob) {
@@ -123,6 +130,7 @@ internal sealed partial class Cat
                 Oval(q,axis,r,2.8*scale,r*.66+1.02*scale,id);
             }
         }else if(shape==EarsType.Round){
+            if(animal.Guest!=GroveKind.None && GroveEar(side,center,axis,scale))return;
             Oval(center+axis.up*(radius*.41*scale),axis,(Ham!=null?.83*radius:8.3)*scale,radius*.83*scale,4.8*scale,id);
         }else{
             double width=shape==EarsType.Long?6.35:7.65;
@@ -287,8 +295,10 @@ internal sealed partial class Cat
     }
     void BuildAnimal()
     {
-        if(IsWild){WildBuild();return;}
-        if(Mustelid){MustelidBody();return;}
+        if(Grove.Marine(animal.Guest)){MarineBody();return;}
+        if(Grove.Micro(animal.Guest)){MicroBody();return;}
+        if(IsWild){WildBuild();if(animal.Guest!=GroveKind.None)GroveDetails();return;}
+        if(Mustelid){MustelidBody();if(animal.Guest!=GroveKind.None)GroveDetails();return;}
         if(!Percher)FurTail();
         if(Ham!=null){
             HamsterTorso();HamsterFeet();Snack();
@@ -309,6 +319,7 @@ internal sealed partial class Cat
         else if(Percher)PerchFace();
         else if(animal.Kind=="duck")DuckFace();
         else FaceParts();
+        if(animal.Guest!=GroveKind.None)GroveDetails();
         yarnRadius=0;
         if(p.stretch>.06){
             yarnRadius=10.2*Ease.Ramp(p.stretch,.06,.42);

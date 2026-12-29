@@ -30,8 +30,8 @@ internal sealed partial class Cat
     {
         bool parrot=Hookbill,sparrow=TreeSparrow;
         double spread=Ease.Limit(p.cradle.z);
-        perchWing=look[5]!=0?tipPaint:parrot?fur:sparrow?Blend(fur,animal.Accent,.54):animal.Accent;
-        perchFlight=look[5]!=0?Blend(tipPaint,seam,.28):animal.Accent;
+        perchWing=look[5]!=0||look.Variety!=0?tipPaint:parrot?fur:sparrow?Blend(fur,animal.Accent,.54):animal.Accent;
+        perchFlight=look[5]!=0||look.Variety!=0?Blend(tipPaint,seam,.28):animal.Accent;
         perchThroat=Blend(pupil,fur,.16);
         perchBreast=parrot?Blend(fur,muzzle,.74):muzzle;
         // A single tilted breast follows the spine from perch to flight.
@@ -51,6 +51,7 @@ internal sealed partial class Cat
             PerchWing(i,spread);
             PerchToes(i,parrot);
         }
+        if(animal.Guest==GroveKind.Bat||animal.Guest==GroveKind.Peacock)return;
         double lift=p.cradle.y;
         double sweep=animal.Wag*Math.Sin(beat*3.6)*.093;
         double pitch=(sparrow?.08:parrot?-.29:-.19)+.26*lift+.17*spread;
@@ -90,6 +91,10 @@ internal sealed partial class Cat
         V delta=tip-anchor;
         perchShoulder[i]=anchor;
         perchSpan[i]=delta/Math.Max(1,delta.Squared);
+        if(animal.Guest==GroveKind.Bat){
+            BatWing(anchor,flex,tip,chord,side,sweep);
+            return;
+        }
         double depth=TreeSparrow?6.31:5.85;
         double span=TreeSparrow?5.23:Hookbill?7.38:8.35;
         double fan=TreeSparrow?10.8:Hookbill?13.21:16.37;
@@ -131,6 +136,7 @@ internal sealed partial class Cat
         bool parrot=Hookbill,sparrow=TreeSparrow;
         V skull=Posture.SkullRadii*headSize;
         Oval(head,face,skull.x*(parrot?1.0:sparrow?.958:.926),skull.y,skull.z,Skull);
+        if(animal.Guest==GroveKind.Bat || animal.Guest==GroveKind.Owl)return;
         double opening=Ease.Limit(p.mouth);
         // The maxilla stays attached to the skull. The lower jaw hinges
         // from the hinge behind it, leaving room for a tongue on calls.
@@ -193,13 +199,14 @@ internal sealed partial class Cat
         if(id==PerchLower)return Velvet(Blend(footPaint,pupil,.24),light);
         if(id==PerchNostril||id==PerchNail)return Velvet(Blend(footPaint,pupil,.68),light);
         if(id==Tongue)return Velvet(RGB(0xbc5151),light);
-        if(id==PerchFoot)return Velvet(look[4]==0?animal.Sole:Blend(animal.Sole,footPaint,.65),light);
+        if(id==PerchFoot)return Velvet(look.Variety!=0?footPaint:look[4]==0?animal.Sole:Blend(animal.Sole,footPaint,.65),light);
         if(id==Trunk){
             V u=body.Inverse(q-perchBreastOrigin);
             double bib=Ellipse(u.x,u.y+1.31,TreeSparrow?17.43:15.61,19.62);
             int c=Blend(fur,perchBreast,Ease.Ramp(bib,1.25,.76)*Ease.Ramp(u.z,.11,7.26));
             if(TreeSparrow&&u.z>7)c=Blend(c,perchThroat,Ease.Ramp(Ellipse(u.x,u.y-13.76,5.37,6.27),1.17,.61));
             if(!TreeSparrow&&!Hookbill)c=Blend(c,muzzle,Ease.Ramp(u.y,9,-7)*.72);
+            if(look.Variety!=0)c=CoatMark(q,id,c);
             return Velvet(PrintedBody(q,c),light);
         }
         if(id<PerchCover||id>=PerchLower)return Velvet(fur,light);
@@ -223,6 +230,7 @@ internal sealed partial class Cat
             }
             if(look.Print==PrintType.Tips)baseInk=Blend(baseInk,overlayPaint,Ease.Ramp(t,.69,.86));
         }
+        if(look.Variety!=0 && look.Print!=PrintType.Tips)baseInk=CoatMark(q,id,baseInk);
         return Velvet(baseInk,light);
     }
 }

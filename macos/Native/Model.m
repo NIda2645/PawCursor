@@ -56,7 +56,7 @@ static BOOL storedLook(id entry) {
     return validAppearance(entry,@{@"patterns":@[@0,@1,@2,@3,@4,@6,@7,@8,@9,@10,@11,@12,@13,@14,@15,@16],
                                    @"hair":@YES});
 }
-static BOOL catalogStyle(NSDictionary *style) {
+static BOOL catalogStyle(NSDictionary *style, NSInteger styleID) {
     if (![style isKindOfClass:NSDictionary.class] ||
         ![style[@"patterns"] isKindOfClass:NSArray.class] || [style[@"patterns"] count]>17 ||
         ![style[@"palette"] isKindOfClass:NSArray.class] || [style[@"palette"] count]!=9 ||
@@ -66,7 +66,7 @@ static BOOL catalogStyle(NSDictionary *style) {
     for (id part in style[@"parts"]) if (integer(part,0,8,-1)<0) return NO;
     for (id print in style[@"patterns"]) {
         NSInteger code=integer(print,0,113,-1);
-        if (code<0 || code==5) return NO;
+        if (code<0 || (code==5 && styleID!=2)) return NO;
     }
     return YES;
 }
@@ -165,7 +165,7 @@ static NSString *portraitName(NSInteger kind, NSInteger model) {
                 files[name]=file;
                 if (sample.group) { group=YES; continue; }
                 if (k==PCBalls && sample.model<30) member=YES;
-                if (!catalogStyle(styles[sample.styleKey])) return nil;
+                if (!catalogStyle(styles[sample.styleKey],sample.styleKey.integerValue)) return nil;
                 NSString *key=[@"stock.slot-" stringByAppendingString:sample.styleKey];
                 stock[key]=[sample copy];
             }
@@ -210,7 +210,7 @@ static NSString *portraitName(NSInteger kind, NSInteger model) {
     for (NSUInteger i=0;i<count;i++) {
         NSString *address=@(i).stringValue;
         NSDictionary *style=styles[address];
-        if (!catalogStyle(style)) return nil;
+        if (!catalogStyle(style,(NSInteger)i)) return nil;
         for (NSNumber *number in style[@"patterns"]) {
             NSUInteger code=number.unsignedIntegerValue;
             if ((code==17 && i!=6) || (code>=18 && (code-18)/8!=i)) return nil;

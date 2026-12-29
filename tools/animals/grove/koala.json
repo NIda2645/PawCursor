@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "key": "grove.koala-eucalyptus",
+  "revision": 1,
+  "template": 25,
+  "name": {
+    "zh": "考拉·桉桉",
+    "en": "Eucalyptus koala"
+  },
+  "family": {
+    "key": "grove.koala",
+    "zh": "考拉",
+    "en": "Koala"
+  },
+  "scale": 1.02,
+  "body": {
+    "length": 4,
+    "fluff": 2.6,
+    "bands": 0,
+    "ear": 12.8,
+    "spread": 0.79,
+    "step": 26,
+    "dash": 64,
+    "drop": 6,
+    "cheek": 3.6,
+    "wag": 0.1,
+    "eye": 4.68,
+    "socks": 5,
+    "bounce": 1.2,
+    "nose": 5.86
+  },
+  "palette": {
+    "coat": "#999cab",
+    "cream": "#fdf0dc",
+    "ink": "#262435",
+    "detail": "#545268",
+    "inner": "#f8c1b3",
+    "iris": "#705247",
+    "accent": "#598570",
+    "edge": "#514d63",
+    "sole": "#656175"
+  },
+  "marks": [
+    [
+      10.3,
+      7.5,
+      3.73,
+      1.54,
+      -0.09,
+      "cream"
+    ]
+  ],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

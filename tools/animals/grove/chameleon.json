@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.chameleon-lime",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "变色龙·青柠",
+    "en": "Lime chameleon"
+  },
+  "family": {
+    "key": "grove.chameleon",
+    "zh": "变色龙",
+    "en": "Chameleon"
+  },
+  "scale": 1,
+  "body": {
+    "length": 54,
+    "fluff": 5.2,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0,
+    "step": 29,
+    "dash": 58,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.47,
+    "eye": 5.64,
+    "socks": 0,
+    "bounce": 1.38,
+    "nose": 2.8
+  },
+  "palette": {
+    "coat": "#8fcf51",
+    "cream": "#fbf5ac",
+    "detail": "#1b8071",
+    "inner": "#b3de51",
+    "iris": "#ffca37",
+    "accent": "#efa760",
+    "edge": "#266a48",
+    "sole": "#58b787",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

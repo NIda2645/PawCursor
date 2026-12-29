@@ -239,7 +239,7 @@ bool Resources::load_catalog(Settings& s) {
         for(int n=0;n<items(patterns);n++){
             int pattern=json_object_get_int(at(patterns,n));
             if(!json_object_is_type(at(patterns,n),json_type_int) || pattern<0 || pattern>113 ||
-               pattern==5 || (pattern==17 && id!=6) || (pattern>=18 && (pattern-18)/8!=id))return false;
+               (pattern==5 && id!=2) || (pattern==17 && id!=6) || (pattern>=18 && (pattern-18)/8!=id))return false;
             for(int j=0;j<items(locales);j++){
                 auto labels=get(at(locales,j),"prints");
                 if(pattern>=items(labels) || !json_object_is_type(at(labels,pattern),json_type_string) ||

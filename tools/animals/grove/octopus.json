@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.octopus-mochi",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "章鱼·小丸",
+    "en": "Mochi octopus"
+  },
+  "family": {
+    "key": "grove.octopus",
+    "zh": "章鱼",
+    "en": "Octopus"
+  },
+  "scale": 1,
+  "body": {
+    "length": 24,
+    "fluff": 4.9,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0,
+    "step": 28,
+    "dash": 71,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.66,
+    "eye": 5.78,
+    "socks": 0,
+    "bounce": 2.9,
+    "nose": 2.7
+  },
+  "palette": {
+    "coat": "#fa794d",
+    "cream": "#ffe2b7",
+    "detail": "#c13b3c",
+    "inner": "#ffbea4",
+    "iris": "#662638",
+    "accent": "#ef8269",
+    "edge": "#9b3340",
+    "sole": "#ef5746",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "key": "grove.hermit-spiral",
+  "revision": 1,
+  "template": 66,
+  "name": {
+    "zh": "寄居蟹·小螺",
+    "en": "Reef hermit crab"
+  },
+  "family": {
+    "key": "grove.hermit",
+    "zh": "寄居蟹",
+    "en": "Hermit crab"
+  },
+  "scale": 0.97,
+  "body": {
+    "length": 24,
+    "fluff": 3.65,
+    "bands": 0,
+    "ear": 4,
+    "spread": 0,
+    "step": 25,
+    "dash": 72,
+    "drop": 0,
+    "cheek": 0,
+    "wag": 0.4,
+    "eye": 5.48,
+    "socks": 0,
+    "bounce": 2.01,
+    "nose": 2.5
+  },
+  "palette": {
+    "coat": "#eb6246",
+    "cream": "#ffeec5",
+    "detail": "#965125",
+    "inner": "#ffba7a",
+    "iris": "#35769a",
+    "accent": "#e8a653",
+    "edge": "#872e25",
+    "sole": "#f7824a",
+    "ink": "#211926"
+  },
+  "marks": [],
+  "hat": "none",
+  "collar": "none",
+  "print": "natural"
+}

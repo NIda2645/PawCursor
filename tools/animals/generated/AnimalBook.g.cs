@@ -10,6 +10,7 @@ internal sealed class Creature {
 public SurfaceLayout Layout=SurfaceLayout.Plain;
 public string Kind,Label,English,Group,Zh,En,Voice;
 public PrintType[] Designs;
+internal GroveKind Guest=GroveKind.None;
 public PrintType DefaultPrint; public HatType Hat; public CollarType Collar;
 public HamsterShape Ham; public HamCoat Stock; public bool Plush;
 public GaitType Gait;
