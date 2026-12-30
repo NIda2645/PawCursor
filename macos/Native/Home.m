@@ -215,6 +215,19 @@ static ImagePlane pcFrame(const StudioIO *io) {
     _visible=YES;_parked=NO;
     _scale=_window.backingScaleFactor>1 ? 2:1;
     StudioIO io={0};[self fill:&io];
+    StudioIO stock={0};[self fill:&stock];stock.id=-1;
+    if (![self call:StudioStock state:&stock event:nil])return;
+    PCModel *m=_app.model;
+    for (NSString *key in m.outfits){
+        NSNumber *index=[key hasPrefix:@"@"] ? m.catalog.ids[[key substringFromIndex:1]] : @(key.integerValue);
+        NSArray<NSNumber *> *v=m.outfits[key];
+        if (!index || v.count!=13)continue;
+        stock.id=index.intValue;
+        int32_t look[13];
+        for (int k=0;k<13;k++)look[k]=v[k].intValue;
+        memcpy(stock.text,look,sizeof(look));
+        if (![self call:StudioStock state:&stock event:nil])return;
+    }
     if (![self call:resume?StudioResume:StudioOpen state:&io event:nil]||!_visible)return;
     if (io.pixels)[_canvas paint:pcFrame(&io)];
     [NSApp activate];

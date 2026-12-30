@@ -16,9 +16,10 @@ internal sealed partial class Simulation
     // template, so a deliberate change in the detailed editor always wins.
     void Outfit(in Tick input,in FrameInput f){
         var original=NativeLook.Read(input,role.Id);
-        if(!stage&&CardCloset.Live!=null)Outfits.Saved[role.Id]=original;
-        dressed=stage?original:CardCloset.Display(role.Id,original);
-        kitten.CardRider(dressed,f.reduced||stage);
+        bool editor=stage&&!input.Has(Tick.LocalDesktop);
+        if(!editor&&CardCloset.Live!=null)Outfits.Saved[role.Id]=original;
+        dressed=editor?original:CardCloset.Display(role.Id,original);
+        kitten.CardRider(dressed,f.reduced||editor);
     }
     void AdvanceCompanion(in FrameInput f){
         float u=(float)Zoom;

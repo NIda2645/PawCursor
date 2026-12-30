@@ -306,6 +306,14 @@ void Home::present(bool resume){
     activity=now();
     density=clamp(gtk_widget_get_scale_factor(window),1,2);
     auto io=state();
+    auto stock=state();
+    stock.id=-1;
+    if(!send(StudioStock,stock))return;
+    for(const auto& pair:a->prefs.looks){
+        stock.id=pair.first;
+        std::memcpy(stock.text,pair.second.data(),sizeof(Look));
+        if(!send(StudioStock,stock))return;
+    }
     if(!send(resume?StudioResume:StudioOpen,io)||!visible)return;
     if(io.pixels)update_surface(view,io,density);
     gtk_widget_show_all(window);

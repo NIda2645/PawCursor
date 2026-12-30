@@ -88,10 +88,10 @@ internal struct PetLook : IEquatable<PetLook>
     }
 #if PAW_CARD_LAB
     internal static bool ImplicitGear(int id){
-        // A signed replacement explicitly defines the entire preset, including
-        // its accessories. Only plain catalogue coats lose inherited gear.
+        // Signed guest packs and replacement presets explicitly define their
+        // accessories. Only plain built-in coats lose inherited gear.
 #if PAW_PACKS
-        if(PawCatalog.DefaultOverride(id).HasValue)return false;
+        if(PawCatalog.Get(id)!=null||PawCatalog.DefaultOverride(id).HasValue)return false;
 #endif
         return id>=0 && id<Cat.CoatCount;
     }

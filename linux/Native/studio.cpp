@@ -958,6 +958,18 @@ void Studio::settings(GtkWidget* parent) {
         a.change();view();
     }));
 #ifdef PAW_PACKS
+    bool startup=autostart_enabled();
+    put(parent,check(a.local("登录时自动启动","登入時自動啟動","Start at sign-in",
+        "ログイン時に起動","로그인 시 시작"),startup,[this,startup]{
+        if(!autostart(!startup)){
+            auto alert=gtk_message_dialog_new(GTK_WINDOW(win),GTK_DIALOG_MODAL,GTK_MESSAGE_WARNING,
+                GTK_BUTTONS_CLOSE,"%s",a.local("无法修改登录启动项，原设置已保留。","無法修改登入啟動項，原設定已保留。",
+                    "Could not change the sign-in setting. Your previous setting was kept.",
+                    "自動起動の設定を保存できませんでした。","로그인 시작 설정을 변경하지 못했습니다."));
+            gtk_dialog_run(GTK_DIALOG(alert));gtk_widget_destroy(alert);
+        }
+        view();
+    }));
     auto packs=put(parent,box(true,8));
     put(packs,button(a.pack_label(false),[this]{a.choose_pack();},"compact"));
     put(packs,button(a.pack_label(true),[this]{a.open_packs();},"compact"));

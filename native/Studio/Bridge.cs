@@ -113,6 +113,23 @@ internal sealed unsafe partial class NativeStudio:IDisposable
         Page?.SetHostVolume(Math.Clamp(io.Volume,0,100));
         if(dirty)Page?.Invalidate();
     }
+    // Receive the user's existing native edits when the home page opens,
+    // including other animals that have not walked on the desktop this run.
+    // A negative ID starts the snapshot. Use the same 13 signed values as Tick.
+    void Stock(ref StudioIO io){
+        Ready(io.Source==0?io.Region:io.Source);
+        if(io.Id<0){
+            for(int n=0;n<Outfits.Saved.Length;n++)Outfits.Saved[n]=PetLook.Original(n);
+            return;
+        }
+        if(io.Id>=Outfits.Saved.Length||io.Id>=Cat.CoatCount&&io.Id<Outfits.Figure)return;
+        Tick q=new Tick{Flags=Tick.CustomLook};
+        fixed(byte* p=io.Text){
+            var record=new ReadOnlySpan<int>(p,NativeLook.Width);
+            for(int i=0;i<record.Length;i++)q.Look[i]=record[i];
+        }
+        Outfits.Saved[io.Id]=NativeLook.Read(q,io.Id);
+    }
     void Open(ref StudioIO io){
         HideDrop();
         Sync(ref io);
@@ -251,6 +268,7 @@ internal sealed unsafe partial class NativeStudio:IDisposable
             case 18:
                 DisplayFrame sound=default;Page?.TakeAudio(io.Action,ref sound);
                 io.Audio=sound.Wav;io.AudioLength=sound.WavLength;io.AudioFlags=sound.Sounds;break;
+            case 19:Stock(ref io);break;
             default:return -3;
         }
         if(Page!=null){

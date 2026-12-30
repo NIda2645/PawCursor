@@ -10,6 +10,12 @@ inp=Path(sys.argv[1]); root=Path(__file__).resolve().parents[2]
 if sha256(inp.read_bytes()).hexdigest()!='a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da':
     raise SystemExit("Unexpected NotoSansSC[wght].ttf version")
 chars=set(range(32,127))|set(range(0xa0,0x180))|set(range(0x2000,0x2070))|set(range(0x3000,0x3040))
+# Include common names and nickname characters even in headless Linux
+# packages, where Skia's system font fallback may be unavailable.
+for hi in range(0xb0,0xf8):
+    row=b"".join(bytes((hi,lo)) for lo in range(0xa1,0xff))
+    chars.update(map(ord,row.decode("gb2312","ignore")))
+chars.update(range(0x3040,0x3100))
 for pattern in ('src/**/*.cs','tools/animals/**/*.cs','tools/animals/grove/*.json','native/Studio/*.cs','tools/animals/recipes/*.json'):
     for file in root.glob(pattern):
         chars.update(map(ord,file.read_text(encoding='utf-8-sig')))

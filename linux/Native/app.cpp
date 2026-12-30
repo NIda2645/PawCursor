@@ -133,6 +133,9 @@ bool App::advance(bool force) {
            p.x*w,p.y*h,p.kind,p.art(),p.size,stage?-1:p.spot,flags,pressed,wheel,action,id,
            prefs.muted?0:prefs.gain[p.kind],last_monitor,desk->bounds.x,desk->bounds.y,desk->focus_id};
     if(!(preview?outline:prefs.outline))q.flags|=NoOutline;
+#ifdef PAW_PACKS
+    if(stage&&(!preview||ui->page==3))q.flags|=1<<25; // Local desktop or settings preview.
+#endif
     const auto& looks=preview?fitting:prefs.looks;
     // On the shared stage the five solo styles occupy independent slots.
     // Keep unedited members zeroed so their original pigments are used.
@@ -418,7 +421,14 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
         close();
     } else if(cmd=="previous") {if(prefs.has_previous)back();else open();}
     else if(cmd=="pause" || cmd=="resume" || cmd=="toggle")pause(cmd=="toggle"?!prefs.paused:cmd=="pause");
-    else if(cmd=="mute"){mute();if(!preview && !frames)close();}
+    else if(cmd=="mute"){
+        mute();
+        if(!preview && !frames
+#ifdef PAW_PACKS
+           && !home.visible
+#endif
+        )close();
+    }
     else if(cmd=="quit")quit();
     else if(cmd=="smoke-test" && testing)smoke();
     else return 2;

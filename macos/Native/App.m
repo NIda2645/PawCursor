@@ -636,6 +636,9 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
         request.flags|=_pointerFlags | ((int)_model.pointerPolicy*PCPolicy) |
             (_model.keepClear ? 0 : PCAllowOverlap) | (_model.yarn ? PCYarnEnabled : 0);
     }
+#ifdef PAW_PACKS
+    if (stage && _studio.tab==3) request.flags|=1<<25;
+#endif
     if (pick.group) {
         NSDictionary *saved=stage ? _studio.draftOutfits : _model.outfits;
 #ifdef PAW_PACKS

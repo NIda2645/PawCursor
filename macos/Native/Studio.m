@@ -1,5 +1,8 @@
 #import "Controls.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#ifdef PAW_PACKS
+#import <ServiceManagement/ServiceManagement.h>
+#endif
 
 #define R(x,y,w,h) NSMakeRect((x),(y),(w),(h))
 #define L(text) [_model local:@text]
@@ -823,6 +826,27 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     s.tag=tag; s.accessibilityLabel=text;
     [_page addSubview:s];
 }
+#ifdef PAW_PACKS
+// Read the system status on every visit. A user can change Login Items
+// outside the app. Never register during setup, launch or a smoke test.
+- (void)loginChanged:(BOOL)enabled {
+    if (_model.testing) return;
+    SMAppService *service=SMAppService.mainAppService;
+    NSError *error=nil;
+    BOOL ok=enabled ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error];
+    [self refreshPage];
+    if (!ok || (enabled && service.status==SMAppServiceStatusRequiresApproval)) {
+        NSAlert *a=[NSAlert new];
+        a.messageText=L("登录时启动 PawCursor|登入時啟動 PawCursor|Launch PawCursor at login|ログイン時に起動|로그인 시 시작");
+        a.informativeText=error.localizedDescription ?: L("请在系统设置的登录项中允许 PawCursor。|請在系統設定的登入項目中允許 PawCursor。|Allow PawCursor in System Settings under Login Items.|システム設定のログイン項目で PawCursor を許可してください。|시스템 설정의 로그인 항목에서 PawCursor를 허용하세요.");
+        [a addButtonWithTitle:L("登录项|登入項目|Login Items|ログイン項目|로그인 항목")];
+        [a addButtonWithTitle:L("关闭|關閉|Close|閉じる|닫기")];
+        [a beginSheetModalForWindow:_window completionHandler:^(NSModalResponse choice){
+            if (choice==NSAlertFirstButtonReturn) [SMAppService openSystemSettingsLoginItems];
+        }];
+    }
+}
+#endif
 - (void)toggle:(NSSwitch *)s {
     BOOL on=s.state==NSControlStateValueOn;
     switch (s.tag) {
@@ -837,6 +861,9 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
         case 10: _model.pointerPolicy=(_model.pointerPolicy&~1)|(on?0:1); break;
         case 11: _model.pointerPolicy=(_model.pointerPolicy&~8)|(on?0:8); break;
         case 12: _model.keepClear=on; break;
+#ifdef PAW_PACKS
+        case 13: [self loginChanged:on]; return;
+#endif
         case 8:
             _model.findSpace=on;
             if (on && !_model.testing && !CGPreflightScreenCaptureAccess()) CGRequestScreenCaptureAccess();
@@ -939,7 +966,16 @@ static NSPopUpButton *popup(NSView *page, NSRect rect, NSString *label, NSArray<
     NSString *tip=_model.shortcut && !_model.hotkeyAvailable ?
         L("快捷键被占用。可从菜单栏的爪印打开控制台。|快速鍵被占用。可從選單列的爪印開啟控制台。|Shortcut unavailable. Use the paw in the menu bar.|ショートカットは使用中です。メニューバーから開けます。|단축키 사용 중입니다. 메뉴 막대에서 열어 주세요.") :
         L("从菜单栏的爪印可切换伙伴。按住 ⌥ 点按相当于点击中键。|從選單列的爪印可切換夥伴。按住 ⌥ 點按相當於中鍵。|Use the menu bar paw to switch. Option-click works like a middle click.|メニューバーの肉球で切り替え。⌥ ＋クリックは中クリックです。|메뉴 막대 발바닥으로 전환하세요. ⌥ 클릭은 가운데 클릭입니다.");
+#ifdef PAW_PACKS
+    SMAppServiceStatus login=_model.testing ? SMAppServiceStatusNotRegistered : SMAppService.mainAppService.status;
+    NSString *label=login==SMAppServiceStatusRequiresApproval ?
+        L("登录时启动 · 等待系统批准|登入時啟動 · 等待系統批准|Start at login · approval pending|ログイン時に起動 · 承認待ち|로그인 시 시작 · 승인 대기") :
+        L("登录时自动启动|登入時自動啟動|Start at login|ログイン時に起動|로그인 시 시작");
+    [self toggleRow:label at:249 value:login==SMAppServiceStatusEnabled||login==SMAppServiceStatusRequiresApproval tag:13];
+    for (NSView *v in _page.subviews)if ([v isKindOfClass:NSSwitch.class] && v.tag==5) v.toolTip=tip;
+#else
     footnote(_page,R(24,246,493,34),tip);
+#endif
     PCLine(_page,22,284,496);
     [self toggleRow:W("reduce") at:290 value:_model.reduced tag:7];
     [self toggleRow:L("身体描边|身體描邊|Body outline|体のふちどり|몸 윤곽선") at:326 value:_model.outline tag:9];

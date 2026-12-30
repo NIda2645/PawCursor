@@ -338,6 +338,9 @@ struct Studio {
 #ifdef PAW_PACKS
     GtkWidget *update_text=nullptr,*update_app=nullptr,*update_companions=nullptr,*update_list=nullptr;
     void update_controls(GtkWidget* parent);
+    bool autostart_enabled() const;
+    bool autostart(bool enable);
+    bool verify_autostart();
     void update_status();
     int gallery_page=0,preset_page=0;
     string draft_pack;

@@ -51,6 +51,14 @@ internal static class StudioChecks
             var frame=scene.Render(tick);
             Require(scene.Wearing.CardHead!=0||scene.Wearing.Hat!=0,"same accessory on desktop");
             Require(frame.Front.Pixels!=0,"native desktop image");
+            var desktop=scene.Wearing;
+            tick.Flags=Tick.Stage|Tick.LocalDesktop|Tick.Reset;
+            tick.Width=360;tick.Height=235;tick.X=151;tick.Y=109;
+            scene.Advance(tick);scene.Render(tick);
+            Require(scene.Wearing.Equals(desktop),"Wayland companion window keeps the outfit");
+            tick.Flags=Tick.Stage;
+            scene.Advance(tick);scene.Render(tick);
+            Require(!scene.Wearing.Equals(desktop),"independent native appearance editor");
             using var world=new NativeStudio(packages,scene,true);
             world.VerifyBridge(root);
         }

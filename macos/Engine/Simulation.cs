@@ -18,7 +18,8 @@ internal struct Tick
         DistanceBit = 1024, Sample = 4096, Precision = 8192,
         HideOutline = 16384, CustomLook = 32768, TextPointer = 65536, PointerPolicy = 131072,
         // Bits 17 through 20 encode the four pointer policy switches.
-        AllowOverlap = 1<<21, YarnEnabled = 1<<22, ShapeUnavailable = 1<<23, ReservedArea = 1<<24;
+        AllowOverlap = 1<<21, YarnEnabled = 1<<22, ShapeUnavailable = 1<<23, ReservedArea = 1<<24,
+        LocalDesktop=1<<25;
     public readonly bool Has(int flag) => (Flags & flag) != 0;
 }
 
@@ -338,7 +339,7 @@ internal sealed partial class Simulation : IDisposable
             if(model!=null){
                 if(role.Kind==Partner.Cat){
                     var original=NativeLook.Read(q,role.Id);
-                    dressed=stage?original:CardCloset.Display(role.Id,original);
+                    dressed=stage&&!q.Has(Tick.LocalDesktop)?original:CardCloset.Display(role.Id,original);
                     model.Preview=dressed;
                 }else model.Preview=null;
             }

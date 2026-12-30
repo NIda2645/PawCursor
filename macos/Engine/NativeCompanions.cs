@@ -203,10 +203,12 @@ internal sealed class NativeCompanions : IDisposable
         Require(Poll(2)&&Cat.CoatCount==89,"native reject");
         Require(state.Invoke(3,file,out _)==1 && Poll(1),"first install");
         Require(Cat.CoatCount==90 && PawCatalog.Get(89).Revision==1,"first revision");
+        Require(PetLook.Original(89).Collar==CollarType.None,"first revision without a scarf");
         var first=PawCatalog.Get(89).Call;
         Require(state.Invoke(3,update,out _)==1 && Poll(1),"upgrade");
         Require(PawCatalog.Get(89).Revision==2 && PawCatalog.Get(89).Key==key &&
                 CompanionLibrary.VoiceHash(first)!=CompanionLibrary.VoiceHash(PawCatalog.Get(89).Call),"new voice");
+        Require(PetLook.Original(89).Collar==CollarType.Scarf,"signed guest keeps its revised scarf");
         Require(state.Invoke(4,null,out string folder)==1,"test folder");
         File.Delete(Path.Combine(folder,key+".paw"));
         Require(Poll(1)&&Cat.CoatCount==89,"uninstall");

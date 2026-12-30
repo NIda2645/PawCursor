@@ -20,7 +20,7 @@ enum {
     StudioOpen=1, StudioFrame, StudioPointer, StudioKey, StudioText,
     StudioFocus, StudioClosing, StudioDispose, StudioPhoto, StudioPulse,
     StudioDropInput, StudioLanded, StudioSuspend, StudioSync, StudioPark,
-    StudioResume, StudioFailed, StudioSound
+    StudioResume, StudioFailed, StudioSound, StudioStock
 };
 enum {
     StudioPaused=1, StudioMuted=2, StudioReduced=4, StudioHideEdge=8,
