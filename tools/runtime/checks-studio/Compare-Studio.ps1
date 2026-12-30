@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$Reference,
     [string]$Runtime='',
+    [string]$ManagedRuntime='',
     [string]$Output=[IO.Path]::GetTempPath()
 )
 $ErrorActionPreference='Stop'
@@ -32,7 +33,8 @@ function Copy-StudioBuild([string]$Source,[string]$Destination,[bool]$WithConten
     Copy-Item -LiteralPath $binary -Destination "$Destination\PawCursor.exe"
     if($WithContent){
         $folder=Split-Path -LiteralPath $binary
-        Copy-Item -LiteralPath "$folder\paw_packs.dll","$folder\paw_raster.dll" -Destination $Destination
+        Copy-Item -LiteralPath "$folder\paw_packs.dll" -Destination $Destination
+        if($Destination -ne $gallery){Copy-Item -LiteralPath "$folder\paw_raster.dll" -Destination $Destination}
         [void][IO.Directory]::CreateDirectory("$Destination\Content")
         Get-ChildItem -LiteralPath "$folder\Content" -File -Filter '*.pawbase' |
             Copy-Item -Destination "$Destination\Content"
@@ -49,9 +51,10 @@ $new=Join-Path $run 'runtime'
 [void][IO.Directory]::CreateDirectory($new)
 Write-Output "Output $run"
 Copy-StudioBuild $Reference $old $false
-# The grouped gallery is new in 2.5. Compare it to an independent managed
-# build, while keeping the original v2.3.0 reference for all detail pages.
-Build-StudioReference "$PSScriptRoot\..\..\.." $gallery
+# Compare the new album-aware art with an independent managed build.
+# Continue capturing v2.3.0 on the same thread for the historical report.
+if($ManagedRuntime){Copy-StudioBuild $ManagedRuntime $gallery $true}
+else {& "$PSScriptRoot\..\build.ps1" -Output $gallery -ReferenceRaster -Offline}
 if($Runtime){Copy-StudioBuild $Runtime $new $true}
 else {& "$PSScriptRoot\..\build.ps1" -Output $new -Offline}
 
@@ -63,10 +66,7 @@ foreach($suite in 0..9){
     & "$run\StudioBaseline.exe" $old $new $suite $gallery
     if($LASTEXITCODE){throw "Paired capture failed in suite $suite."}
 }
-$before=@(@(
-    Get-ChildItem -LiteralPath "$old\frames" -Filter '*.png' -File | Where-Object Name -NotLike '*-friends.png'
-    Get-ChildItem -LiteralPath "$gallery\frames" -Filter '*-friends.png' -File
-) | Sort-Object Name)
+$before=@(Get-ChildItem -LiteralPath "$gallery\frames" -Filter '*.png' -File | Sort-Object Name)
 $after=@(Get-ChildItem -LiteralPath "$new\frames" -Filter '*.png' -File | Sort-Object Name)
 if($before.Count -ne 50 -or $after.Count -ne 50 -or (Compare-Object $before.Name $after.Name)){
     throw 'Incomplete frame set. Expected the same 50 named PNGs in each directory.'
@@ -74,7 +74,8 @@ if($before.Count -ne 50 -or $after.Count -ne 50 -or (Compare-Object $before.Name
 $report=foreach($image in $before){
     $a=(Get-FileHash -LiteralPath $image.FullName -Algorithm SHA256).Hash
     $b=(Get-FileHash -LiteralPath "$new\frames\$($image.Name)" -Algorithm SHA256).Hash
-    [PSCustomObject]@{Frame=$image.Name;ReferenceSHA256=$a;RuntimeSHA256=$b;Identical=($a -eq $b)}
+    $legacy=(Get-FileHash -LiteralPath "$old\frames\$($image.Name)" -Algorithm SHA256).Hash
+    [PSCustomObject]@{Frame=$image.Name;LegacySHA256=$legacy;LegacyMatch=($legacy -eq $b);ReferenceSHA256=$a;RuntimeSHA256=$b;Identical=($a -eq $b)}
 }
 $csvOptions=@{}
 if($PSVersionTable.PSVersion.Major -lt 6){$csvOptions.NoTypeInformation=$true}
@@ -84,7 +85,7 @@ if($failed.Count){
     $diff=Join-Path $run 'diff'
     [void][IO.Directory]::CreateDirectory($diff)
     foreach($frame in $failed.Frame){
-        $source=if($frame -like '*-friends.png'){$gallery}else{$old}
+        $source=$gallery
         Copy-Item -LiteralPath "$source\frames\$frame" -Destination "$diff\old-$frame"
         Copy-Item -LiteralPath "$new\frames\$frame" -Destination "$diff\new-$frame"
     }

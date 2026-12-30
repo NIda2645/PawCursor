@@ -235,6 +235,14 @@ sealed partial class StudioWindow
         Divider(g,Rx,582,Rx+Rw);
         Write(g,words.StageOnly,R(Rx,593,Rw,31),12.5f,muted,false,true);
     }
+    string SamplingStatus()
+    {
+        bool waiting=current.Reduce || Book.Current.Spot!=Partner.Smart || current.Paused;
+        return !current.FindSpace?words.ShapeOnly:current.Paused?words.Paused:waiting?words.SampleIdle:
+            current.SampleCount==0?words.SampleReady:current.SampleFailed?words.SampleFailed:
+            String.Format(words.SampleCount,current.SampleCount,current.SampleMs.ToString("F2"))+
+                (current.Cooling?"   ·   "+words.SampleCool:"");
+    }
     void PlaceOptions(Graphics g)
     {
         Write(g,words.FollowSpace,R(Rx,194,Rw,31),15,ink,true,true);
@@ -246,10 +254,7 @@ sealed partial class StudioWindow
         Write(g,words.LimitHint,R(Rx,440,Rw,26),12.5f,muted,false,true);
         bool waiting=current.Reduce || Book.Current.Spot!=Partner.Smart || current.Paused;
         bool on=current.FindSpace && !waiting;
-        string status=!current.FindSpace?words.ShapeOnly:current.Paused?words.Paused:waiting?words.SampleIdle:
-            current.SampleCount==0?words.SampleReady:current.SampleFailed?words.SampleFailed:
-            String.Format(words.SampleCount,current.SampleCount,current.SampleMs.ToString("F2"))+
-                (current.Cooling?"   ·   "+words.SampleCool:"");
+        string status=SamplingStatus();
         FillRound(g,R(Rx,483,Rw,44),10,on?peach:soft,Color.Transparent,0);
         Dot(g,Rx+17,505,3.8f,on?(current.Cooling?accent:green):muted);
         Write(g,status,R(Rx+30,484,Rw-40,42),12.5f,on?accentInk:muted,true,true);
@@ -266,9 +271,123 @@ sealed partial class StudioWindow
         Bar(g,R(Rx,445,Rw,39),words.TextChoices,(flags&6)/2,"overText",13);
         Write(g,words.TextHint,R(Rx,489,Rw,36),12.5f,muted,false,true);
     }
+    const int WindowsPage=4;
+    WindowsStartup startup;
+    WindowsStartup.Entry startupEntry;
+    string startupError;
+    bool restoreStartupPin;
+    void RestoreStartupPin()
+    {
+        if(!restoreStartupPin)return;
+        restoreStartupPin=false;
+        TopMost=true;
+    }
+    void ReadStartup()
+    {
+        if(activeTab!=3||settingsTab!=WindowsPage)return;
+        if(startup==null)startup=DesktopCat.StartupSettings();
+        startupEntry=startup.Read();startupError=null;
+        Invalidate();
+    }
+    bool StartupCommand(string tag,int idx)
+    {
+        if(!tag.StartsWith("startup",StringComparison.Ordinal))return false;
+        if(activeTab!=3||settingsTab!=WindowsPage||startupEntry==null||Trying)return true;
+        var entry=startupEntry;
+        bool different=entry.State==WindowsStartup.LinkState.Different;
+        if(tag=="startupManage"||tag=="startupFolder")
+        {
+            // Let Settings or Explorer open in front of this normally
+            // topmost window, without dismissing the current Studio draft.
+            if(Visible&&TopMost){restoreStartupPin=true;TopMost=false;}
+            startupError=startup.Open(tag=="startupManage")?null:words.StartupOpenFailed;
+            if(startupError!=null)RestoreStartupPin();
+            Invalidate();return true;
+        }
+        if(tag=="startupRefresh"){ReadStartup();return true;}
+        bool toggle=tag=="startupToggle"&&!entry.Paused&&
+            (entry.State==WindowsStartup.LinkState.Off||entry.State==WindowsStartup.LinkState.Current);
+        bool repair=tag=="startupRepair"&&different&&!entry.Paused;
+        bool remove=tag=="startupRemove"&&entry.Owned&&(different||entry.Paused);
+        if((toggle||repair||remove)&&idx==(int)entry.State)
+        {
+            var result=startup.Change(entry,repair||toggle&&!entry.Owned);
+            ReadStartup();
+            if(result!=WindowsStartup.Result.Done)
+                startupError=result==WindowsStartup.Result.Changed?words.StartupChanged:words.StartupFailed;
+        }
+        return true;
+    }
+    void StartupPath(Graphics g,float y,string label,string path)
+    {
+        Write(g,label,R(Rx+16,y,111,28),12,muted,true,true);
+        using(var format=new StringFormat(start){Trimming=StringTrimming.EllipsisPath})
+        using(var brush=new SolidBrush(ink))
+            g.DrawString(path,TypeFace(12.5f,false),brush,R(Rx+136,y,Rw-151,28),format);
+    }
+    void WindowsOptions(Graphics g)
+    {
+        // Refresh on navigation/activation, never from the animation loop.
+        if(startupEntry==null)return;
+        var entry=startupEntry;
+        int kind=(int)entry.State;
+        bool on=entry.State==WindowsStartup.LinkState.Current&&!entry.Paused;
+        bool off=entry.State==WindowsStartup.LinkState.Off;
+        bool moved=entry.State==WindowsStartup.LinkState.Different;
+        bool conflict=entry.State==WindowsStartup.LinkState.Conflict;
+        string status=entry.Paused?words.StartupStopped:on?words.StartupOn:off?words.Off:
+            moved?words.StartupMoved:conflict?words.StartupConflict:words.StartupUnknown;
+        string note=entry.Paused?(moved?words.StartupOldPaused:words.StartupPausedHint):on?words.StartupWillRemove:off?words.StartupWillAdd:
+            moved?words.StartupMovedHint:conflict?words.StartupConflictHint:words.StartupFailed;
+#if PAW_CARD_LAB
+        if(IsPreferences){StartupPane(g,status,note,on,off,moved);return;}
+#endif
+        var tile=R(Rx,195,Rw,83);
+        bool hover=(on||off)&&IsHover("startupToggle",kind);
+        FillRound(g,tile,14,hover?peach:soft,hover?accent:line,1);
+        Dot(g,Rx+37,236,21,hover?soft:peach);
+        using(var pen=new Pen(accentInk,2.1f){StartCap=LineCap.Round,EndCap=LineCap.Round})
+        {
+            g.DrawArc(pen,R(Rx+27,227,20,20),-51,282);
+            g.DrawLine(pen,Rx+37,224,Rx+37,235);
+        }
+        Write(g,words.StartupTitle,R(Rx+72,204,240,31),16,ink,true,true);
+        Write(g,words.StartupHint,R(Rx+72,235,356,29),12.5f,muted,false,true);
+        if(on||off)
+        {
+            float x=Rx+Rw-64;
+            Write(g,status,R(x-61,220,55,32),12.5f,on?accentInk:muted,true);
+            FillRound(g,R(x,224,46,24),12,on?accent:C(dark?0x596270:0xb6bdc6),Color.Transparent,0);
+            Dot(g,x+(on?34:12),236,9,Color.White);
+            AddZone(tile,"startupToggle",kind,words.StartupTitle+" · "+status,on);
+        }
+        else Write(g,status,R(Rx+328,204,209,30),13,warning,true);
+
+        Write(g,startup.Title,R(Rx+2,291,366,32),15,ink,true,true);
+        FillRound(g,R(Rx+392,293,157,28),14,panel,Color.Transparent,0);
+        Write(g,words.StartupUser,R(Rx+396,293,149,28),12,muted,true);
+        FillRound(g,R(Rx,330,Rw,81),12,panel,Color.Transparent,0);
+        StartupPath(g,336,words.StartupPath,startup.Executable);
+        Divider(g,Rx+15,370,Rx+Rw-15);
+        StartupPath(g,377,moved?words.StartupTarget:words.StartupLink,moved?entry.Target:startup.Name);
+        Write(g,note,R(Rx+1,417,Rw-2,32),12.5f,on||off?ink:warning,false,true);
+        if(moved||entry.Paused){
+            Btn(g,R(Rx,454,178,38),entry.Paused?words.StartupManage:words.StartupRepair,
+                entry.Paused?"startupManage":"startupRepair",kind,false,13);
+            Btn(g,R(Rx+186,454,178,38),words.StartupRemove,"startupRemove",kind,false,13);
+            Btn(g,R(Rx+372,454,177,38),words.StartupFolder,"startupFolder",kind,false,13);
+        }
+        else{
+            Btn(g,R(Rx,454,269,38),on||off?words.StartupManage:words.StartupRefresh,
+                on||off?"startupManage":"startupRefresh",kind,false,13);
+            Btn(g,R(Rx+280,454,269,38),words.StartupFolder,"startupFolder",kind,false,13);
+        }
+        Write(g,startupError??(entry.Paused?"":words.StartupSystemHint),R(Rx+1,498,Rw-2,34),
+            12,startupError==null?muted:warning,false,true);
+    }
     void Options(Graphics g)
     {
-        Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus,words.Smart,words.Guard},settingsTab,"preferences",13);
+        Bar(g,R(Rx,139,Rw,39),new[]{words.Basics,words.Focus,words.Smart,words.Guard,"Windows"},settingsTab,"preferences",12.5f);
         if(settingsTab==0)
         {
 #if PAW_ANIMALS
@@ -291,6 +410,7 @@ sealed partial class StudioWindow
         }
         else if(settingsTab==2)PlaceOptions(g);
         else if(settingsTab==3)GuardOptions(g);
+        else if(settingsTab==WindowsPage)WindowsOptions(g);
         else
         {
             Flag(g,194,words.Reduce,"reduce",current.Reduce);

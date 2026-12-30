@@ -2,6 +2,25 @@ using System;
 
 internal static partial class AnimalMotion
 {
+    static void MicroToy(Creature a,ref Posture p,double t,double weight){
+        // Keep the supporting legs and shell in the original gait. Only
+        // move the two arms that are actually playing with the ball.
+        bool crab=a.Guest==GroveKind.Hermit,mantis=a.Guest==GroveKind.Mantis;
+        double roll=S((crab?.8:mantis?1.28:.61)*t);
+        double dip=.5+.5*C(.84*t);
+        Posture q=p;
+        q.stretch=1;q.spark=.68;q.smile=.55;q.earL=0;
+        q.look=new V(.078*roll,.14+.073*dip,.049*roll);
+        q.head=new V(1.22*roll,(crab?24.3:mantis?34.1:29.8)-1.87*dip,crab?18.7:mantis?17.4:21.2);
+        q.chest=new V(.68*roll,crab?14.3:mantis?21:17.4,crab?7.6:mantis?7.3:11.5);
+        for(int i=0;i<2;i++){
+            double s=i==0?1:-1;
+            if(crab)q.Put(i,new V(s*17.6,10.6+1.45*roll*s,30.2+1.4*roll*s));
+            else if(mantis)q.Put(i,new V(s*11.47,13.8+1.17*roll*s,34.1-.9*roll*s));
+            else q.Put(i,new V(s*10.58,5.5+2.87*Math.Max(0,roll*s),37.42+1.31*roll*s));
+        }
+        p=Posture.Mix(p,q,weight);
+    }
     static bool MicroTravel(Creature a,ref Posture p,double t,double run,double length)
     {
         p=Posture.Stand();
@@ -32,6 +51,10 @@ internal static partial class AnimalMotion
                 V f=Contact(23*s,crab?-6:-18,t+(s<0?.5:0),.61,length,5);
                 if(crab){
                     double dz=f.z+6;
+#if PAW_CARD_LAB
+                    dz=13*Math.Tanh(dz/13);
+                    f.z=dz-6;
+#endif
                     f.x-=.69*dz;f.z-=.29*dz;
                 }
                 p.Put(i,f);

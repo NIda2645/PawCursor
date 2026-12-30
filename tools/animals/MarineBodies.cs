@@ -2,8 +2,10 @@ using System;
 
 internal sealed partial class Cat
 {
-    const int MHead=225, MBody=226, MFin=227, MTip=228, MBell=229, MGlow=230;
+    const int MHead=225, MBody=226, MFin=227, MTip=228, MBell=229, MGlow=230, MBubble=231, MBubbleShine=232, MArc=233;
     double marineWidth,marineHeight,marineDepth;
+    V bubbleCenter;
+    double bubbleSize;
     void MarineBody()
     {
         yarnRadius=0;
@@ -12,18 +14,49 @@ internal sealed partial class Cat
         double pulse=Ease.Limit(p.cradle.y);
         marineWidth=seal?21.7:shark?19.4:bell?24.5-3.6*pulse:21.3;
         marineHeight=seal?17.94:shark?15.4:bell?17.7+2.15*pulse:19.2;
-        marineDepth=seal?17.65:shark?19.46:bell?18.6:18.8;
+        marineDepth=seal?17.65:shark?19.46:bell?19.94-3.04*pulse:18.8;
         headSize=marineHeight/16;
         Oval(head,face,marineWidth,marineHeight,marineDepth,bell?MBell:MHead);
+        MarineBubble();
         if(seal||shark)MarineSwimmer(seal);
         else MarineArms(bell,pulse);
         MarineFace(seal,shark,bell);
         Garment();
-        if(p.stretch>.06){
-            yarnRadius=9.45*Ease.Ramp(p.stretch,.06,.42);
-            yarnPos=AboveFloor(Place(new V(0,yarnRadius+.2,44)),yarnRadius);
-            Ball(yarnPos,(float)yarnRadius,Yarn);
+    }
+    void MarineBubble()
+    {
+        if(p.stretch<=0)return;
+        double hold=Ease.Limit(p.stretch),reach=Ease.Ramp(hold,.06,.94);
+        if(animal.Guest==GroveKind.Axolotl||animal.Guest==GroveKind.Turtle){
+            // Short, webbed arms start at the shoulder. Anchoring the
+            // bubble halfway between them would grow it inside the jaw.
+            FloatingToy(head+body.Project(0,-15.7-3.15*reach,19.1-4.3*reach),7.45*reach);
+            return;
         }
+        if(animal.Guest==GroveKind.Shark){
+            double bounce=1+Math.Sin(beat*3.17);
+            FloatingToy(head+body.Project(.65*p.cradle.x,-12.7+.78*bounce,25.7+1.27*bounce),7.97*reach);
+            return;
+        }
+        bool seal=animal.Guest==GroveKind.Seal,bell=animal.Guest==GroveKind.Jellyfish;
+        double depth=seal?22.14:bell?21.3:24.5;
+        double drop=seal?21.48:bell?32.3:24.6;
+        V toy=head+body.Project(0,-drop+2*(1-reach),depth+2.8*(1-reach));
+        // The seal sweeps its flippers out around its cheeks first.
+        if(seal)for(int i=0;i<2;i++){
+            int side=1-2*i;
+            V grip=toy+body.Project(side*10.05,-1.8,-7.9);
+            paws[i]=V.Mix(paws[i],grip,hold)+body.Project(side*4.3,-5,0)*(4*hold*(1-hold));
+        }
+        FloatingToy(toy,8.81*reach);
+    }
+    void FloatingToy(V bubble,double r)
+    {
+        if(r<=0)return;
+        yarnRadius=0;
+        bubbleCenter=bubble;bubbleSize=r;
+        Ball(bubble,(float)r,MBubble);
+        if(r>1.5)Ball(bubble+Axes.Camera.Project(-.34*r,.51*r,.73*r),(float)(r*.24),MBubbleShine);
     }
 
     // Put the neck piece on a real cross-section of each form. The shark's
@@ -93,7 +126,10 @@ internal sealed partial class Cat
     {
         V skirt=head-face.up*(bell?6.83:13.1);
         double radius=marineWidth*(bell?.95:.71);
-        double wiggle=beat*(2.1+p.cradle.z*1.5);
+        // Never multiply absolute time by a changing velocity. On a desktop
+        // that has been open for hours that jumps through thousands of waves.
+        double wiggle=beat*(bell?1.93:1.61)+.41*p.cradle.x;
+        double drive=Ease.Limit(p.cradle.z);
         if(bell){
             for(int j=0;j<12;j++){
                 double a=j*Ease.Tau/12;
@@ -105,29 +141,46 @@ internal sealed partial class Cat
             double a=(j+.5)*Ease.Tau/8;
             int s=j<4?1:-1;
             bool front=j==0||j==7;
-            double x=Math.Sin(a),z=Math.Cos(a),wave=Math.Sin(wiggle+j*1.78);
+            double x=Math.Sin(a),z=Math.Cos(a);
+            double phase=wiggle-j*.74;
+            double wave=Math.Sin(phase),sweep=Math.Cos(phase);
             V start=skirt+face.Project(x*radius*.77,2,z*11.5);
-            double extension=front?Ease.Limit(p.gesture):0;
-            V end;
-            if(front)end=paws[s>0?0:1];
-            else if(bell)end=AboveFloor(skirt+body.Project(x*(15.6+2*wave)+3*wave,-26-6*wave+4*pulse,10*z-7*p.cradle.z),2);
-            else end=AboveFloor(hips+body.Project(x*(26+wave*2),-7.4+wave*.7,25*z+5+2*wave),3.65);
+            double extension=front&&!bell?Ease.Limit(p.gesture):0;
+            // Every strand, including the two most visible ones, hangs off
+            // the bell and drifts backwards. Only an explicit interaction
+            // can reach for a contact point. No alternating walking phase.
+            double span=(bell?17.9:25.6)*(1-(bell?.25:.39)*drive-.067*pulse);
+            double d=(bell?11.96:21.1)*(1-.24*drive);
+            double stagger=j%2==0?1:-1;
+            double fall=bell?-3.41+3.82*sweep+1.28*pulse+3*stagger:-1.1+2.41*sweep+2.75*stagger;
+            double drift=wave*(bell?4.17:3.55)-drive*(bell?3:6);
+            V end=hips+body.Project(x*span+2.4*wave,fall,d*z+drift);
+            if(front){
+                double active=Math.Max(extension,s>0?p.wristL:p.wristR);
+                end=V.Mix(end,paws[s>0?0:1],Ease.Limit(active));
+                // Blend from the current stroke, including a tap already in
+                // progress. Do not replace the free-swimming anchor itself.
+                if(bubbleSize>0)
+                    end=V.Mix(end,bubbleCenter+body.Project(s*9.28,-1.3,-5.7),Ease.Limit((p.stretch-.06)/.94));
+            }
             V last=start;
             int samples=bell?13:21;
             for(int k=1;k<=samples;k++){
                 double t=k/(double)samples;
                 double arc=t*(1-t)*4;
                 V q=V.Mix(start,end,t);
-                if(bell)q+=body.Project(arc*(4.38*Math.Sin(6.2*t+wiggle+j)+3*x),0,-arc*p.cradle.z*6);
-                else q+=body.Project(arc*(x*4.66+extension*s*12),-arc*(7+extension*6),arc*(z*2.91+extension*5));
+                if(bell)q+=body.Project(arc*(3.8*Math.Sin(phase-5.4*t)+2.18*x),-1.35*arc,arc*(3.55*Math.Cos(phase-5.9*t)-.75*drive));
+                else q+=body.Project(arc*(x*4.2+extension*s*12+1.38*wave),-arc*(3.1+1.85*wave+extension*6),arc*(z*2.91+extension*5+1.88*sweep));
                 double r=bell?2.92-1.64*t:6.04-3.24*t;
                 q=AboveFloor(q,r);
-                if(bell)Line3(last,q,r,t>.8?MTip:MFin);
-                else Round(q,r,t>.8?MTip:MFin);
+                int dye=t>.8?MTip:MFin;
+                if(look.Print==PrintType.Ring&&t>.56&&t<.76)dye=MArc;
+                if(bell)Line3(last,q,r,dye);
+                else Round(q,r,dye);
                 if(!bell && k%5==4)Round(AboveFloor(q+body.Project(-x*.58,-.3,z*.92)*r,1.52),1.51,GSoft);
                 last=q;
             }
-            if(bell)Round(end,2.45,MGlow);
+            if(bell)Round(AboveFloor(end,2.26),2.26,MGlow);
             else if(front && extension>.16){
                 double f=Ease.Ramp(extension,.16,.84);
                 V pt=end;
@@ -177,7 +230,7 @@ internal sealed partial class Cat
             }
             Oval(at+face.Project(0,1.87,2.52),face,2.92,1.84,1.5,GInk);
         }else if(!bell&&!shark){
-            Oval(at,face,4.07,3.76,3.64,MTip);
+            Oval(at,face,4.07,3.76,3.64,look.Variety==1?GSoft:MTip);
             Oval(at+face.nose*3.22,face,2.14,1.58+p.mouth*.72,.9,GInk);
         }else{
             double width=shark?7.14:3.5;

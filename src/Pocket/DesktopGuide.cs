@@ -22,6 +22,14 @@ namespace Pocket
         double expires;
         public SpaceMap Nearby { private get; set; }
         public RectangleF Footprint { get; private set; }
+#if PAW_CARD_LAB
+        internal void ShiftFootprint(int dx,int dy)
+        {
+            var box=Footprint;
+            box.Offset(dx,dy);
+            Footprint=box;
+        }
+#endif
         readonly ClassicFollow follow=new ClassicFollow();
         bool classic;
         // Native desktop overlays supply pointer shape, visibility and drag context.

@@ -86,4 +86,4 @@ bash macos/Scripts/universal.sh /path/to/slices
 - [Native](Native) 处理 AppKit 入口、菜单栏、跨屏定位、独立透明窗口、触控板、音效及控制台。
 - [Scripts](Scripts) 生成应用图标、组合二进制、签名、测试和打包。
 
-自 v2.3.0 标签后的开发版本起，代码采用 [MIT + NO CLAUDE（MITNC-1.0）](../LICENSE)，再分发须保留第 2 条。卜卜、五球、奶蛙形象及其衍生素材的权利说明见 [NOTICE.txt](../NOTICE.txt)。这是非官方歌迷作品。感谢 Bitan Paul 的 [Cat Cursor](https://www.catcursor.space/) 带来的灵感，也欢迎大家购买原作支持作者。
+当前源码采用 [PawCursor 非商业许可](../LICENSE)，保留 NO CLAUDE 条款。已发布的旧安装包仍按各自随附许可使用。卜卜、五球、奶蛙形象及其衍生素材的权利说明见 [NOTICE.txt](../NOTICE.txt)。这是非官方歌迷作品。感谢 Bitan Paul 的 [Cat Cursor](https://www.catcursor.space/) 带来的灵感，也欢迎大家购买原作支持作者。

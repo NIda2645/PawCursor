@@ -38,7 +38,7 @@ function ConvertTo-RtfText([string]$Text) {
 $rtf='{\rtf1\ansi\deff0{\fonttbl{\f0\fswiss Segoe UI;}{\f1\fnil\fcharset134 Microsoft YaHei;}}\viewkind4\uc1\pard\f1\fs20\b '
 $rtf+=ConvertTo-RtfText 'PawCursor  ·  Windows x64'
 $rtf+='\b0\par '
-$rtf+=ConvertTo-RtfText '仅为当前用户安装，沿用正式版的个人设置。请先从托盘退出正在运行的 PawCursor。程序默认每天检查更新，确认后才下载。'
+$rtf+=ConvertTo-RtfText '本版仅限非商业使用，禁止售卖、付费代装、付费伙伴、广告变现和商业捆绑。可在办公电脑上自用。请先从托盘退出旧版。安装后沿用当前用户的正式版设置。默认每天检查更新，确认后才下载。每日卡包需联网校时，收藏保存在本机。'
 $rtf+='\par\par\f0\fs18 '+(ConvertTo-RtfText ([IO.File]::ReadAllText("$root/LICENSE")))+ '\par\par\f1 '+(ConvertTo-RtfText ([IO.File]::ReadAllText("$root/NOTICE.txt")))+'}'
 [IO.File]::WriteAllText("$work/license.rtf",$rtf,[Text.Encoding]::ASCII)
 $templates=@(

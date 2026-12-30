@@ -8,9 +8,17 @@ sealed partial class StudioWindow
     bool choosingColour;
     PetLook[] dressBaseline;
 
-    internal bool CatalogBusy
+    internal bool CatalogBusy {get{return HoldCatalog(Visible);}}
+    bool HoldCatalog(bool visible)
     {
-        get {return painting || Trying || choosingColour || Visible && (pinAt>0 || ChangedLooks());}
+        if(painting||Trying||choosingColour)return true;
+#if PAW_CARD_LAB
+        // Import finishes asynchronously. Its automatic preview must wait
+        // for a pending partner choice, even with no colour changes.
+        return visible&&(!Enabled||HasPendingEdit||Lounge!=null&&Lounge.HasStudioEdit);
+#else
+        return visible&&(pinAt>0||ChangedLooks());
+#endif
     }
 
     void ClearCatalogZones()

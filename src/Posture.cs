@@ -87,6 +87,9 @@ internal struct Posture
     public double smile,blush,spark,stretch,tiltTip,pupil;
 #if PAW_ANIMALS
     public double gesture;
+#if PAW_CARD_LAB
+    public double shoreSwim,shoreStroke,shoreTurn;
+#endif
 #endif
     public V Foot(int i) { return i==0?fl:i==1?fr:i==2?bl:br; }
     public double Curl(int i) { return i==0?curlFL:i==1?curlFR:i==2?curlBL:curlBR; }
@@ -188,6 +191,13 @@ internal struct Posture
         a.spark=Ease.Mix(a.spark,b.spark,t);
 #if PAW_ANIMALS
         a.gesture=Ease.Mix(a.gesture,b.gesture,t);
+#if PAW_CARD_LAB
+        if(a.shoreSwim>0||b.shoreSwim>0){
+            a.shoreSwim=Ease.Mix(a.shoreSwim,b.shoreSwim,t);
+            a.shoreStroke+=Ease.Delta(b.shoreStroke-a.shoreStroke)*t;
+            a.shoreTurn=Ease.Mix(a.shoreTurn,b.shoreTurn,t);
+        }
+#endif
 #endif
         a.stretch=Ease.Mix(a.stretch,b.stretch,t);
         a.tiltTip=Ease.Mix(a.tiltTip,b.tiltTip,t);

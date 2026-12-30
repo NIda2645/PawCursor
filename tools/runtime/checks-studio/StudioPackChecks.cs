@@ -58,6 +58,21 @@ sealed partial class StudioWindow
 
     // Exercise Visible, Enter and Esc without activating or displaying a window.
     protected override bool ShowWithoutActivation {get{return true;}}
+#if PAW_CARD_LAB
+    void CancelPackChoice(Partner current,int incoming)
+    {
+        var pending=Selection;
+        Check(pending.Kind==Partner.Cat&&!pending.Equals(current)&&!ChangedLooks(),"Expected a pending partner only");
+        Check(CatalogBusy&&!PreviewPack(incoming)&&Selection.Equals(pending),"Import replaced pending partner");
+        Render();
+        if(detailView)ClickCard("lookAll",0);
+        int group=Array.IndexOf(AnimalBook.Groups,AnimalBook.For(current.Id));
+        VisitPage(TilePage(group));
+        ClickCard("lookSpecies",group);
+        ClickCard("role",current.Id);
+        Check(Selection.Equals(current)&&Book.Current.Equals(current)&&!CatalogBusy,"Cannot cancel pending partner");
+    }
+#endif
     void CheckPreview()
     {
         int id=PawCatalog.IdFor("studio.flight59");
@@ -71,6 +86,12 @@ sealed partial class StudioWindow
             var before=Book.Current;
             int chosen=-1;
             Chosen+=delegate(Partner next){chosen=next.Id;};
+#if PAW_CARD_LAB
+            // VerifyLine left the first mustelid selected. A completed import
+            // must wait until the user returns to their current partner.
+            CancelPackChoice(before,id);
+            Check(chosen==-1,"Canceling partner committed a choice");
+#endif
             activeTab=3;
             Check(!PreviewPack(0) && !PreviewPack(-1) && !PreviewPack(256),"Invalid preview id");
             Check(PreviewPack(id) && Selection.Id==id && activeTab==0 && detailView,"Drop preview");
@@ -87,9 +108,23 @@ sealed partial class StudioWindow
             Check(Selection.Id==id && !ChangedLooks(),"Lost live preview");
             Message msg=new Message();
             Check(ProcessCmdKey(ref msg,Keys.Escape) && !detailView && chosen==-1,"Preview Esc");
+#if PAW_CARD_LAB
+            // Esc leaves detail view. It doesn't apply or reset the selection.
+            int other=PawCatalog.IdFor("studio.v8");
+            CancelPackChoice(before,other);
+            for(int i=0;i<6;i++)
+            {
+                int next=i%2==0?other:id;
+                Check(!CatalogBusy&&PreviewPack(next)&&Selection.Id==next,"Repeated preview did not resume");
+                CancelPackChoice(before,next==id?other:id);
+                Check(chosen==-1,"Repeated preview committed a choice");
+            }
+            Console.WriteLine("PASS pending partner held and explicit cancellation unblocked six successive imports");
+#endif
             BeginTry();
             Check(CatalogBusy && !PreviewPack(id),"Interrupted trial");
             EndTry();
+            Check(!CatalogBusy,"Catalog busy after trial ended");
             Revise(new PetLook{Hat=HatType.Knit});
             Check(CatalogBusy && !PreviewPack(PawCatalog.IdFor("studio.v8")),"Interrupted edit");
             Rewind(true);

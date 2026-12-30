@@ -93,7 +93,6 @@ internal sealed partial class Cat
         invHead=1.0/headSize;
         double yang=beat*2.6;
         yarnCa=Math.Cos(yang);yarnSa=Math.Sin(yang);
-        invYarnR=1.0/Math.Max(1,yarnRadius);
 
         if(Plume)return;
         for(int j=0;j<=Segments;j++)
@@ -272,6 +271,24 @@ internal sealed partial class Cat
     int Pigment(double qx,double qy,double qz,int id,double shade)
     {
 #if PAW_ANIMALS
+#if PAW_CARD_LAB
+        if(myth==CardMyths.Fox&&id>=Tail&&id<Tail+9)return Velvet(FoxSilk(new V(qx,qy,qz),id),shade);
+        if(myth!=0&&((id>=CubFur&&id<=CubAccent)||(id>=CubGold&&id<=CubDark)))return Velvet(CubColor(id),shade);
+        if((id>=84&&id<=91)||(id>=162&&id<=169))return CardWearInk(id,shade);
+        if(home!=0 && id<=42)return HomeInk(qx,qy,qz,id,shade);
+        if(tide!=0&&id>=TBody&&id<=THoney)return TideInk(new V(qx,qy,qz),id,shade);
+        if(cardDye!=null){
+            if(id==Trunk){
+                V part=new V(qx,qy,qz);
+                return Velvet(SkinBody(part),SkinTorsoLight(part,shade));
+            }
+            if(id>=Tail && id<=Tail+Segments)return Velvet(SkinTail(new V(qx,qy,qz),id-Tail),shade);
+            if(id==Ear)return SkinEar(new V(qx,qy,qz),shade);
+            if(id>=Leg && id<Tip)shade=SkinLimbLight(new V(qx,qy,qz),id-Leg,shade);
+            if((id==EarLeft || id==EarRight) && animal.Ears==EarsType.Point)
+                shade=SkinCupLight(new V(qx,qy,qz),id==EarLeft?1:0,shade);
+        }
+#endif
         if(id>=GroveMaterial)return GroveInk(new V(qx,qy,qz),id,shade);
         if((id>=Cloth&&id<=Charm)||(id>=HatCloth&&id<=ButtonFoot))return AccessoryColour(id,shade);
         if(IsWild&&id!=Yarn)return WildPaint(new V(qx,qy,qz),id,shade);
@@ -329,6 +346,10 @@ internal sealed partial class Cat
         double mdx=qx-m.x, mdy=qy-m.y, mdz=qz-m.z;
         double mSq=mdx*mdx+mdy*mdy+mdz*mdz;
         double rootBlend=mSq>=225?0:mSq<=25?1:Ease.Ramp(Math.Sqrt(mSq),15.0,5.0);
+#if PAW_CARD_LAB
+        if(cardDye!=null)lcol=SkinLeg(new V(qx,qy,qz),leg,id>=Tip);
+        else
+#endif
 #if PAW_ANIMALS
         if(coatPattern!=null)
         {
@@ -336,17 +357,26 @@ internal sealed partial class Cat
             double along=Math.Sqrt(pdx*pdx+pdy*pdy+pdz*pdz);
             int topFur=rootBlend>0?Blend(fur,TrunkCoat(qx,qy,qz),rootBlend):fur;
             lcol=Blend(topFur,RGB(coatPattern.Leg),Ease.Ramp(along,21,6));
-            double bands=CoatPattern.Bands(coatPattern.Legs,along);
+            double outer=((m-hips).Dot(body.side)>=0?1:-1)*(mdx*body.side.x+mdy*body.side.y+mdz*body.side.z);
+            double bands=CoatPattern.Bands(coatPattern.Legs,along+.24*outer+((leg&1)==0?.46:-.58))*Ease.Ramp(outer,-3.75,2.53);
             lcol=Blend(lcol,overlayPaint,Math.Max(coatPattern.Feet*Ease.Ramp(along,8,4),bands));
         }
         else
 #endif
-        if(coat==RedPanda)
-            lcol=rootBlend>0?Blend(Espresso,TrunkCoat(qx,qy,qz),rootBlend*.76):Espresso;
+        if(coat==RedPanda){
+            int dark=Espresso;
+#if PAW_ANIMALS
+            if(look[4]!=0)dark=footPaint;
+#endif
+            lcol=rootBlend>0?Blend(dark,TrunkCoat(qx,qy,qz),rootBlend*.86):dark;
+        }
         else if(coat==Cameo)
         {
             double above=(qx-pw.x)*body.up.x+(qy-pw.y)*body.up.y+(qz-pw.z)*body.up.z;
             int legFur=Blend(Pearl,RGB(0xffd6bd),Ease.Window(above,2,13,15,26));
+#if PAW_CARD_LAB
+            if(look.Frost)legFur=Pearl;
+#endif
             lcol=rootBlend>0?Blend(legFur,TrunkCoat(qx,qy,qz),rootBlend):legFur;
         }
         else if(coat==Siamese)
@@ -385,11 +415,18 @@ internal sealed partial class Cat
             if(rootBlend>0)lcol=Blend(fur,TrunkCoat(qx,qy,qz),rootBlend*.85);
             double pdx=qx-pw.x, pdy=qy-pw.y, pdz=qz-pw.z;
             double d=pdx*pdx+pdy*pdy+pdz*pdz;
-            if(d<105 && leg<2)lcol=muzzle;
-            else if((d>70 && d<108)||(d>167&&d<220))lcol=stripe;
+            double outer=((m-hips).Dot(body.side)>=0?1:-1)*(mdx*body.side.x+mdy*body.side.y+mdz*body.side.z);
+            double along=Math.Sqrt(d)+outer*.26+((leg&1)==0?.52:-.44);
+            double bars=Math.Max(Ease.Pulse(along,9.5,1.79),Ease.Pulse(along,14.3,2.04));
+            lcol=Blend(lcol,stripe,bars*Ease.Ramp(outer,-3.4,2.2));
+            if(leg<2)lcol=Blend(lcol,muzzle,Ease.Ramp(d,110,45));
         }
 #if PAW_ANIMALS
+#if PAW_CARD_LAB
+        if(cardDye==null && (look[4]!=0 || look.Print==PrintType.Socks))
+#else
         if(look[4]!=0||look.Print==PrintType.Socks)
+#endif
             lcol=SockColour(new V(qx,qy,qz),leg,lcol);
 #endif
         if(id>=Tip)
@@ -523,9 +560,20 @@ internal sealed partial class Cat
     int Mask(double tx,double ty,double tz,double shade)
     {
 #if PAW_ANIMALS
+#if PAW_CARD_LAB
+        int baseColor;
+        if(cardDye!=null)baseColor=Velvet(SkinFace(tx,ty,tz),shade);
+        else
+        {
+            int tint=coatPattern!=null?CoatMask(Math.Abs(tx),ty,tz):
+                animal==null?Markings(tx,ty,tz):FacePattern(tx,ty,tz);
+            baseColor=Velvet(originalSkin?tint:PrintedFace(tx,ty,tz,tint),shade);
+        }
+#else
         int tint=coatPattern!=null?CoatMask(Math.Abs(tx),ty,tz):
             animal==null?Markings(tx,ty,tz):FacePattern(tx,ty,tz);
         int baseColor=Velvet(originalSkin?tint:PrintedFace(tx,ty,tz,tint),shade);
+#endif
 #else
         int baseColor=Velvet(Markings(tx,ty,tz),shade);
 #endif
@@ -562,6 +610,9 @@ internal sealed partial class Cat
                     double x=u-irisX, y=v-irisY;
                     double glow=(x+1.32)*(x+1.32)+(y-1.6)*(y-1.6);
                     if(glow<glintSq || (x-1.45)*(x-1.45)+(y+1.15)*(y+1.15)<glint2Sq)return RGB(0xfffefc);
+#if PAW_CARD_LAB
+                    if(look.Frost && tx>0 && x*x*uNarrowSq+y*y>=pupilRSq)return Blend(RGB(0xffb331),RGB(0xfff7d7),Ease.Limit(-v*invEyeR)*.60);
+#endif
                     if(x*x*uNarrowSq+y*y>=pupilRSq)return Blend(iris,RGB(0xfff7d7),Ease.Limit(-v*invEyeR)*.60);
                     return pupil;
                 }
@@ -593,6 +644,15 @@ internal sealed partial class Cat
         }
         if(ax<3.5 && ty<-1.5 && ty>-6.7)
         {
+#if PAW_CARD_LAB
+            if(cardDye!=null && coat!=RedPanda){
+                bool dark=look.CardCoat==1 || look.CardCoat==10 || look.CardCoat==13;
+                if(ty>-3.95 && ty<-1.96 && ax<(ty+4.08)*.94 && ax<1.65)
+                    return RGB(dark?0xffb49d:0xbb5767);
+                if(p.mouth<.13 && Math.Abs(ty+4.1+p.smile*.58-.44*(ax-1.5)*(ax-1.5))<.48 && ax<2.94)
+                    return RGB(dark?0xffc4ac:0x723544);
+            }
+#endif
             if(coat!=RedPanda && ty>-3.95 && ty<-1.96 && ax<(ty+4.08)*.94 && ax<1.65)
                 return coat==0||coat==Siamese?RGB(0xfca6a1):coat==Cow||coat==Ragdoll?RGB(0xf29098):coat==Blue?RGB(0x434857):coat==Golden||coat==Silver||coat==Cameo?RGB(0xd8706e):RGB(0xae625f);
             if(p.mouth<.13&&Math.Abs(ty+4.1+p.smile*.58-.44*(ax-1.5)*(ax-1.5))<.48 && ax<2.94)

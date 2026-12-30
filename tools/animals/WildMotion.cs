@@ -115,7 +115,7 @@ internal static partial class AnimalMotion
         double left=p.slapL,right=p.slapR;
         p=before;
         p.slapL=left;p.slapR=right;
-        if(Grove.Marine(a.Guest)){MarineSwipe(a,ref p,before,paw,high,touch,side);return;}
+        if(Grove.Swimmer(a.Guest)){MarineSwipe(a,ref p,before,paw,high,touch,side);return;}
         if(a.Group=="mustelid"){MustelidStrike(a,ref p,paw,t);return;}
         if(a.Group=="birds"){AvianStrike(a,ref p,before,paw,high,touch,side);return;}
         if(a.Gait==GaitType.Waddle||a.Ham!=null){FrontBeat(a,ref p,before,paw,high,touch,side);return;}

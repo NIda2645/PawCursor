@@ -82,6 +82,9 @@ internal sealed partial class Kitten
         restAnchor=point;
         shakes.Clear(pixels,time);
         feet.Reset();
+#if PAW_ANIMALS
+        waterCycle=waterEffort=0;waterFlow=new V();
+#endif
         action=state="idle";
         manual=nextDemo="";
         nextDemoPaw=0;demoAt=0;
@@ -91,6 +94,9 @@ internal sealed partial class Kitten
         earSpring=earVel=prevSpeed=peakCursorSpeed=gaitMix=0;
         jumpFrom=jumpTo=point;jumpSlideVel=new V();jumpDuration=.58;jumpHeight=44;jumpYaw=path.yaw;pounceCooldown=0;landingTap=0;
         runApproachTime=0;idleQuirkCooldown=0;idleQuirkAt=0;
+#if PAW_CARD_LAB
+        ResetTrick();
+#endif
 #if PAW_ANIMALS
         signatureLength=0;signatureVariant=-1;
 #endif
@@ -328,6 +334,9 @@ internal sealed partial class Kitten
     }
     Posture Gait(double dt,bool run)
     {
+#if PAW_ANIMALS
+        if(InWater)return Posture.Stand(); // SwimPose supplies the whole body.
+#endif
         bool demo=manual=="walk"||manual=="run";
         double g=demo?(run?1:0):gaitMix;
         double length=Ease.Mix(40,100,g);
@@ -348,6 +357,9 @@ internal sealed partial class Kitten
         Posture moving=Moves.Locomotion(g,stride,length*stretch);
         if(panda)PandaMotion.Travel(ref moving,stride,g);
 #if PAW_ANIMALS
+#if PAW_CARD_LAB
+        if(!LandingGait(ref moving,stride,length*stretch))
+#endif
         if(species!=null)AnimalMotion.Travel(species,ref moving,stride,g,length*stretch);
 #endif
         return moving;
@@ -912,6 +924,13 @@ internal sealed partial class Kitten
         // Start a chase from planted paws. Bringing the hips up takes a few
         // frames; allowing Follow to accelerate through them drags a seated cat.
         bool lowRest=action=="sit"||action=="loading"||action=="idle";
+#if PAW_CARD_LAB
+        // A low resting rig can still be below the hip threshold after
+        // rising. Let the pursuit take its first stride before testing again.
+        if(action=="rise")roseFromRest=true;
+        else if(action!="idle")roseFromRest=false;
+        else if(roseFromRest)lowRest=false;
+#endif
         if(!SteppingToTap && !steppingBack && !f.tether && !f.classic && !f.fastRest && manual=="" && visibleGap>=stepThreshold && !willHold && lowRest && body.hips.y<23)
         {
             pause=0;
@@ -1046,6 +1065,9 @@ internal sealed partial class Kitten
         double sitAt=quickRest?1.0:1.55;
         double lieAt=quickRest?2.2:9.0;
         double sleepAt=quickRest?3.71:12.5;
+#if PAW_CARD_LAB
+        SeatTrick(f,dt,ref lieAt,ref sleepAt);
+#endif
         // One lottery per rest, shared with grooming and curiosity. Never
         // run two schedulers or postpone lying down for a seated gesture.
 #if PAW_ANIMALS
@@ -1090,6 +1112,12 @@ internal sealed partial class Kitten
                     }
                     else if(roll<.64)
                     {
+#if PAW_CARD_LAB
+                        if(WaterRest){
+                            StartSignature(f.animal,quickRest);
+                            return;
+                        }
+#endif
                         // Playful curiosity poke at the idle cursor (left or right paw)
                         Tap(new FrameInput{press=rng.Next(2)==0?1:2},dt);
                     }
@@ -1394,7 +1422,8 @@ internal sealed partial class Kitten
 
         Posture target=BasePose(dt);
 #if PAW_ANIMALS
-        if(species!=null)AnimalMotion.Expression(species,ref target,action,age,
+        if(InWater)SwimPose(ref target,dt,action=="pounce"?Ease.Limit(age/Math.Max(.1,jumpDuration)):0,f.reduced);
+        else if(species!=null)AnimalMotion.Expression(species,ref target,action,age,
             action=="pounce"?Ease.Limit(age/Math.Max(.1,jumpDuration)):0);
 #endif
         if(panda)PandaMotion.AtRest(ref target,action,age,restRight);
@@ -1418,7 +1447,11 @@ internal sealed partial class Kitten
             double arc=4*t*(1-t)*Math.Abs(previous.groom)*(1-Math.Abs(target.groom));
             body.Put(arm,body.Foot(arm)+new V(arm==0?7:-7,0,10)*arc);
         }
-        if(action=="idle"&&pause>0)
+        if(action=="idle"&&pause>0
+#if PAW_ANIMALS
+            && !InWater
+#endif
+        )
         {
             double spring=Ease.Pulse(age,.198,.098);
             body.head.y-=spring*3;
@@ -1469,10 +1502,19 @@ internal sealed partial class Kitten
             action=="sleep"||action=="lieDown"||action=="wake"||action=="wash"||action=="knead"||
             action=="earScratch"||action=="peekBug"||action=="pet"||action=="startle";
         double swayWeight=clipped?0:(action=="sit"||action=="loading")?.18*attention:1;
+#if PAW_ANIMALS
+        // A swimmer has its own flow lag. Retain a little steering lean,
+        // but omit the land gait's sharp brake dip and bracing feet.
+        if(InWater)swayWeight*=.28;
+#endif
         path.Sway(ref p,dt,swayWeight);
         // Finish the stride and settle the shoulders before the wrist
         // descends. A sprinting head is too low for the standing swat.
-        if(SteppingToTap && swatTime>0)
+        if(SteppingToTap && swatTime>0
+#if PAW_ANIMALS
+            && !InWater
+#endif
+        )
             p=Posture.Mix(p,Posture.Stand(),Ease.Window(swatTime,.025,.21,.56,.96));
 
         double aimWeight=clipped||action=="loading"?0:action=="sit"?.85*attention:1;
@@ -1533,7 +1575,7 @@ internal sealed partial class Kitten
 #if PAW_ANIMALS
         bool ownContacts=species!=null&&AnimalMotion.UsesOwnStrike(species);
         if(species!=null)AnimalMotion.ProtectContacts(species,ref p,action);
-        if(species==null||!(species.Gait==GaitType.Slither||AnimalMotion.Flying(species,p)))
+        if(!InWater&&(species==null||!(species.Gait==GaitType.Slither||AnimalMotion.Flying(species,p))))
 #endif
         feet.Plant(ref p,path,dt,swatTime>0?paw:0,stationary,lifted,hold);
         if((paw==1||paw==2)
@@ -1550,6 +1592,9 @@ internal sealed partial class Kitten
             p.Put(support,foot);
         }
 
+#if PAW_CARD_LAB
+        ApplyShore(ref p,f,dt);
+#endif
         p.yaw+=path.yaw;
         pose=p;
 
@@ -1558,6 +1603,9 @@ internal sealed partial class Kitten
         else if(paw!=0 && swatTime>0)state=paw==1?"pawLeft":paw==2?"pawRight":"pawBoth";
         else if(calling>=0)state="meow";
         else state=action;
+#if PAW_CARD_LAB
+        TrickPose(f,dt);
+#endif
         motionCue=MotionCue(before);
 
         x=path.center.x*unit;

@@ -16,7 +16,17 @@ internal sealed partial class Cat : IDisposable
     Axes body,face;
     Posture p;
     int coat;
-    public V Grip { get { return (paws[0]+paws[1])*.5; } }
+#if PAW_CARD_LAB
+    int myth;
+#endif
+    public V Grip {
+        get {
+#if PAW_ANIMALS
+            if(bubbleSize>0)return bubbleCenter;
+#endif
+            return yarnRadius>0?yarnPos:(paws[0]+paws[1])*.5;
+        }
+    }
 
     V Place(V q)
     {
@@ -24,11 +34,25 @@ internal sealed partial class Cat : IDisposable
     }
     void Solve()
     {
+        yarnRadius=0;
 #if PAW_ANIMALS
+        hangingYarn=false;bubbleSize=0;
         StartLook(coat);
         animal=AnimalBook.Get(coat);
+#if PAW_CARD_LAB
+        myth=look.Myth!=0&&CardMyths.BaseId(look.Myth)==coat?look.Myth:0;
+        home=look.Buddy!=0&&myth==0&&CardHome.BaseId(look.Buddy)==coat?look.Buddy:0;
+        int swimmer=look.Buddy-100;
+        tide=animal!=null&&myth==0&&swimmer>0&&CardTide.BaseId(swimmer)==coat?swimmer:0;
+        if(CardState=="pounce"&&p.offset.y>0)CardJump();
+        if(tide!=0){TideSolve();return;}
+        if(myth!=0)CubPose();
+#endif
         if(IsWild){WildSolve();return;}
         if(animal!=null)ShapePose();
+#if PAW_CARD_LAB
+        if(home!=0){house=CardHome.Model(home);HomePose();}
+#endif
 #endif
         squish=Ease.Bound(p.scale,.68,1.32);
         wide=1/Math.Sqrt(squish);
@@ -51,6 +75,10 @@ internal sealed partial class Cat : IDisposable
         spine=V.Mix(p.hips,p.chest,.5)+back*arch;
         face=body.Turn(p.look.x,p.look.y,p.look.z);
         headSize=1.066+.012*p.spark;
+#if PAW_CARD_LAB
+        if(myth!=0)headSize*=1.065;
+        if(home!=0)headSize*=house.Skull;
+#endif
 #if PAW_ANIMALS
         if(animal!=null && animal.Ham!=null)headSize*=animal.Ham.Head;
         if(Mustelid)headSize*=animal.Kind=="ferret"?.839:.786;
@@ -310,7 +338,18 @@ internal sealed partial class Cat : IDisposable
     void Build()
     {
 #if PAW_ANIMALS
-        if(animal!=null){BuildAnimal();return;}
+#if PAW_CARD_LAB
+        if(tide!=0){TideBuild();return;}
+        if(home!=0){BuildHome();return;}
+        if(myth!=0&&CustomCub())return;
+#endif
+        if(animal!=null){
+            BuildAnimal();
+#if PAW_CARD_LAB
+            if(myth!=0)CubFeatures();
+#endif
+            return;
+        }
 #endif
         for(int i=0;i<=Segments;i++)
             Round(tail[i],Plume?plumeRadius[i]:4.55-2.72*Math.Pow((double)i/Segments,.9),Tail+i);
@@ -356,6 +395,12 @@ internal sealed partial class Cat : IDisposable
     }
     public void Draw(Graphics g,int id,Posture pose,double clock)
     {
+        SolveFrame(id,pose,clock);
+        PaintFrame(g);
+    }
+
+    internal void SolveFrame(int id,Posture pose,double clock)
+    {
         p=pose;
         coat=id;beat=clock;
         Clear();
@@ -366,6 +411,13 @@ internal sealed partial class Cat : IDisposable
         else
 #endif
         Build();
+        // The ball grows in Build. Use this frame's radius, even for the
+        // first frame after swapping companions or resuming a preview.
+        invYarnR=1.0/Math.Max(1,yarnRadius);
+    }
+
+    internal void PaintFrame(Graphics g)
+    {
         Shadow(g);
         Paint(g);
         Accents(g);

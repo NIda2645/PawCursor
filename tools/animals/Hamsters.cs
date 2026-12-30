@@ -317,8 +317,12 @@ internal sealed partial class Cat
             c=Blend(c,stripe,.54*Ease.Ramp(line,3.74,.32)*Ease.Window(y,-6.3,-4.1,1.1,5.4)*front);
         }
         if(brow||spot&&Ham.Size==HamSize.Small)
-            c=Blend(c,muzzle,Felt(Ellipse(u-9.5,y-8.05+.137*(u-9.5),5.69,2.85),.73)*front);
-        if(look.Print==PrintType.Brows)c=Blend(c,overlayPaint,Felt(Ellipse(u-9.52,y-8.12+.165*(u-9.52),6.5,3.51),.62)*front);
+            c=Blend(c,muzzle,Felt(Ellipse(u-9.4,y-8.05+.18*(u-9.4),5.36,2.21),.8)*front);
+        if(look.Print==PrintType.Brows){
+            double dx=u-9.03;
+            double shape=Ellipse(dx,y-8.44+.17*dx+.048*dx*dx,5.78,1.89);
+            c=Blend(c,overlayPaint,Felt(shape,.78)*front*Ease.Ramp(u,16,10.7));
+        }
         if(look.Print==PrintType.Dapple)c=Blend(c,overlayPaint,Felt(Ellipse(x+10,y-6.7,8.5,8.5),.44*edge)*front);
         if(look.Print==PrintType.Belt)c=Blend(c,overlayPaint,Felt(Ellipse(x,y-10.2,2.85,5.04),.671)*front);
         if(y<-1.3&&z>1.5)c=Blend(c,peach,(.43+p.blush*.35)*front*Ease.Ramp(Ellipse(u-14,y+5.41,4.13,2.32),1.57,.06));

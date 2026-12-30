@@ -143,8 +143,15 @@ partial class DesktopCat
             Check(!host.updateDelay.Enabled && new UpdatePreferences(root).Preferred==UpdateFeed.GitHub,"Disable or source switch failed");
             host.ChangeUpdates(false,UpdateFeed.Gitee);
             host.lang=2;
-            using(var w=OpenOffline(host,repo,"ok",false))
-                Check(!w.action.Visible && w.heading.Text.Contains("up to date"),"Current app was offered an installer");
+            using(var w=OpenOffline(host,repo,"ok",false)){
+                Check(w.offer!=null && !w.offer.Available && w.next==Step.Check && !w.action.Visible,
+                    "Current app was offered an installer");
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+                Check(w.heading.Text=="No newer stable release","Studio must identify the public channel");
+#else
+                Check(w.heading.Text.Contains("up to date"),"Current app status was not displayed");
+#endif
+            }
             using(var w=OpenOffline(host,repo,"fallback",false))
                 Check(w.source.Text.Contains("GitHub"),"Actual mirror was not displayed");
             using(var w=OpenOffline(host,repo,"offline",false))

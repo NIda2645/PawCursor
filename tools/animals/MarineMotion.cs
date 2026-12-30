@@ -59,103 +59,192 @@ internal static partial class AnimalMotion
             V reach=V.Mix(V.Mix(prior.Foot(i),lift,high),contact,touch);
             reach.x+=s*7*4*touch*(1-touch);
             p.Put(i,reach);
+            double aim=Ease.Limit(high+touch);
+            if(i==0)p.wristL=aim;else p.wristR=aim;
         }
     }
 
-    // Use the existing stride phase so a swimmer accelerates with the pointer.
-    // The wave travels from the shoulders to the tail in quadrature.
+    // Swimmers do not have a stance phase. The live player integrates a
+    // separate stroke clock across turns, rests and taps. A stroke never
+    // reverses or restarts just because the pointer moved a different way.
+    internal static double SwimRate(GroveKind kind,double drive)
+    {
+        if(kind==GroveKind.Jellyfish)return .40+.53*drive;
+        if(kind==GroveKind.Octopus)return .32+.57*drive;
+        if(kind==GroveKind.Shark)return .48+.96*drive;
+        if(kind==GroveKind.Axolotl)return .39+1.11*drive;
+        if(kind==GroveKind.Turtle)return .28+.56*drive;
+        return .39+.73*drive;
+    }
     static bool MarineTravel(Creature a,ref Posture p,double t,double run,double length)
     {
-        double swing=S(t),lead=C(t);
-        p.cradle=new V(swing,lead,1);
-        if(a.Guest==GroveKind.Seal){
-            double press=.5-.5*lead;
-            p.hips=new V(0,13+1.35*swing,-9.1);
-            p.chest=new V(0,16.52+3.5*press,6.47);
-            p.head=new V(0,27.6+5.7*press,19.2+2.1*swing);
-            p.look=new V(.06*swing,.08-.19*press,.07*swing);
-            for(int i=0;i<2;i++){
-                int s=i==0?1:-1;
-                p.Put(i,Contact(s*21.5,16,t,.52,length*.73,6.4));
-                p.Put(i+2,new V(s*7,5.92+3.76*press,-35+3.7*lead));
-            }
-        }else if(a.Guest==GroveKind.Shark){
-            double y=26.4+1.8*S(2*t);
-            p.hips=new V(-5.1*swing,y,-15.8);
-            p.chest=new V(1.38*swing,y+1,3.5);
-            p.head=new V(3.74*swing,y+2.4,17.7);
-            p.look=new V(.23*lead,.065,.12*swing);p.ground=0;
-            for(int i=0;i<4;i++){
-                int s=i%2==0?1:-1;
-                p.Put(i,i<2?new V(s*30.1,y-8.1+2.73*lead,-4.36):new V(s*6.6,y,-41));
-            }
-        }else{
-            bool bell=a.Guest==GroveKind.Jellyfish;
-            double pulse=.5+.5*lead;
-            double h=bell?51.1+5.36*swing:35.4+3.23*lead;
-            p.head=new V(1.73*swing,h,3.73+5.37*run);
-            p.chest=p.head+new V(-1.51*swing,-18,-3.8);
-            p.hips=new V(-1.6*swing,10,-9.5);
-            p.look=new V(.09*lead,.06+.17*run,.09*swing);
-            p.ground=bell?0:1;p.cradle.y=pulse;
-            for(int i=0;i<4;i++){
-                int s=i%2==0?1:-1;
-                V arm=Contact(s*20,i<2?18:-15,t+(i%2==0?.5:0),.59,length*.71,4.8);
-                if(bell)arm.y+=12.7+2*swing;
-                p.Put(i,arm);
-            }
-        }
+        // Stand-alone painters may request an explicit point in the stroke.
+        MarineFrame(a,ref p,t,.58+.42*run,0,"swim",0,0);
         return true;
     }
-
     static bool MarineAct(Creature a,ref Posture p,string state,double age,double jump)
     {
-        bool seal=a.Guest==GroveKind.Seal,shark=a.Guest==GroveKind.Shark;
-        bool bell=a.Guest==GroveKind.Jellyfish;
+        MarineFrame(a,ref p,age*SwimRate(a.Guest,0),0,0,state,age,jump);
+        return true;
+    }
+    internal static void MarineFrame(Creature a,ref Posture p,double phase,double drive,double turn,
+        string state,double age,double jump)
+    {
+        bool seal=a.Guest==GroveKind.Seal,shark=a.Guest==GroveKind.Shark,bell=a.Guest==GroveKind.Jellyfish;
         double nap=state=="sleep"?1:state=="lieDown"||state=="wake"?Ease.Ramp(p.head.y,48,22):0;
         double dash=state=="pounce"?Ease.Window(jump,.08,.32,.58,.96):0;
         double shake=state=="wash"||state=="earScratch"?Ease.Window(age,.1,.39,1.97,2.38):0;
         double dance=state=="purr360"||state=="roll"?Ease.Window(age,.05,.37,1.41,1.98):0;
         double start=state=="startle"?Ease.Pulse(age,.217,.206):0;
-        double wave=S(age*.62),flow=S(age*1.21)*dance;
+        double flow=S(age*.97)*dance;
         p=CleanAction(p,state,age);
-        double bob=(1-nap)*(.75*wave+6*start+6*dash+3.7*flow);
-        double swish=.25*wave+.92*flow+shake*S(age*2.3);
-        p.cradle=new V(swish+.92*dash*S(3*jump),.18+.18*C(age*.62),dash);
-        p.open*=1-nap;p.look.z+=.29*flow+.17*shake*C(age*1.4);
-        p.look.x+=.13*swish;p.look.y-=.17*dash;
-        if(shark){
-            double high=24.4+bob-8*nap;
-            p.hips=new V(-2.25*swish,high,-15);
-            p.chest=new V(0,high+1.5,1.4);
-            p.head=new V(2.12*swish,high+3.5,17.6);
-            p.ground=0;
+        if(state=="walk"||state=="run"||state=="swim")p.look=new V();
+        double push=Ease.Limit(drive+.64*dash);
+        double swing=S(phase),lead=C(phase);
+        double bob=(1-nap)*(5*start+(bell?9:4.7)*dash+3.65*flow);
+        double swish=.9*flow+.63*shake*S(age*1.66);
+        p.ground=0;
+        p.open*=1-nap;
+        p.look.z+=.24*flow+.13*shake*C(age*1.4)-.10*turn;
+        p.look.x+=.12*swish;p.look.y-=.12*dash;
+        p.cradle=new V(swing,lead,push);
+        if(a.Guest==GroveKind.Axolotl||a.Guest==GroveKind.Turtle){
+            bool turtle=a.Guest==GroveKind.Turtle;
+            double y=(turtle?26.2:24.4)+bob-5.8*nap+(2.41-1.68*nap)*lead;
+            double wave=(turtle?.64:1.19+2.79*push)*swing;
+            p.hips=new V(-wave-2.6*turn,y,-11.68);
+            p.chest=new V(wave*.53,y+1.4,10.7);
+            p.head=new V(.96*wave+1.75*swish,y+(turtle?9.4:6.45)+1.18*lead,25.1);
+            p.look+=new V(-.13*push*lead,-.049-.051*lead,.067*swing);
+            p.cradle=new V((.38+.76*push)*swing,(.38+.76*push)*lead,push);
             for(int i=0;i<4;i++){
                 int s=i%2==0?1:-1;
-                p.Put(i,i<2?new V(29.5*s,high-9+2*swish*s,-3.4):new V(s*5,high,-39));
+                bool fore=i<2;
+                double beat=phase+(s>0?.5:0)+(fore?0:.54);
+                double pull=C(beat),sweep=S(beat);
+                if(turtle){
+                    double arc=fore?8.74:6.1;
+                    p.Put(i,new V(s*(21.86+(2+3.3*push)*pull),y-4.1+2.69*pull,(fore?11.5:-16)+arc*(.32+.68*push)*sweep));
+                }else{
+                    // Fold legs into the flow and propel the axolotl with a
+                    // wave through the trunk and tail. The feet never plant.
+                    double tuck=5.87*push;
+                    p.Put(i,new V(s*(18.74-tuck+1.43*pull)+wave*(fore?.59:-1),y-5.74+1.47*sweep,(fore?9:-18)-1.39*tuck+1.81*pull));
+                }
+            }
+        }else if(shark){
+            double wave=(.30+.7*push)*swing;
+            double high=31.8+bob+(1-.68*nap)*2.1*C(phase-.09)-6.8*nap;
+            p.hips=new V(-4.77*wave-2.25*swish-2.1*turn,high,-15);
+            p.chest=new V(wave,high+1.5,1.4);
+            p.head=new V(2.32*wave+2*swish,high+3.5,17.6);
+            p.look+=new V(.128*lead*push,.065,.068*wave);
+            p.cradle.x=wave+swish+.41*turn;
+            p.cradle.y=lead*(.44+.56*push);
+            for(int i=0;i<4;i++){
+                int s=i%2==0?1:-1;
+                p.Put(i,i<2?new V(29.5*s,high-6+2.65*lead+1.95*swish*s,-3.4-1.68*push):new V(s*5,high,-39));
             }
         }else if(seal){
-            p.hips=new V(0,13,-9.8);
-            p.chest=new V(0,19+bob*.3-5*nap,6.3);
-            p.head=new V(3*flow,39+bob-16*nap,16+8.34*nap);
-            p.look.y+=.14*nap;
+            // The hind flippers sweep together. The front flippers steer,
+            // sculling out and back rather than alternating on solid ground.
+            double high=26+bob+(1-.72*nap)*2.55*swing-5*nap;
+            p.hips=new V(-3.7*push*lead-2*turn,high-1.5,-9.8);
+            p.chest=new V(.63*lead,high+4.2+1.28*lead,6.3);
+            p.head=new V(3*flow,high+13.7-6.9*push-5.4*nap+1.58*lead,17+2*push+4*nap);
+            p.look.y+=.14*nap-.03*push;
             for(int i=0;i<2;i++){
                 int s=i==0?1:-1;
                 double lift=shake*Ease.Limit(.56+.58*s*S(age*1.2));
-                p.Put(i,new V(s*(22+3*lift),3+18*lift,19+5*lift));
-                p.Put(i+2,new V(7.5*s,6-2*nap+3*swish,-33));
+                double sweep=S(phase-.16+.025*s),oar=C(phase-.16+.025*s);
+                p.Put(i,new V(s*(23.4+3*lift+(2.2+3.7*push)*oar),high-6.7+12*lift+3.24*sweep+1.2*s*turn,7+6*lift-7*push+(3+7.72*push)*sweep));
+                p.Put(i+2,new V(7.7*s-7.5*push*lead-3*turn,high-4-3.1*lead+3*swish,-34.3+2.3*swing));
             }
         }else{
-            double high=bell?50.25+2.41*wave-20*nap:34.7-7.17*nap;
-            p.head=new V(2.94*flow,high+bob,3.45);
-            p.chest=p.head+new V(0,-20.47,-.28);
-            p.hips=new V(-2.33*swish,11.12,-6.14);
-            p.ground=bell?0:1;
+            // The bell contracts before the body rises; the longer refill
+            // lets it drift. The arms trail the lower hub, not toe targets.
+            double squeeze=Ease.Limit(.5+.5*C(phase-.16));
+            double pulse=(.20+.80*squeeze)*squeeze;
+            double drift=-(.84*lead+.16*C(2*phase-.11));
+            double high=(bell?55.3:43.6)+bob+(bell?4.1:2.29)*(1-.70*nap)*drift-(bell?10.8:7.5)*nap;
+            double carry=(bell?8.4:7.7)*push;
+            p.head=new V(2.47*flow+1.42*turn+1.03*swing,high,3.45+carry+2.18*drift*push);
+            p.chest=p.head+new V(-.53*swing,-(bell?17.6:15.8),-.78-.39*carry);
+            p.hips=new V(-2.33*swish-.92*lead-10.8*turn,high-(bell?35.1:27.5)+6*nap,-2.1-1.92*carry+1.6*lead);
+            p.cradle.y=pulse;
+            p.look+=new V(.033*swing,.045+(bell?.25:.135)*push-.064*swing,.053*lead);
+            // Anchors exist for taps, accessibility and toy interaction
+            // only. Free-swimming tentacles have no shoulder/foot cycle.
             for(int i=0;i<4;i++){
                 int s=i%2==0?1:-1;
-                p.Put(i,new V(19.3*s,4+(bell?4.5:0)+(i<2?shake*12.8:0),i<2?17.4:-15));
+                p.Put(i,p.hips+new V(s*(bell?8.8:11.8),1.6+1.37*lead,i<2?8:-6));
             }
         }
-        return true;
+        if(state=="knead")Grove.Pose(a.Guest,ref p,Ease.Limit(age/2.65),0);
+    }
+
+    internal static void MarineToy(Creature a,ref Posture p,double t,double weight)
+    {
+        double wave=S(.71*t),rock=S(.38*t);
+        p.look+=new V(.08*wave,.12+.063*rock,.084*wave)*weight;
+        p.head+=new V(1.75*rock,2.22*wave,2.68)*weight;
+        p.spark+=.45*weight;p.smile+=.51*weight;p.stretch=weight;
+        if(a.Guest==GroveKind.Axolotl||a.Guest==GroveKind.Turtle){
+            // Follow the chin through the stroke. Sweep wide on approach
+            // and cup the bubble with the toes, clear of the cheeks.
+            bool shell=a.Guest==GroveKind.Turtle;
+            p.head.z-=1.35*weight;
+            double arc=4*weight*(1-weight);
+            for(int i=0;i<2;i++){
+                int side=1-2*i;
+                V grip=p.head+new V(side*(shell?10.4:9.6),-19.6+.58*rock,shell?5.78:5.34);
+                p.Put(i,V.Mix(p.Foot(i),grip,weight)+new V(side*3.5,-3.8,0)*arc);
+            }
+        }
+        // Fins and tentacles use the final head position after banking.
+        // The shark nudges the bubble and keeps its normal swimming stroke.
+    }
+}
+
+internal sealed partial class Kitten
+{
+    double waterCycle,waterEffort,waterNod,waterBank;
+    V waterFlow;
+    bool InWater {get{return species!=null&&Grove.Swimmer(species.Guest);}}
+    void SwimPose(ref Posture p,double dt,double jump,bool reduced)
+    {
+        if(waterCycle==0&&waterEffort==0)waterNod=waterBank=0;
+        bool demo=manual=="walk"||manual=="run";
+        bool swimming=action=="walk"||action=="run";
+        double speed=demo?(manual=="walk"?88:195):path.speed;
+        double goal=swimming?.24+.76*Ease.Ramp(speed,10,198):Ease.Ramp(speed,7,165);
+        if(action=="sleep"||action=="lieDown")goal=0;
+        if(reduced)goal*=.31;
+        double response=1-Math.Exp(-dt*(goal>waterEffort?6.8:3.22));
+        waterEffort=Ease.Mix(waterEffort,goal,response);
+        waterCycle=Ease.Fraction(waterCycle+dt*AnimalMotion.SwimRate(species.Guest,waterEffort)*(reduced?.48:1));
+        V forward=Pursuit.Forward(path.yaw);
+        V flow=demo?forward:path.travel.Unit(forward);
+        waterFlow=V.Mix(waterFlow,flow*goal,1-Math.Exp(-dt*5.2));
+        double turn=Ease.Bound(waterFlow.Dot(Pursuit.Right(path.yaw)),-1,1);
+        AnimalMotion.MarineFrame(species,ref p,waterCycle,waterEffort,turn,action,age,jump);
+        if(species.Guest==GroveKind.Jellyfish||species.Guest==GroveKind.Octopus){
+            // Follow sustained descent, not each new pointer angle. In this
+            // camera a straight dive can hide the arms behind the mantle.
+            // Bank through that angle, then let the arms trail above it.
+            bool bell=species.Guest==GroveKind.Jellyfish;
+            double down=Ease.Ramp(waterFlow.z,.07,.74)*Ease.Ramp(waterEffort,.17,.73);
+            double dive=Ease.Ramp(waterFlow.z,.68,.97);
+            double nod=down*(bell?.73+.53*dive:.61+.58*dive);
+            double bank=Ease.Ramp(forward.z,.68,.97)*Ease.Window(nod,.09,.47,.82,1.26);
+            bank=bank*(.78+.08*p.cradle.x)+dive*down*(.21+.14*p.cradle.x);
+            bool right=Math.Abs(waterFlow.x)>.12 ? waterFlow.x>0 : waterBank<0;
+            if(right)bank=-bank;
+            waterNod=Ease.Mix(waterNod,nod,Ease.Follow(18,dt));
+            waterBank=Ease.Mix(waterBank,bank,Ease.Follow(14,dt));
+            p.pivot=(bell?46:38)*Ease.Ramp(waterNod,0,.09);
+            p.pitch+=waterNod;p.roll+=waterBank;
+            p.look.y-=waterNod*(.48+.35*dive);p.look.z-=waterBank*.78;
+        }
     }
 }

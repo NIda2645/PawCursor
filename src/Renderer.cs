@@ -11,6 +11,9 @@ partial class DesktopCat
 
     void EndRenderer()
     {
+#if PAW_CARD_LAB
+        EndCardTrail();
+#endif
         if (model != null)
         {
             model.Dispose();
@@ -45,10 +48,34 @@ partial class DesktopCat
             demo = input.demo
         };
 
+#if PAW_CARD_LAB
+        PetLook rider=test?new PetLook():
+            CardCloset.Display(DesktopRole.Id,(Outfits.Fitting??Outfits.Saved)[DesktopRole.Id]);
+        CardMonitorSpace(rider,ref input,ref frame);
+        kitten.CardRider(rider,test||reducedMotion);
+#endif
         if(test){frame.animal=coat;kitten.Step(frame);}
         else guide.Cat(kitten,DesktopRole,area,dpi,frame);
 
+#if PAW_CARD_LAB
+        StepRestGlow(rider,input,unit);
+        Posture displayed=kitten.pose;
+        if(!test && !reducedMotion && Outfits.Fitting==null && (kitten.state=="idle"||kitten.state=="sit"))
+            CardManner.Idle(ref displayed,CardCloset.Display(DesktopRole.Id,Outfits.Saved[DesktopRole.Id]).Mark,input.time);
+        Point origin=PaintCat(kitten.x,kitten.y,unit,test?coat:DesktopRole.Id,displayed,input.time);
+        PlaceMyth(input,unit,ref origin);
+        // Particle ink is not part of the pet. A moving raindrop at the
+        // stationary pointer must never keep nudging the whole animal.
+        // Placement translates the surface as a unit, so DrawDirect's
+        // model-to-DIB transform is still correct for this last layer.
+        if(model.DeferCardGlow){
+            model.DeferCardGlow=false;
+            model.DrawCardGlow(bmpGraphics);
+        }
+        FollowCardTrail(input,unit);
+#else
         Point origin=PaintCat(kitten.x,kitten.y,unit,test?coat:DesktopRole.Id,kitten.pose,input.time);
+#endif
         if(!test)guide.Mark(bmpGraphics,area.X+origin.X,area.Y+origin.Y);
         float drawX=(float)(kitten.x-origin.X), drawY=(float)(kitten.y-origin.Y);
         var pose = new Pose
@@ -63,7 +90,7 @@ partial class DesktopCat
         if (kitten.ball)
         {
             V grip = model.Grip;
-            pose.ball = new PointF(drawX + (float)(grip.x * unit), drawY + (float)((grip.y + 6) * unit));
+            pose.ball = new PointF(drawX + (float)(grip.x * unit), drawY + (float)(grip.y * unit));
         }
 
         return pose;
@@ -86,6 +113,25 @@ partial class DesktopCat
         float drawY = (float)(y - oy);
 
         ClearDib();
+#if PAW_CARD_LAB
+        model.CardReduced=reducedMotion;
+        model.Preview=!test&&DesktopRole.Kind==Partner.Cat&&DesktopRole.Id==id
+            ?(PetLook?)CardCloset.Display(id,(Outfits.Fitting??Outfits.Saved)[id]):null;
+        model.CardState=kitten.state;
+        model.CardRestWalk=carryRestGlow;
+        model.CardSmartTip=SmartTip(x,y,unit);
+        model.CardSeconds=kitten.CardSeconds;
+        model.DeferCardGlow=model.Preview.HasValue&&model.Preview.Value.CardAura!=0&&
+            model.CardSeconds<0&&guide.KeepClear&&DesktopRole.Spot==Partner.Classic;
+        var room=cardPanels!=null&&!cardPanels.Staggered?area:panelWork;
+        // DrawDirect has not loaded this frame's look yet. Include a plain
+        // companion only at the edges of an offset display layout.
+        bool guardAccents=cardPanels!=null&&cardPanels.Staggered||
+            model.Preview.HasValue&&Cat.CardShapeKey(id,model.Preview.Value)!=0;
+        model.CardAccentRoom=test||!guardAccents?RectangleF.Empty:new RectangleF(
+            (float)((room.Left-area.Left-x)/unit),(float)((room.Top-area.Top-y)/unit),
+            room.Width/unit,room.Height/unit);
+#endif
         model.DrawDirect(dibPixels, side, bmpGraphics, drawX, drawY, unit, id, posture, time);
         return new Point(ox,oy);
     }

@@ -305,6 +305,12 @@ internal sealed partial class Cat
         float cy = drawY + (y1 + y2) * .5f * unit;
         float rx = (Math.Abs(x1 - x2) * .5f + (float)(28 * shrink)) * unit;
         float ry = (Math.Abs(y1 - y2) * .5f + (float)(10.8 * shrink)) * unit;
+#if PAW_ANIMALS
+        if(WaterShadow){
+            StampSoftEllipse(pDstBase,side,cx,cy+4*unit,rx,ry,bodyAlpha/2);
+            return;
+        }
+#endif
         StampSoftEllipse(pDstBase, side, cx, cy, rx, ry, bodyAlpha);
         // The head casts a soft separate lobe. Keep it on the ground while
         // the ears, muzzle and paws bob above it.
@@ -389,6 +395,7 @@ internal sealed partial class Cat
         else
 #endif
         Build();
+        invYarnR=1.0/Math.Max(1,yarnRadius);
 
         // Direct pure-unsafe soft contact shadow (zero GDI+ overhead!)
         ShadowDirect((int*)dibPixels, side, drawX, drawY, unit);
@@ -519,6 +526,9 @@ internal sealed partial class Cat
         }
         bool hasAccents = p.slapL > .02 || p.slapR > .02 || p.spinner > .02 || p.snooze > .02 ||
             p.hearts > .02 || p.stars > .02 || p.call > .02 || yarnRadius >= 3;
+#if PAW_CARD_LAB
+        hasAccents |= look.Myth!=0 || look.CardAura!=0 || CardSeconds>=0 && look.CardTrick!=0;
+#endif
         if (hasAccents)
         {
             g.ResetTransform();
@@ -531,6 +541,14 @@ internal sealed partial class Cat
     // A single preference for desktop, live preview, and generated portraits.
     // Keep the same clearing bounds when switching while animating.
     internal static bool BodyOutline=true;
+    bool RenderOutline {
+        get {
+#if PAW_CARD_LAB
+            if(OnPlinth)return false;
+#endif
+            return BodyOutline;
+        }
+    }
     internal static bool ReadOutline(int[] values)
     {
         return values.Length<18 || values[14]!=2 || values[17]!=0;
@@ -539,7 +557,7 @@ internal sealed partial class Cat
     // Grow the union of all parts once using fast branch-free horizontal runs.
     unsafe void Outline(int color)
     {
-        if(!BodyOutline)return;
+        if(!RenderOutline)return;
         fixed (byte* pParts = parts)
         fixed (int* pPix = pixels)
         {
@@ -651,6 +669,9 @@ internal sealed partial class Cat
             // The coverage sums are dead now. Reuse this worker's rows for
             // the normal/light pass without allocating another image plane.
             float* light=RasterNative.Active==null?null:(float*)scratch;
+#if PAW_CARD_LAB
+            if(OnPlinth)light=null;
+#endif
             if (light!=null)
             {
                 int start=yStart*w+xMin;
@@ -671,6 +692,12 @@ internal sealed partial class Cat
                     byte id = *bp;
                     if (id == 0) continue;
                     float zc = *dp;
+#if PAW_CARD_LAB
+                    if(OnPlinth){
+                        *ip=StudioTint(qx,qy,zc,id,bp,dp,gap,gapW);
+                        continue;
+                    }
+#endif
                     double shade;
 #if PAW_RUST
                     if (light!=null) shade=light[rowOff+x]-.58;

@@ -279,6 +279,12 @@ internal sealed partial class Cat
             double phase=t*4.57;
             double wag=-(wave*Math.Cos(phase)-step*Math.Sin(phase))*7.5;
             double shift=(1-p.cradle.z)*12.54*Math.Sin(beat*1.58+t*.85);
+            if(animal.Guest==GroveKind.Axolotl){
+                // The undulation travels back from the hips, with a
+                // longer excursion at the fin tip than at the tail base.
+                wag=-(wave*Math.Cos(phase)+step*Math.Sin(phase))*(11.4+2.8*t);
+                shift*=.28;
+            }
             double r=animal.Fluff*(.784+.332*Math.Sin(t*Math.PI*1.61))*(1-.78*Ease.Ramp(t,.49,1));
             V q=hips+body.Project(t*(wag+shift),-2.4*t+1.68*Math.Sin(beat*3.12)*t*t,-animal.Length*t);
             q=AboveFloor(q,r);
@@ -302,6 +308,25 @@ internal sealed partial class Cat
         V start=(front?chest:hips)+side*(gecko?6.86:10.72);
         V foot=paws[i]+body.up*.69;
         V bend=V.Mix(start,foot,.45);
+        if(gecko&&Grove.Swimmer(animal.Guest)){
+            double extend=front?(i==0?p.wristL:p.wristR):0;
+            bend+=side*(4.91+2.2*(1-p.cradle.z))+body.nose*(front?-4.6:3.1);
+            if(front&&p.stretch>0)bend+=(side*2.6-body.up*3.9)*p.stretch;
+            Chain(start,bend,foot,4.37,1.73,Leg+i,10);
+            bool turtle=animal.Guest==GroveKind.Turtle;
+            double sweep=turtle?1.5+.48*p.cradle.y:1.95+.59*p.cradle.z;
+            double fanAngle=Ease.Mix(sweep,.36,extend);
+            if(front&&p.stretch>0)fanAngle=Ease.Mix(fanAngle,turtle?-.52:-.36,Ease.Smooth(p.stretch));
+            var fan=body.Turn(n*fanAngle,.063,-n*.22);
+            Oval(foot,fan,turtle?3.71:2.61,1.81,turtle?5.9:3.16,WFoot);
+            int toes=turtle||!front?5:4;
+            for(int k=0;k<toes;k++){
+                double t=k-.5*(toes-1);
+                V fingertip=foot+fan.Project(t*1.63,-.48,5.67-.58*Math.Abs(t));
+                Line3(foot+fan.Project(t*.8,0,1),fingertip,.74,WFoot);
+            }
+            return;
+        }
         if(!gecko&&!front){
             double extended=Ease.Ramp((foot-start).Dot(body.nose),-14,-32);
             V thigh=V.Mix(hips+side*17.23+body.nose*3.5+body.up*.6,bend+side*4.1,extended);
@@ -551,6 +576,11 @@ internal sealed partial class Cat
                 int c=Blend(baseCol,patternPaint,Math.Max(edge,.8*Ease.Ramp(veins,.072,.012)));
                 if(uv>.606&&uv<.886&&Math.Abs(Ease.Fraction(z*3.03)-.5)<.23)c=RGB(0xfff1cb);
                 return c;
+            }
+            if(animal.Guest==GroveKind.Firefly){
+                double vein=Ease.Pulse(z-.31*x,.17,.11);
+                int membrane=Blend(RGB(0xd5dfd8),RGB(0x73929b),Math.Max(.64*vein,Ease.Ramp(uv,.53,.96)));
+                return Blend(membrane,fur,.12);
             }
             int fill=animal.Gait==GaitType.Ladybird?RGB(0xc4e4dd):bellyPaint;
             return Blend(fill,RGB(0xffffff),.16+.65*Ease.Ramp(uv,.61,.96));

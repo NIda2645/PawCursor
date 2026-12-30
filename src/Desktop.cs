@@ -12,15 +12,22 @@ using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyTitle("PawCursor")]
 [assembly: System.Reflection.AssemblyProduct("PawCursor")]
+#if PAW_RELEASE_CHANNEL
+[assembly: System.Reflection.AssemblyVersion("2.6.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("2.6.0.0")]
+#else
 [assembly: System.Reflection.AssemblyVersion("2.5.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("2.5.0.0")]
+#endif
 
-#if PAW_ANIMAL_LAB
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+[assembly: System.Reflection.AssemblyInformationalVersion("2.5.0-cards-local.15")]
+#elif PAW_ANIMAL_LAB
 [assembly: System.Reflection.AssemblyInformationalVersion("2.5.0-animals-local.1")]
 #elif PAWCURSOR_PREVIEW
 [assembly: System.Reflection.AssemblyInformationalVersion("2.4.3-redpanda-preview.1")]
 #else
-[assembly: System.Reflection.AssemblyInformationalVersion("2.5.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("2.6.0")]
 #endif
 partial class DesktopCat : Form
 {
@@ -75,6 +82,12 @@ partial class DesktopCat : Form
     }
     protected override void WndProc(ref Message m)
     {
+        // Re-read work area and scale on the next draw after a display,
+        // taskbar or DPI change, without reallocating from inside WndProc.
+#if PAW_CARD_LAB
+        if(m.Msg==0x2b1||m.Msg==0x218)PackWindowMessage(m.Msg,m.WParam.ToInt32());
+#endif
+        if(m.Msg==0x007e || m.Msg==0x001a || m.Msg==0x02e0)displayChanged=true;
         if (m.Msg == 0xff)
             ReadWheel(m.LParam);
         if (m.Msg == 0x0312 && m.WParam.ToInt32() == 1)
@@ -109,7 +122,7 @@ partial class DesktopCat : Form
     readonly LaserOverlay laserOverlay = new LaserOverlay();
     readonly Icon icon,smallIcon;
     readonly bool test;
-    bool hotkeyRegistered, firstRun;
+    bool hotkeyRegistered, firstRun, loginStart;
     [StructLayout(LayoutKind.Sequential)]
     struct Device
     {
@@ -133,8 +146,21 @@ partial class DesktopCat : Form
             return;
         }
         if (paused || legacy || menuOpen || studio.Visible || clock.Elapsed.TotalSeconds < ignoreThrough) return;
+        int delta=(flags&0x400)!=0?BitConverter.ToInt16(rawBuf,pos+2):0;
+        bool active=!gameHidden;
+        if(gameHidden)
+        {
+            if(pressed==0 && delta==0)return;
+            var cursor=new CursorState{size=Marshal.SizeOf(typeof(CursorState))};
+            active=GetCursorInfo(ref cursor) && CursorShowing(cursor);
+        }
+        QueuePointer(pressed,delta,active);
+    }
+    void QueuePointer(int pressed,int delta,bool active)
+    {
+        if(!active){gameButtons|=pressed;return;}
         rawPress |= pressed;
-        if ((flags & 0x400) != 0) wheel -= BitConverter.ToInt16(rawBuf, pos + 2);
+        wheel -= delta;
         if (timer.Interval > 12 && (pressed != 0 || wheel != 0 || !roster.Current.Fixed)) timer.Interval = 10;
     }
 
@@ -142,9 +168,11 @@ partial class DesktopCat : Form
     static readonly int[] levels = { 0, 15, 35, 65, 100 };
     readonly Effects effects;
     readonly HashSet<string> seen = new HashSet<string>();
-    // A test build can read existing choices on first launch, but never
-    // writes in the installed application's profile or shares its exit event.
-#if PAW_ANIMAL_LAB
+    // Album previews use a separate profile. Releases keep the 2.x profile.
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+    internal const string Edition="PawCursor   ·   伙伴卡册";
+    const string Profile="PawCursor-CardLab", Channel=@"Local\PawCursor.CardLab.", ProductLabel="PawCursor Card Lab";
+#elif PAW_ANIMAL_LAB
 #if PAW_PACKS
     internal const string Edition="PawCursor   ·   林间小队";
     const string Profile="PawCursor-GrovePreview", Channel=@"Local\PawCursor.AnimalLab.", ProductLabel="PawCursor Animal Lab";
@@ -156,13 +184,14 @@ partial class DesktopCat : Form
     internal const string Edition="PawCursor   2.4  ·  Red Panda";
     const string Profile="PawCursorFusion-RedPanda", Channel=@"Local\PawCursor.RedPanda.", ProductLabel="PawCursor Red Panda";
 #else
-    internal const string Edition="PawCursor   2.5.0";
+    internal const string Edition="PawCursor   2.6.0";
     const string Profile="PawCursorFusion", Channel=@"Local\PawCursor.Fusion.", ProductLabel="PawCursor";
 #endif
+    internal static WindowsStartup StartupSettings(){return WindowsStartup.ForUser(Profile,ProductLabel);}
     readonly string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Profile, "settings.txt");
     static string ReadPreference(string local)
     {
-#if PAWCURSOR_PREVIEW
+#if PAWCURSOR_PREVIEW && !PAW_CARD_LAB
         if(!File.Exists(local))
         {
             string baseDir=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -283,15 +312,22 @@ partial class DesktopCat : Form
     }
     void SyncStudio()
     {
+#if PAW_CARD_LAB
+        if(cards!=null)cards.SetHostSound(paused,roster.Muted);
+        if(studio.Lounge!=null)studio.Lounge.SetHostVolume(levels[roster.Levels[roster.Active]]);
+#endif
         UpdateTrayHint();
         studio.SyncState(BuildStudioState(dpi));
     }
     void ToggleStudio()
     {
         if (test || IsDisposed) return;
+#if PAW_CARD_LAB
+        if(cards!=null){if(!cards.IsDisposed)cards.Activate();return;}
+#endif
         if (studio.Visible)
         {
-            if(studio.Trying)studio.EndTry();else studio.HidePanel();
+            ToggleExistingStudio(studio);
             return;
         }
         Point pt = Cursor.Position;
@@ -299,8 +335,34 @@ partial class DesktopCat : Form
         uint dx, dy;
         float monDpi = GetDpiForMonitor(mon, 0, out dx, out dy) == 0 ? dx / 96f : 1f;
         Rectangle work = Screen.FromPoint(pt).WorkingArea;
+#if PAW_CARD_LAB
+        PrepareHomePage();
+#endif
         studio.OpenNear(pt, work, BuildStudioState(monDpi));
     }
+    internal static void ToggleExistingStudio(StudioWindow editor)
+    {
+        if(editor.Trying)editor.EndTry();
+#if PAW_CARD_LAB
+        else if(editor.PendingAtLaunch)editor.Activate();
+#endif
+        else editor.HidePanel();
+    }
+#if PAW_CARD_LAB
+    // Run on the UI thread, after the current click/timer has finished.
+    // An existing card room or pending Studio draft must stay intact.
+    void ReopenCardLab()
+    {
+        if(test||shuttingDown||IsDisposed||studio.IsDisposed)return;
+        RouteManualOpen(cards,studio.Visible?studio:null,ShowStudioHome);
+    }
+    internal static void RouteManualOpen(CardRoom active,StudioWindow editor,Action open)
+    {
+        if(active!=null){if(!active.IsDisposed)active.Activate();return;}
+        if(editor!=null&&editor.PendingAtLaunch){editor.Activate();return;}
+        open();
+    }
+#endif
     void SaveOptions()
     {
         if (test)
@@ -327,6 +389,7 @@ partial class DesktopCat : Form
         lang = Locale.Detect();
         string source = ReadPreference(config);
         firstRun = !test && !File.Exists(source);
+#if !PAW_CARD_LAB || PAW_RELEASE_CHANNEL
         if (!File.Exists(source))
         {
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PawCursor");
@@ -339,6 +402,7 @@ partial class DesktopCat : Form
             else if (File.Exists(legacy))
                 source = legacy;
         }
+#endif
         if (!test && File.Exists(source))
         {
             try
@@ -403,13 +467,13 @@ partial class DesktopCat : Form
             catch (Exception) {/* Invalid or unavailable settings use defaults. */}
         }
         LoadPartners(volume);
-#if PAW_ANIMAL_LAB
+#if PAW_ANIMAL_LAB && !PAW_CARD_LAB
             if(!test && !File.Exists(PartnerFile))
             {
                 roster.Select(Partner.New(Partner.Cat,0));
             SyncCoat();firstRun=true;
         }
-#elif PAWCURSOR_PREVIEW
+#elif PAWCURSOR_PREVIEW && !PAW_CARD_LAB
         if(!test && !File.Exists(PartnerFile))
         {
             roster.Select(Partner.New(Partner.Cat,Cat.RedPanda));
@@ -425,6 +489,9 @@ partial class DesktopCat : Form
         test = testing;
 #if PAW_ANIMALS
         if(!test)Outfits.Load(Path.GetDirectoryName(config));
+#if PAW_CARD_LAB
+        if(!test)CardCloset.Live=new CardCloset(Path.GetDirectoryName(config));
+#endif
 #endif
         quit = stop;
         openRequested = reopen;
@@ -506,6 +573,9 @@ partial class DesktopCat : Form
         FormClosed += delegate
         {
             shuttingDown = true;
+#if PAW_CARD_LAB
+            EndCompanionPacks();
+#endif
             CursorToys.Restore();
             laserOverlay.HideOverlay();
             EndRenderer();
@@ -526,8 +596,14 @@ partial class DesktopCat : Form
             }
             timer.Start();
             started = true;
+#if PAW_CARD_LAB
+            StartCompanionPacks();
+#endif
             if (!test && (firstRun || !File.Exists(config))) SaveOptions();
-            if (!test && (openOnLaunch || legacy || firstRun && !startOnDesktop)) ToggleStudio();
+            if (!test && !studio.Visible && WindowsStartup.ShowStudio(loginStart,openOnLaunch,legacy,firstRun,startOnDesktop)) ToggleStudio();
+#if PAW_CARD_LAB
+            if(!test && !startOnDesktop)BeginInvoke((Action)ReopenCardLab);
+#endif
         }
         catch (Exception ex) { Fail(ex); }
     }
@@ -575,6 +651,9 @@ partial class DesktopCat : Form
                 hotkeyRegistered = false;
             }
             shuttingDown=true;
+#if PAW_CARD_LAB
+            EndCompanionPacks();
+#endif
 #if PAW_PACKS
             StopPackages();
 #endif
@@ -638,6 +717,14 @@ partial class DesktopCat : Form
     {
         return GetAsyncKeyState(button) < 0;
     }
+    static int MouseButtonsDown()
+    {
+        return (Down(1)?1:0)|(Down(2)?2:0)|(Down(4)?4:0);
+    }
+    static int VolumeKey()
+    {
+        return Down(0xAF)?1:Down(0xAE)?-1:Down(0xAD)?-2:0;
+    }
     Input Sample(CursorState cursor)
     {
         double now = clock.Elapsed.TotalSeconds;
@@ -672,7 +759,19 @@ partial class DesktopCat : Form
             }
             return input;
         }
-        int buttons = (Down(1) ? 1 : 0) | (Down(2) ? 2 : 0) | (Down(4) ? 4 : 0);
+        ReadActions(ref input,cursor,MouseButtonsDown(),VolumeKey());
+        return input;
+    }
+    void ReadActions(ref Input input,CursorState cursor,int buttons,int vol)
+    {
+        double now=input.time;
+        // Only a fresh raw press or an observed release can end a held
+        // game button. With polling alone, don't replay an ambiguous hold.
+        gameButtons&=buttons;
+        if(rawListening)gameButtons&=~rawPress;
+        buttons&=~gameButtons;
+        if(gameVolume==vol)vol=0;
+        else gameVolume=0;
         int edge = rawListening ? rawPress : (buttons & ~priorButtons);
         rawPress=0;
         if (now < ignoreThrough) { edge=wheel=0; buttons=0; }
@@ -681,7 +780,7 @@ partial class DesktopCat : Form
         {
             ToggleStudio();
             wheel = 0;
-            return input;
+            return;
         }
         if ((edge & 1) != 0)
             anchor = cursor.pos;
@@ -704,14 +803,12 @@ partial class DesktopCat : Form
         input.textPointer=cursor.cursor==Cursors.IBeam.Handle;
         input.menu=systemMenu;
         input.busy = cursor.cursor == Cursors.WaitCursor.Handle || cursor.cursor == Cursors.AppStarting.Handle;
-        int vol = Down(0xAF) ? 1 : Down(0xAE) ? -1 : Down(0xAD) ? -2 : 0;
         if (vol != 0 && (priorVol != vol || now - lastVolume > .28))
         {
             input.volume = vol;
             lastVolume = now;
         }
         priorVol = vol;
-        return input;
     }
     void Tick(object sender, EventArgs args)
     {
@@ -728,9 +825,25 @@ partial class DesktopCat : Form
         }
         if (!test)
         {
-            if (desktopRequested.WaitOne(0) && studio.Visible && !legacy)studio.HidePanel();
-            if (openRequested.WaitOne(0)) { if(studio.Visible)studio.Activate();else ToggleStudio(); }
+            if (desktopRequested.WaitOne(0) && studio.Visible && !legacy)
+            {
+#if PAW_CARD_LAB
+                if(cards==null&&!studio.PendingAtLaunch)
+#endif
+                studio.HidePanel();
+            }
+            if (openRequested.WaitOne(0))
+            {
+#if PAW_CARD_LAB
+                BeginInvoke((Action)ReopenCardLab);
+#else
+                if(studio.Visible)studio.Activate();else ToggleStudio();
+#endif
+            }
             if (clock.Elapsed.TotalSeconds>=legacyPoll) CheckLegacy(false);
+#if PAW_CARD_LAB
+            TickPacks();
+#endif
             if (legacy || paused || PanelOpen || menuOpen || shuttingDown) return;
             if (SuspendForFullscreen())return;
         }
@@ -739,8 +852,15 @@ partial class DesktopCat : Form
         try
         {
             var cursor = new CursorState { size = Marshal.SizeOf(typeof(CursorState)) };
-            bool visible = GetCursorInfo(ref cursor) && cursor.flags == 1;
+            bool known = GetCursorInfo(ref cursor);
+            bool visible = known && CursorShowing(cursor);
             Partner role=DesktopRole;
+            if(!test && (gameHidden || !visible) && !studio.Visible &&
+                SuspendForPointer(known,cursor,role,fullscreenAt))
+            {
+                gameButtons=MouseButtonsDown();gameVolume=VolumeKey();
+                return;
+            }
             // Windows often hides the pointer while typing. Keep animating
             // at the previous location instead of withdrawing both windows.
             if (visible) { lastPointer=cursor.pos; havePointer=true; }
@@ -748,7 +868,6 @@ partial class DesktopCat : Form
             var input = Sample(cursor);
             if(!test && role.Spot==Partner.Classic)
             {
-                visible=visible && cursor.cursor!=IntPtr.Zero;
                 input.obscured=visible && ReservedSurface(cursor.pos,input.time);
                 input.precision|=visible && !OrdinaryCursor(cursor.cursor);
             }
@@ -765,7 +884,7 @@ partial class DesktopCat : Form
                 count++;
                 return;
             }
-            input.reset |= RefreshWorkArea(role,input.pointer);
+            input.reset |= RefreshWorkArea(role,input);
             ObserveBackground(input,role,input.reset);
             area=pocketArea;
             if(input.reset)CreateSurface();
@@ -773,7 +892,10 @@ partial class DesktopCat : Form
             if (IsDisposed || paused || !ready)
                 return;
             if(test || (guide.Audible && !studio.Visible))
-#if PAW_ANIMALS
+#if PAW_CARD_LAB
+                effects.CardStep(test?coat:role.Id,test?new PetLook():CardCloset.Display(role.Id,(Outfits.Fitting??Outfits.Saved)[role.Id]),
+                    pose.state,input.time,pose.hit,pose.voice,pose.motionCue,kitten.ShoreQuiet);
+#elif PAW_ANIMALS
                 effects.PartnerStep(test?coat:role.Id,pose.state,input.time,pose.hit,pose.voice,pose.motionCue);
 #else
                 effects.Step(pose.state, input.time, Cat.UsesChirp(test?coat:role.Id), pose.hit, pose.voice, pose.motionCue);
@@ -843,7 +965,12 @@ partial class DesktopCat : Form
             }
         }
         catch (Exception ex) { Fail(ex); }
-        finally { drawing = false; }
+        finally {
+#if PAW_CARD_LAB
+            if(giving!=null)timer.Interval=16;
+#endif
+            drawing = false;
+        }
     }
     void VerifyFrame(Pose pose)
     {
@@ -872,10 +999,69 @@ partial class DesktopCat : Form
             bitmap.Save(Path.Combine(dir, count.ToString("D3") + ".png"), ImageFormat.Png);
         }
     }
+    // Exit is also our single-instance marker. Only publish it once both
+    // receivers are held, or a short-lived second launch can lose its signal.
+    sealed class LaunchSignals : IDisposable
+    {
+        readonly string channel;
+        bool owner;
+        internal readonly EventWaitHandle Open,Desktop;
+        internal EventWaitHandle Quit {get;private set;}
+        internal LaunchSignals(string channel)
+        {
+            this.channel=channel;
+            Open=new EventWaitHandle(false,EventResetMode.AutoReset,channel==null?null:channel+"Open");
+            try {Desktop=new EventWaitHandle(false,EventResetMode.AutoReset,channel==null?null:channel+"Desktop");}
+            catch {Open.Dispose();throw;}
+        }
+        internal bool Claim()
+        {
+            // A manual launch may follow --exit before the old tray's
+            // next tick. Let it finish releasing the instance marker.
+            EventWaitHandle closing;
+            if(channel!=null && EventWaitHandle.TryOpenExisting(channel+"Closing",out closing))
+                using(closing)closing.WaitOne(1800);
+            bool created;
+            Quit=new EventWaitHandle(false,EventResetMode.AutoReset,channel==null?null:channel+"Exit",out created);
+            owner=created;
+            return created;
+        }
+        internal void NotifyExisting(bool login,bool exiting,bool desktopOnly)
+        {
+            // A delayed Windows login must leave an existing studio alone.
+            if(login)return;
+            if(!exiting){
+                if(desktopOnly)Desktop.Set();
+                else Open.Set();
+                return;
+            }
+            if(channel==null){Quit.Set();return;}
+            // Only a caller requesting shutdown creates the temporary
+            // acknowledgement. Bound the wait for unresponsive older builds.
+            using(var closed=new EventWaitHandle(false,EventResetMode.ManualReset,channel+"Closing"))
+            {
+                Quit.Set();
+                Quit.Dispose();Quit=null;
+                closed.WaitOne(1800);
+            }
+        }
+        public void Dispose()
+        {
+            if(Quit!=null)Quit.Dispose();
+            Desktop.Dispose();
+            Open.Dispose();
+            EventWaitHandle closed;
+            if(owner && channel!=null && EventWaitHandle.TryOpenExisting(channel+"Closing",out closed))
+                using(closed)closed.Set();
+            owner=false;
+        }
+    }
     [STAThread]
     static int Main(string[] args)
     {
         bool test = args.Length == 1 && args[0] == "--test";
+        bool login;
+        if(!WindowsStartup.Parse(args,Profile,out login))return 0;
         try
         {
             try
@@ -883,15 +1069,14 @@ partial class DesktopCat : Form
                 SetProcessDpiAwarenessContext(new IntPtr(-4));
             }
             catch (EntryPointNotFoundException) { SetProcessDPIAware(); }
-            bool created;
             bool exiting=Array.IndexOf(args,"--exit")>=0;
-            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Exit", out created))
-            using (var open = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Open"))
-            using (var desktop = new EventWaitHandle(false, EventResetMode.AutoReset, test ? null : Channel+"Desktop"))
+            bool desktopOnly=WindowsStartup.DesktopMode(login,args);
+            using (var signals=new LaunchSignals(test?null:Channel))
             {
+                bool created=signals.Claim();
                 if (exiting || !created)
                 {
-                    if (!created) { if(exiting) quit.Set(); else if(Array.IndexOf(args,"--desktop")>=0) desktop.Set(); else open.Set(); }
+                    if(!created)signals.NotifyExisting(login,exiting,desktopOnly);
                     return 0;
                 }
                 Application.EnableVisualStyles();
@@ -902,12 +1087,13 @@ partial class DesktopCat : Form
                 if(!test)InitializePackages();
 #endif
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-                using (var app = new DesktopCat(quit,open,test))
+                using (var app = new DesktopCat(signals.Quit,signals.Open,test))
                 {
-                    app.desktopRequested=desktop;
+                    app.desktopRequested=signals.Desktop;
+                    app.loginStart=login;
                     app.openOnLaunch=Array.IndexOf(args,"--studio")>=0;
-                    app.startOnDesktop=Array.IndexOf(args,"--desktop")>=0;
-#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB
+                    app.startOnDesktop=desktopOnly;
+#if PAWCURSOR_PREVIEW || PAW_ANIMAL_LAB || PAW_CARD_LAB
                     if(!test && !app.startOnDesktop)app.openOnLaunch=true;
 #endif
                     Application.Run(app);

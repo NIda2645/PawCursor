@@ -97,6 +97,10 @@ sealed partial class Effects
     void ChooseVoice(int family,int id){
         if(Volume==0)return;
         int profile=(family<<16)|id;
+#if PAW_CARD_LAB
+        // Several card companions intentionally use the same animation rig.
+        if(family==Partner.Cat&&cardPersona>0)profile=40000+cardPersona;
+#endif
 #if PAW_PACKS
         var item=family==0?PawCatalog.Get(id):null;
         string digest=item==null?null:item.Digest;
@@ -112,6 +116,10 @@ sealed partial class Effects
             var evict=new List<string>();
             foreach(string key in players.Keys)if(key[0]=='@')evict.Add(key);
             foreach(string key in evict)players.Remove(key);
+#if PAW_CARD_LAB
+            if(family==Partner.Cat&&cardPersona>0)CardBank(cardPersona);
+            else
+#endif
             if(family==0)AnimalBank(id);
             else DollBank(family,id);
             soundProfile=profile;
@@ -162,8 +170,9 @@ sealed partial class Effects
         byte[] landing=cat?players["drop"]:texture.Make(1,Volume);
         byte[] brush=cat?players["rub"]:texture.Make(2,Volume);
         byte[] movement=cat?players["tumble"]:texture.Make(3,Volume);
-        bool glides=wings||name=="snake";
-        byte[] motion=glides?call:movement;
+        bool swims=spec!=null&&Grove.Swimmer(spec.Guest);
+        bool glides=wings||name=="snake"||swims;
+        byte[] motion=swims?movement:glides?call:movement;
         // Only a Syrian hamster uses the original crunchy seed sample.
         // The smaller species have shorter, individually textured bites.
         byte[] seed=source=="mouse"?Resource("seed",Volume):brush;
@@ -174,6 +183,12 @@ sealed partial class Effects
         Mix("left",L(impact,m,.87),L(brush,m,.28,.014));
         Mix("right",L(impact,m*.919,.97),L(landing,m,.43,.022));
         Mix("double",L(impact,m,.92),L(impact,m*.87,.84,Math.Min(.11,gap)),L(landing,m,.49,.116));
+#if PAW_CARD_LAB
+        if(spec!=null&&spec.Group=="birds")
+            Mix("wings",L(movement,m*1.09,.34),L(brush,m*1.08,.32,.057));
+        if(swims)SwimStart(spec.Guest,motion,brush,note);
+        else
+#endif
         if(glides)
             Mix("step",L(motion,note*1.09,gain*.46),L(brush,m*1.1,.39,.071));
         else
@@ -187,20 +202,23 @@ sealed partial class Effects
             GroveGesture(spec.Guest,call,brush,impact,note,gain);
         else
 #endif
-            Mix("rub",L(mouse?seed:motion,m*.943,.75*gain),L(impact,m*1.064,.59,.174),L(impact,m*.944,.64,.402),
+        // A swimming guest already has contacts timed to its own gesture.
+        // Keep the generic glide sound for unprofiled wings and snakes.
+        if(glides)Mix("rub",L(call,note*.967,.89*gain),L(brush,m,.381,.228));
+        else Mix("rub",L(mouse?seed:motion,m*.943,.75*gain),L(impact,m*1.064,.59,.174),L(impact,m*.944,.64,.402),
                 L(impact,m*1.064,.48,.632),L(impact,m*.941,.43,.856));
         if(mouse&&source!="mouse")
             Mix("rub",L(brush,1.08*m,.7),L(impact,1.55*m,.46,gap),L(brush,1.23*m,.77,2.04*gap),L(impact,1.45*m,.49,3*gap),L(brush,m,.75,4.4*gap),L(seed,1.35*m,.49,7.5*gap));
         if(name=="chick")Mix("rub",L(impact,1.27*m,.91),L(impact,1.41*m,.82,.255),L(impact,1.32*m,.74,.535));
         if(name=="dog"||name=="fox")Mix("rub",L(brush,.86*m,.81),L(impact,m,.74,.08),L(impact,1.03*m,.59,.137),L(brief,1.07*note,.50*gain,.289));
         if(wet)Mix("rub",L(call,.918*note,.818*gain),L(impact,.92*m,.38,.021));
-        if(glides)Mix("rub",L(call,note*.967,.89*gain),L(brush,m,.381,.228));
         Mix("happy",L(laugh,note*(milk?.915:1.036),gain*(milk?.79:.845)),L(movement,m,.36,.086));
         Mix("love",L(brief,note*.95,.69*gain),L(brush,shape,.37,.101));
         Mix("nap",L(movement,shape*.48*breath,.29),L(brush,shape*.34*breath,.23,.60));
         if(name=="duck"){
             Mix("reply",L(call,note,.92),L(call,note*.935,.73,.438));
-            Mix("rub",L(brush,.76,.74),L(landing,1.29,.59,.158),L(brush,.914,.78,.395),L(impact,1.49,.48,.58));
+            Mix("rub",L(brush,.76*shape,.74),L(landing,1.29*shape,.59,.158),
+                L(brush,.914*shape,.78,.395),L(impact,1.49*shape,.48,.58));
         }
         if(name=="parrot"||name=="crow"||name=="sparrow"){
             double wait=name=="sparrow"?.178:.335;
@@ -228,6 +246,10 @@ sealed partial class Effects
     // visible contact within the gesture, not at the initial button press.
     void GroveGesture(GroveKind kind,byte[] call,byte[] brush,byte[] tap,double note,double gain){
         switch(kind){
+            case GroveKind.Axolotl:
+                Mix("rub",L(brush,note,.32,.16),L(call,note,.62,.51),L(brush,note*.86,.41,1.74));break;
+            case GroveKind.Turtle:
+                Mix("rub",L(brush,note*.77,.41,.14),L(call,note*1.09,.62,1.08),L(brush,note,.34,1.83));break;
             case GroveKind.Seal:
                 Mix("rub",L(call,note,.71,.36),L(tap,note,.5,.90),L(tap,note*.96,.45,1.46),L(tap,note*1.06,.43,2.01));break;
             case GroveKind.Shark:
@@ -334,9 +356,19 @@ sealed partial class Effects
         bool fresh=state!=previous;
         Step(state,now,Cat.UsesChirp(id),hit,voice,motionCue);
         if(!walk)pendingStep=false;
+#if PAW_CARD_LAB
+        if(shoreQuiet&&pendingStep){
+            if(cardPersona!=0||!players.ContainsKey("@wings"))pendingStep=false;
+        }
+#endif
         if(hit!=0||voice||motionCue!=null||now-lastVoice<.4||now-lastPat<.22)return;
         if(pendingStep&&now-movedAt>.13){
-            Play("step");stepAt=now;pendingStep=false;
+#if PAW_CARD_LAB
+            Play(shoreQuiet?"wings":"step");
+#else
+            Play("step");
+#endif
+            stepAt=now;pendingStep=false;
         }
         if(fresh&&state=="startle")Play("chirp");
     }

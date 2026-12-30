@@ -111,6 +111,9 @@ internal sealed partial class Cat
             double t=(double)j/Segments;
             double fluff=(.78+.22*Math.Sin(Math.PI*t))*(1-.56*Ease.Ramp(t,.53,1));
             double r=animal.Fluff*fluff*(1+p.cradle.z*.25);
+#if PAW_CARD_LAB
+            if(p.shoreSwim>0)tail[j]=ShoreBrush(t,tail[j]);
+#endif
             tail[j]=AboveFloor(tail[j],r);
             tailBase[j]=Blend(fur,end,(isFerret?.26:.05)+(isFerret?.74:.95)*Ease.Ramp(t,.15,.91));
             if(j>0)Round(V.Mix(tail[j-1],tail[j],.5),r,Tail+j);

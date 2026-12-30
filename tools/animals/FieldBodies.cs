@@ -53,14 +53,18 @@ internal sealed partial class Cat
         }
         if(k==GroveKind.Platypus){
             V end=AboveFloor(root+body.Project(19.58+sweep,3.01*p.gesture-16.25,-23.5),4.79);
+#if PAW_CARD_LAB
+            if(p.shoreSwim>0)end=ShorePaddle(root,end,false);
+#endif
             V axis=(end-root).Unit(body.nose*-1);
             V right=body.up.Cross(axis).Unit(body.side);
             Axes frame=new Axes(right,axis.Cross(right),axis);
-            Oval(V.Mix(root,end,.53),frame,10.93,5.31,(end-root).Length*.625,look[5]==0?GShade:GTip);
+            Oval(V.Mix(root,end,.53),frame,10.93,5.31,(end-root).Length*.625,PaddleMaterial(root,end,look[5]==0?GShade:GTip));
             Oval(V.Mix(root,end,.28),frame,8.93,5.64,(end-root).Length*.42,GCoat);
             return;
         }
         double fold=Ease.Limit(1-p.tuck*.56);
+        if(look.Print==PrintType.Ring)tail[0]=root;
         if(k==GroveKind.Pangolin){
             // Tapering overlapping scales continue from the hips. On a tuck
             // the distal plates fold forward and complete the front ring.
@@ -77,18 +81,20 @@ internal sealed partial class Cat
                 V sweepOut=body.side*(u*(1-u)*76*t*t);
                 V pos=AboveFloor(V.Mix(travel,tucked,u)+sweepOut,radius*.76);
                 Axes plate=body.Turn(Ease.Mix(-.19-.72*t,Math.PI*.5-angle,u),-.23+.16*u,0);
-                Oval(pos,plate,radius,radius*.77,6.36-2.47*t,i>=9?tip:i%2==0?FPlate:GCoat);
+                Oval(pos,plate,radius,radius*.77,6.36-2.47*t,RingNode(i>=9?tip:i%2==0?FPlate:GCoat,pos,i*2));
+                if(look.Print==PrintType.Ring&&i>0)tail[2*i-1]=V.Mix(tail[2*i-2],pos,.5);
             }
             return;
         }
         // Kangaroo tail counterbalances the paired hind feet on the hop.
         V last=root;
-        for(int j=1;j<=22;j++){
-            double t=j/22.0,r=11.43-9.36*t;
+        int steps=look.Print==PrintType.Ring?Segments:22;
+        for(int j=1;j<=steps;j++){
+            double t=j/(double)steps,r=11.43-9.36*t;
             V pos=V.Quad(root,root+body.Project(7,-14,-25),
                 root+body.Project(33.8*fold+sweep,-20.4+p.tiltTip*11,-42.9*fold),t);
             pos=AboveFloor(pos,r);
-            Line3(last,pos,r,t>.74?tip:GCoat);last=pos;
+            Line3(last,pos,r,RingNode(t>.74?tip:GCoat,pos,j));last=pos;
         }
     }
 

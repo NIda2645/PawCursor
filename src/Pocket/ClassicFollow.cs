@@ -24,16 +24,16 @@ namespace Pocket
 
         // Each desktop supplies native cursor classification. Keep clearance
         // out of the gait integrator, so yielding never changes the stride.
-        double opacity=1, padPress, away;
-        bool startedHere, downBefore;
-        Vec separation, bodyCenter, lastText;
+        double opacity=1, padPress, away, crossing;
+        bool startedHere, downBefore, wasStepping;
+        Vec separation, bodyCenter, lastText, stepFoot;
         public byte Opacity { get { return (byte)Math.Round(255*opacity); } }
         public void Track(ref FrameInput f,Vec cursor,double dpi,int flags,bool keepClear,bool movingUp)
         {
             double dt=MathEx.Clamp(f.dt,.001,.1);
             if(f.reset)
             {
-                startedHere=downBefore=false;
+                startedHere=downBefore=wasStepping=false;
                 held=away=ink=padPress=textTime=0;
                 separation=new Vec();
                 parked=bodyCenter=cursor;
@@ -108,6 +108,17 @@ namespace Pocket
                 if(f.press!=0 && (flags&NoMark)==0){click=cursor;ink=.12;}
             }
             if((flags&NoMark)!=0)ink=0;
+            // Use pointer speed, not frame distance. A hidden/text-selection
+            // interval leaves parked behind and must never count as a turn.
+            if(!keepClear || f.reset || hide || selecting || f.noPointer || dpi<=0)crossing=0;
+            else
+            {
+                Vec delta=cursor-parked;
+                double horizontal=Math.Abs(delta.X),vertical=Math.Abs(delta.Y);
+                double lateral=MathEx.Sat((horizontal-.90*vertical)/Math.Max(.15,horizontal*.51));
+                double slide=lateral*MathEx.Sat((horizontal/(dt*dpi)-78)/39);
+                crossing=MathEx.Damp(crossing,slide,28,dt);
+            }
             if(!hide && !selecting)parked=cursor;
             Anchor=parked;
             // Opt-in sidestep for editors. The default is to clear a field.
@@ -123,6 +134,8 @@ namespace Pocket
             // Adding the gap a second time would move the pad off its target.
             if(stepping)
             {
+                wasStepping=true;
+                stepFoot=foot;
                 separation=new Vec();
                 padPress=1;
                 return foot;
@@ -147,8 +160,30 @@ namespace Pocket
                 clearance=Math.Max(0,outline-span-room)*blend;
             }
             Vec desired=ray*clearance;
+            if(keepClear && !carrying && ray.Y>0 && span<36*unit)
+            {
+                // Near a crossing a radial offset can make the whole body
+                // orbit the pointer. Let the tip pass under the toes first.
+                double pull=MathEx.Sat((36-span/unit)/14)*crossing;
+                Vec above=new Vec(0,-offset.Y-ray.Y*room-8*unit);
+                desired+=(above-desired)*pull;
+            }
+            // The step borrows the whole clearance from the displayed foot.
+            // If the mouse moves away midway, the short lead snaps back into
+            // range in model space. Transfer the remaining gap back to the
+            // display offset so the visible body continues from its last step.
+            if(wasStepping&&!reset)
+            {
+                Vec exit=(stepFoot-foot).Limit(150*unit);
+                // Invert the contact pad compression below. Otherwise a
+                // release at full contact loses a whole pad in one frame.
+                double d=exit.Length;
+                if(d>.0001&&strike>0)exit+=exit*(strike*Math.Min(16*unit/d,1/Math.Max(.00001,1-strike)));
+                separation=exit-ray*room;
+            }
+            wasStepping=false;
             if(reset)separation=desired;
-            else if(!resting)separation+=(desired-separation)*(1-Math.Exp(-dt/.09));
+            else if(!resting)separation+=(desired-separation)*(1-Math.Exp(-dt/(.09-.042*crossing)));
             // As a paw lands, the paw pad itself marks the hotspot.
             // Never collapse the head clearance on an upward swat. Only
             // the small gap in front of the toe is within reach of a step.
@@ -281,12 +316,20 @@ namespace Pocket
             float cx=(float)(click.X-x),cy=(float)(click.Y-y);
             if(cx < -r-4 || cy < -r-4)return;
             int alpha=(int)(230*Math.Min(1,ink/.055));
-            using(var edge=new Pen(Color.FromArgb(alpha,24,27,39),(float)(3*dpi)))
-            using(var light=new Pen(Color.FromArgb(alpha,255,255,255),(float)(1.45*dpi)))
+            // The contact marker is already in device pixels. Pet accents
+            // may have left their translated, scaled model space active.
+            var state=g.Save();
+            try
             {
-                g.DrawEllipse(edge,cx-r,cy-r,2*r,2*r);
-                g.DrawEllipse(light,cx-r,cy-r,2*r,2*r);
+                g.ResetTransform();
+                using(var edge=new Pen(Color.FromArgb(alpha,24,27,39),(float)(3*dpi)))
+                using(var light=new Pen(Color.FromArgb(alpha,255,255,255),(float)(1.45*dpi)))
+                {
+                    g.DrawEllipse(edge,cx-r,cy-r,2*r,2*r);
+                    g.DrawEllipse(light,cx-r,cy-r,2*r,2*r);
+                }
             }
+            finally{g.Restore(state);}
         }
     }
 }

@@ -11,22 +11,22 @@ internal sealed partial class Cat
         // A hood that moves with the skull, and a second fan on the back.
         // Each quill tapers toward the tip. Skip the face and bearing surface.
         Oval(crown,face,22.75,17.8,15.54,GDetail);
-        for(int j=0;j<17;j++){
-            double a=(j-8)*.138;
+        for(int j=0;j<13;j++){
+            double a=(j-6)*.179+.036*Math.Sin(j*4.32);
             V n=face.up*Math.Cos(a)+face.side*Math.Sin(a);
             V basePt=crown+face.Project(20.98*Math.Sin(a),15.7*Math.Cos(a),2);
-            V end=basePt+n*(4.9+(j%2==0?1.6:0))-face.nose*2.8;
+            V end=basePt+n*(3.85+.91*Math.Sin(j*2.24))-face.nose*(4.8+1.12*Math.Sin(j*1.5));
             Chain(basePt,V.Mix(basePt,end,.65),end,3.44,.76,j%3==0?GShade:GDetail,4);
         }
         for(int ring=0;ring<3;ring++){
             double a=(.34+ring*.36);
             for(int j=0;j<=12;j++){
-                double phase=(j-6+.28*(ring%2))*.31;
+                double phase=(j-6+.46*(ring%2))*.31+.033*Math.Sin(j*1.97+ring);
                 V v=body.Project(Math.Sin(phase)*Math.Sin(a),Math.Cos(phase)*Math.Sin(a),-Math.Cos(a));
                 V start=roll+v*(width-2);
                 // Lay the tips back along the spine so the near row still
                 // reads as short quills when seen from the side.
-                V end=AboveFloor(start+v*(5.27+2.12*((j+ring)%2))-body.nose*3.43,.7);
+                V end=AboveFloor(start+v*(5.64+1.55*Math.Sin(2.6*j+ring*2.17))-body.nose*4.21,.7);
                 Chain(start,V.Mix(start,end,.65)+v*.84,end,3.26,.62,(j+ring)%3==1?GShade:GDetail,5);
             }
         }

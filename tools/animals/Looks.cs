@@ -15,6 +15,11 @@ internal struct PetLook : IEquatable<PetLook>
 {
     internal PrintType Print;
     internal byte Variety;
+#if PAW_CARD_LAB
+    internal byte Mark;
+    internal bool Frost;
+    internal byte CardHead,CardNeck,CardTrail,Myth,CardCoat,CardAura,CardTrick,Buddy;
+#endif
     internal bool Long;
     internal HatType Hat;
     internal CollarType Collar;
@@ -26,6 +31,11 @@ internal struct PetLook : IEquatable<PetLook>
             case 4:foot=value;break;case 5:tip=value;break;case 6:hat=value;break;case 7:neck=value;break;case 8:overlay=value;break;default:throw new ArgumentException();}}
     }
     public bool Equals(PetLook b){
+#if PAW_CARD_LAB
+        if(Mark!=b.Mark || Frost!=b.Frost)return false;
+        if(CardHead!=b.CardHead || CardNeck!=b.CardNeck || CardTrail!=b.CardTrail || Myth!=b.Myth ||
+            CardCoat!=b.CardCoat || CardAura!=b.CardAura || CardTrick!=b.CardTrick || Buddy!=b.Buddy)return false;
+#endif
         if(Variety!=b.Variety||Long!=b.Long||Print!=b.Print||Hat!=b.Hat||Collar!=b.Collar)return false;
         for(int i=0;i<9;i++)if(this[i]!=b[i])return false;
         return true;
@@ -76,7 +86,25 @@ internal struct PetLook : IEquatable<PetLook>
             default:return bird?spec.Coat:spec.Bands>0?spec.Detail:spec.Cream;
         }
     }
+#if PAW_CARD_LAB
+    internal static bool ImplicitGear(int id){
+        // A signed replacement explicitly defines the entire preset, including
+        // its accessories. Only plain catalogue coats lose inherited gear.
+#if PAW_PACKS
+        if(PawCatalog.DefaultOverride(id).HasValue)return false;
+#endif
+        return id>=0 && id<Cat.CoatCount;
+    }
+#endif
     internal static PetLook Original(int id){
+        var v=Preset(id);
+#if PAW_CARD_LAB
+        // Studio's wardrobe owns these slots. A stock coat never equips a prize.
+        if(ImplicitGear(id)){v.Hat=HatType.None;v.Collar=CollarType.None;}
+#endif
+        return v;
+    }
+    internal static PetLook Preset(int id){
 #if PAW_PACKS
         var revised=PawCatalog.DefaultOverride(id);
         if(revised.HasValue)return revised.Value;
@@ -99,10 +127,42 @@ internal struct PetLook : IEquatable<PetLook>
         for(int i=0;i<9;i++)b.Append(" "+this[i].ToString("x8",CultureInfo.InvariantCulture));
         if(Long)b.Append(" long");
         if(Variety!=0)b.Append(Variety==1?" coat1":" coat2");
+#if PAW_CARD_LAB
+        if(Mark!=0)b.Append(" mark"+Mark.ToString(CultureInfo.InvariantCulture));
+        if(Frost)b.Append(" frost");
+        if((CardHead|CardNeck|CardTrail|Myth|CardCoat|CardAura|CardTrick|Buddy)!=0){
+            b.Append(" pc2-");
+            foreach(byte n in new byte[]{CardHead,CardNeck,CardTrail,Myth,CardCoat,CardAura,CardTrick})
+                b.Append(n.ToString("x2",CultureInfo.InvariantCulture));
+            if(Buddy!=0)b.Append(Buddy.ToString("x2",CultureInfo.InvariantCulture));
+        }
+#endif
         return b.ToString();
     }
     internal static bool Read(int id,string text,out PetLook v){
         v=new PetLook();
+#if PAW_CARD_LAB
+        int suffix=text.LastIndexOf(" pc2-",StringComparison.Ordinal);
+        if(suffix>=0){
+            if(text.Length!=suffix+19&&text.Length!=suffix+21)return false;
+            var fields2=new byte[(text.Length-suffix-5)/2];
+            for(int i=0;i<fields2.Length;i++)
+                if(!byte.TryParse(text.Substring(suffix+5+i*2,2),NumberStyles.HexNumber,CultureInfo.InvariantCulture,out fields2[i]))return false;
+            v.CardHead=fields2[0];v.CardNeck=fields2[1];v.CardTrail=fields2[2];v.Myth=fields2[3];
+            v.CardCoat=fields2[4];v.CardAura=fields2[5];v.CardTrick=fields2[6];
+            if(fields2.Length==8)v.Buddy=fields2[7];
+            text=text.Substring(0,suffix);
+        }
+        if(text.EndsWith(" frost",StringComparison.Ordinal)){
+            if(id!=Cat.Cameo)return false;
+            v.Frost=true;text=text.Substring(0,text.Length-6);
+        }
+        int mark=text.LastIndexOf(" mark",StringComparison.Ordinal);
+        if(mark>=0){
+            if(!byte.TryParse(text.Substring(mark+5),NumberStyles.None,CultureInfo.InvariantCulture,out v.Mark))return false;
+            text=text.Substring(0,mark);
+        }
+#endif
         if(text.EndsWith(" coat1",StringComparison.Ordinal)||text.EndsWith(" coat2",StringComparison.Ordinal)){
             var guest=AnimalBook.Get(id);
             if(guest==null||guest.Guest==GroveKind.None)return false;
@@ -408,8 +468,29 @@ internal sealed partial class Cat
     CoatPattern coatPattern;
     int bellyPaint,patternPaint,footPaint,tipPaint,hatPaint,neckPaint,overlayPaint;
     bool originalSkin,tintBlush;
+    // Applying a card matching a native marking selects a second cut of
+    // that marking. Never mutate the saved print or the catalogue IDs.
+    bool echoPrint;
     void StartLook(int id){
+        echoPrint=false;
         look=Preview??(Outfits.Fitting??Outfits.Saved)[id];
+#if PAW_CARD_LAB
+        cardId=id;
+        if(look.Myth!=0)CardMyths.RefreshTones(ref look);
+        if(look.CardCoat>=101){
+            var pattern=(PrintType)(look.CardCoat-100);
+            if(Outfits.PrintAllowed(id,pattern)){
+                echoPrint=look.Print==pattern;
+                look.Print=pattern;look[8]=0;
+                if((int)pattern>=CoatPattern.First)look[0]=look[2]=0;
+                if(id==0&&pattern==PrintType.Domino)look[8]=unchecked((int)0xff98745e);
+                if(id==0&&(pattern==PrintType.Freckles||pattern==PrintType.Splash))
+                    look[8]=unchecked((int)0xffffe1af);
+            }
+            look.CardCoat=0;
+        }
+        else if(look.CardCoat!=0)CardSkins.Apply(id,ref look);
+#endif
         coatPattern=CoatPattern.Resolve(id,look.Print);
         tintBlush=look.IsBlush(id);
         overlayPaint=look.Colour(id,8);

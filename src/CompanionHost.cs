@@ -83,7 +83,7 @@ partial class DesktopCat
         Shown+=delegate {
             if(test)return;
             StartWatching();
-#if !PAW_ANIMAL_LAB
+#if !PAW_ANIMAL_LAB || PAW_CARD_LAB
             ConnectUpdates();
 #endif
         };
@@ -205,6 +205,9 @@ partial class DesktopCat
     void PublishWhenIdle()
     {
         if(staged==null)return;
+#if PAW_CARD_LAB
+        if(cards!=null){packDelay.Start();return;}
+#endif
         if(drawing||menuOpen||studio.CatalogBusy){packDelay.Start();return;}
         var catalog=staged;
         staged=null;
@@ -232,6 +235,9 @@ partial class DesktopCat
         var old=PawCatalog.Get(before);
         var map=PawCatalog.Publish(next);
         Outfits.RefreshCatalog(map);
+#if PAW_CARD_LAB
+        if(CardCloset.Live!=null)CardCloset.Live.Refresh();
+#endif
         roster.RefreshPacks();
         SyncCoat();
         SyncStudio();

@@ -71,7 +71,7 @@ internal static partial class AnimalMotion
     public static void Travel(Creature a,ref Posture p,double phase,double gallop,double length)
     {
         double t=Ease.Fraction(phase);
-        if(Grove.Marine(a.Guest) && MarineTravel(a,ref p,t,gallop,length))return;
+        if(Grove.Swimmer(a.Guest) && MarineTravel(a,ref p,t,gallop,length))return;
         if(Grove.Field(a.Guest) && FieldTravel(a,ref p,t,gallop,length))return;
         if(Grove.Micro(a.Guest) && MicroTravel(a,ref p,t,gallop,length))return;
         if(a.Group=="mustelid"){MustelidMove(a,ref p,t,gallop,length);return;}
@@ -177,7 +177,7 @@ internal static partial class AnimalMotion
             Grove.Pose(a.Guest,ref p,Ease.Limit(age/2.65),0);
             return;
         }
-        if(Grove.Marine(a.Guest) && MarineAct(a,ref p,state,age,jump))return;
+        if(Grove.Swimmer(a.Guest) && MarineAct(a,ref p,state,age,jump))return;
         if(Grove.Field(a.Guest) && FieldAct(a,ref p,state,age,jump))return;
         if(Grove.Micro(a.Guest) && MicroAct(a,ref p,state,age,jump))return;
         if(GroundedGuest(a.Guest) && GroundedAct(ref p,state,age,jump))return;

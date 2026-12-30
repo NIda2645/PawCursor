@@ -161,8 +161,10 @@ internal sealed partial class Cat
                 return Blend(c,patternPaint,fade*Ease.Ramp(wrinkle,.21,.03)*.58);
             }
             double along=nose?bend-.44*y*Ease.Ramp(bend,13,5):y+.42*z;
-            double freckle=ShoreFleck(x-.27*z,along,3.81,.292);
-            return Blend(c,patternPaint,Math.Max(trunk,ear)*freckle);
+            double freckle=ShoreFleck(x-.27*z+.46*Math.Sin(.32*y),along,4.91,.252);
+            double edge=Ease.Ramp(ax+.24*Math.Abs(y),22.8,32.3);
+            double area=nose?trunk*Ease.Ramp(bend,7,19):ear*edge;
+            return Blend(c,patternPaint,area*freckle*.92);
         }
         if(kind==GroveKind.Giraffe){
             if(id==Trunk){

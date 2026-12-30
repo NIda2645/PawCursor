@@ -55,6 +55,8 @@ internal static partial class AnimalMotion
     }
     internal static void Play(Creature a,ref Posture p,double t,double weight){
         if(a==null){Moves.Carry(ref p,t,weight);return;}
+        if(Grove.Swimmer(a.Guest)){MarineToy(a,ref p,t,weight);return;}
+        if(Grove.Micro(a.Guest)){MicroToy(a,ref p,t,weight);return;}
         if(a.Group=="mustelid"){MustelidToy(a,ref p,t,weight);return;}
         Posture q=p;
         double beat=S(t*(a.Ham==null?1.91:3.3));

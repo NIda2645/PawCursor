@@ -1,11 +1,15 @@
 PawCursor  ·  作品与许可
 Copyright (c) 2026 miniongk
 
-PawCursor 是为五月天歌迷制作的非官方桌面伙伴。
-自 v2.3.0 标签后的开发版本起，PawCursor 的程序代码采用 MIT + NO CLAUDE（MITNC-1.0）。
-SPDX-License-Identifier: LicenseRef-MITNC-1.0
-分发时请完整保留 LICENSE，尤其是第 2 条的排除条款。
-2.3.0 和更早版本仍适用各自随附的许可证。
+自 v2.6.0 起，miniongk 在本许可下发布的代码和文档仅限非商业使用。
+PawCursor Noncommercial + NO CLAUDE License 1.0（LicenseRef-PawCursor-NC-1.0）
+可免费使用、修改和分享。请注明改动，随附完整 LICENSE 和 NOTICE.txt，
+保留署名、非商业限制及第 2 条 NO CLAUDE 排除条款。
+禁止售卖、付费代装、收费伙伴与装扮、广告变现、商业捆绑等商业利用。
+个人在公司电脑上日常使用、直播或录屏时偶然入镜均可。
+此前版本和外部贡献继续适用各自的许可，原文收录在 LICENSE 附录中。
+感谢 leishappy 贡献虎斑暹罗及测试，感谢 Yang Shen 参与早期文档。
+涉及五月天的部分为非官方歌迷创作。
 
 卜卜、五球、奶蛙的形象、图鉴、标识及其衍生图像不在上述代码许可范围内。
 这包括程序中的公仔图层、缩略图，以及展示这些形象的截图和动图。
@@ -16,10 +20,16 @@ SPDX-License-Identifier: LicenseRef-MITNC-1.0
 灵感来自 Bitan Paul 创作的 Cat Cursor。感谢原作者带来的灵感。
 欢迎购买原作支持作者 https://www.catcursor.space/
 
-PawCursor is an unofficial desktop companion for Mayday fans.
-For revisions after the v2.3.0 tag, the program code is released under MIT + NO CLAUDE
-(MITNC-1.0). Keep the full LICENSE, including the exclusion in Section 2,
-when redistributing. Earlier releases retain their respective licenses.
+From v2.6.0, miniongk's code and documentation covered by the PawCursor
+Noncommercial + NO CLAUDE License 1.0 are for noncommercial use only.
+Keep LICENSE and NOTICE.txt, identify changes, retain attribution and
+preserve both the noncommercial terms and Section 2. No sales, paid
+setup, paid companions or cosmetics, ad monetization or commercial bundles.
+Personal use at work and incidental appearances on streams are allowed.
+Prior versions and external contributions retain their own licenses.
+See the appendix in LICENSE for the original notices. Thanks to leishappy
+for the Lynx Point Siamese and tests and to Yang Shen for early README
+contributions. Mayday-related elements are unofficial fan work.
 
 The code license does not cover Bubu, the five-ball
 characters, Milk Frog, reference art, logos or derivative images. This includes

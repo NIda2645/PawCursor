@@ -21,17 +21,24 @@ public sealed class StudioBaseline : MarshalByRefObject
     static void Verify(Assembly binary,bool reference,Version galleryVersion)
     {
         var cat=binary.GetType("Cat",true);
-        if(reference)
+        if(reference&&galleryVersion==null)
         {
             Check(binary.GetName().Version==(galleryVersion??new Version(2,3,0,0)) && binary.GetType("PawCatalog")==null,
                 "Unexpected managed reference build.");
-            if(galleryVersion!=null)binary.GetType("GalleryMap",true);
             Check((int)cat.GetField("CoatCount",Static).GetRawConstantValue()==89,
                 "Expected all 89 original animal presets.");
             return;
         }
         binary.GetType("PawCatalog",true);
         binary.GetType("MediaStore",true).GetMethod("VerifyAll",Static).Invoke(null,null);
+        if(reference){
+            Check(binary.GetName().Version==galleryVersion && binary.GetType("Cat+RasterNative")==null,
+                "Use the managed rasterizer from this release.");
+            binary.GetType("CardRoom",true);
+            binary.GetType("GalleryMap",true);
+            Check((int)cat.GetProperty("CoatCount",Static).GetValue(null,null)==89,"Dirty reference catalogue.");
+            return;
+        }
         var rust=binary.GetType("Cat+RasterNative",true);
         Check(rust.GetField("Active",Static).GetValue(null)!=null,
             "Rust rasterizer is unavailable. The managed fallback is not a valid comparison.");

@@ -58,7 +58,7 @@ internal static partial class AnimalBook
         return FitPortrait(b);
         }
     }
-    static unsafe Bitmap FitPortrait(Bitmap src)
+    internal static unsafe Rectangle PortraitBox(Bitmap src)
     {
         int x0=src.Width,y0=src.Height,x1=0,y1=0;
         var lockBox=src.LockBits(new Rectangle(0,0,src.Width,src.Height),ImageLockMode.ReadOnly,src.PixelFormat);
@@ -73,6 +73,12 @@ internal static partial class AnimalBook
         if(x1<x0||y1<y0)throw new InvalidOperationException("Empty companion portrait");
         int side=Math.Max(x1-x0,y1-y0)+28;
         int left=(x0+x1-side)/2,top=(y0+y1-side)/2;
+        return new Rectangle(left,top,side,side);
+    }
+    static Bitmap FitPortrait(Bitmap src)
+    {
+        Rectangle crop=PortraitBox(src);
+        int left=crop.Left,top=crop.Top,side=crop.Width;
         var b=new Bitmap(side,side,PixelFormat.Format32bppPArgb);
         using(var g=Graphics.FromImage(b))g.DrawImageUnscaled(src,-left,-top);
         return b;

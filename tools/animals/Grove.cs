@@ -12,6 +12,7 @@ internal enum GroveKind {
 internal static partial class Grove
 {
     internal static bool Marine(GroveKind k){return k>=GroveKind.Seal && k<=GroveKind.Jellyfish;}
+    internal static bool Swimmer(GroveKind k){return Marine(k)||k==GroveKind.Axolotl||k==GroveKind.Turtle;}
     internal static bool Field(GroveKind k){return k>=GroveKind.Pangolin && k<=GroveKind.Kangaroo;}
     internal static bool Micro(GroveKind k){return k>=GroveKind.Hermit && k<=GroveKind.Mantis;}
     internal static GroveKind Bind(string family,string rig)

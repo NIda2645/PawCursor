@@ -38,6 +38,9 @@ sealed partial class StudioWindow
         art.Clear();
     }
     void StartDress(){
+#if PAW_CARD_LAB
+        viewStock=-1;
+#endif
         if(looks==null || looks.Length!=Outfits.Saved.Length || ReferenceEquals(looks,Outfits.Saved))
             looks=new PetLook[Outfits.Saved.Length];
         Array.Copy(Outfits.Saved,looks,looks.Length);
@@ -82,6 +85,9 @@ sealed partial class StudioWindow
     }
     bool SaveDress(){
         if(Outfits.Save(looks)){
+#if PAW_CARD_LAB
+            if(DressApplied!=null)DressApplied();
+#endif
 #if PAW_PACKS
             dressBaseline=Outfits.Saved;
 #endif
@@ -179,8 +185,16 @@ sealed partial class StudioWindow
             case "lookPrintPrev":case "lookPrintNext":printPage=idx;focus=-1;break;
             case "lookTab":lookTab=idx;printPage=-1;focus=-1;if(family==0&&lookTab!=0&&view==0){view=1;ResetStage();}break;
             case "lookPrint":if(!Outfits.PrintAllowed(id,(PrintType)idx))return true;v.Print=(PrintType)idx;colorPart=idx==0?2:8;Revise(v);break;
-            case "lookHat":v.Hat=(HatType)idx;wearPart=6;Revise(v);break;
-            case "lookNeck":v.Collar=(CollarType)idx;wearPart=7;Revise(v);break;
+            case "lookHat":
+#if PAW_CARD_LAB
+                v.CardHead=0;
+#endif
+                v.Hat=(HatType)idx;wearPart=6;Revise(v);break;
+            case "lookNeck":
+#if PAW_CARD_LAB
+                v.CardNeck=0;
+#endif
+                v.Collar=(CollarType)idx;wearPart=7;Revise(v);break;
             case "lookPart":if(idx<6||idx==8)colorPart=idx;else wearPart=idx;break;
             case "lookPaint":v[part]=C(swatches[idx]).ToArgb();Revise(v);break;
             case "lookDefault":v[part]=0;Revise(v);break;

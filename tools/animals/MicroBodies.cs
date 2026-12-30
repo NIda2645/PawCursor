@@ -70,7 +70,7 @@ internal sealed partial class Cat
             c=Blend(c,bellyPaint,Ease.Ramp(y1,-4,-8));
         }
         if(id!=MicroHead && !crab){
-            if(look.Print==PrintType.Ring)c=Blend(c,overlayPaint,Ease.Ramp(Math.Abs(Ease.Fraction(z1/11)-.5),.17,.1));
+            if(look.Print==PrintType.Ring&&id==MicroAbdomen)c=TailTint(c,.87*Ease.Pulse(z1+.18*y1,-7.84,4.73));
             if(look.Print==PrintType.Saddle)c=Blend(c,overlayPaint,Ease.Ramp(y1,-1,5)*Ease.Ramp(z1,2,-5));
         }
         return Velvet(c,light);
@@ -89,8 +89,24 @@ internal sealed partial class Cat
         // brim in the top of the shell.
         V anchor=head;
         if(crab && look.Hat!=HatType.None)head+=face.Project(0,2.01,-1.7);
+#if PAW_CARD_LAB
+        // Only the hat needs to clear the eye stalks. The collar and the
+        // pincer targets must stay on the same anchors as the bare crab.
+        GarmentHead();
+        head=anchor;
+        GarmentNeck();
+#else
         Garment();
         head=anchor;
+#endif
+        if(p.stretch>.06){
+            // The crab holds the ball between its pincers. The mantis
+            // hooks it with folded forelegs and the chameleon rolls it.
+            yarnRadius=(crab?8.85:lizard?9.1:7.84)*Ease.Ramp(p.stretch,.06,.44);
+            double y=crab?10.59:lizard?yarnRadius+.25:11.54;
+            yarnPos=AboveFloor(Place(new V(0,y,crab?42.4:lizard?43:40)),yarnRadius);
+            Ball(yarnPos,(float)yarnRadius,Yarn);
+        }
     }
 
     void MicroFeatures(bool crab,bool lizard)

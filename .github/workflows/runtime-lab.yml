@@ -17,7 +17,7 @@ jobs:
   windows:
     name: Windows / x64 / Rust and hot reload
     runs-on: windows-2025
-    timeout-minutes: 23
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +60,12 @@ jobs:
           if($LASTEXITCODE){ throw 'Desktop integration' }
           & "$bin\AnimalAudit.exe" "$qa" --bundled-grove --check --motion
           if($LASTEXITCODE){ throw 'Anatomy or sound failure' }
+          foreach($case in 'CardStartupChecks','CardStudioChecks','CardFileLockChecks','CardBalanceChecks','CardDailyChecks','CardJourneyChecks'){
+            $folder=Join-Path $qa $case
+            [void][IO.Directory]::CreateDirectory($folder)
+            & "$bin\$case.exe" $folder
+            if($LASTEXITCODE){throw "$case failed"}
+          }
           & "$bin\MemoryBench.exe" 30 1.25 same | Out-File "$qa\memory.csv" -Encoding ascii
           if($LASTEXITCODE){ throw 'Memory stress' }
           $ref=Join-Path $env:RUNNER_TEMP 'v230'
@@ -68,7 +74,7 @@ jobs:
           [void][IO.Directory]::CreateDirectory($ref)
           tar -xf "$env:RUNNER_TEMP\ref.tar" -C "$ref"
           & .\tools\perf\build.ps1 -Source $ref -Output "$qa\reference"
-          & .\tools\perf\build.ps1 -Output "$qa\managed"
+          & .\tools\runtime\build.ps1 -Output "$qa\managed" -ReferenceRaster -BenchOnly -Offline
           foreach($check in @('proof','extended')){
             & "$qa\reference\RuntimeBench.exe" "--$check" "$qa\reference"
             if($LASTEXITCODE){ throw 'Baseline renderer' }
@@ -79,14 +85,20 @@ jobs:
           }
           foreach($file in @('frames.csv','extended.csv')){
             if((Get-FileHash "$qa\managed\$file").Hash -ne (Get-FileHash "$qa\runtime\$file").Hash){ throw "Renderer mismatch $file" }
-            # The old renderer baked a heart into coat 2. Its frame keys and
-            # every other coat's hashes must still match the v2.3.0 baseline.
-            $white='(?m)^(2,[^\r\n]*?),[A-F0-9]{64}(?:,[A-F0-9]{64})?\r?$'
-            $old=(Get-Content "$qa\reference\$file" -Raw) -creplace $white,'$1'
-            $now=(Get-Content "$qa\runtime\$file" -Raw) -creplace $white,'$1'
-            if($old -cne $now){ throw "Historical frame mismatch $file" }
+            # 2.6 updates animal coats, default accessories and aquatic poses.
+            # Keep all historical scene keys and compare every new frame
+            # to both the independent managed build and the 2.6 visual baseline.
+            $sums=@{
+              'frames.csv'='4A0D3CB01493B4D86A5DB0A8ED70804E0C5EF4792DF50A4E0D37217174F14BDA'
+              'extended.csv'='C06B66AB0663047348B3565AF4D53C12217CC7065D97A504370A9B9CD12E4876'
+            }
+            $hashes='(?m)(,[A-F0-9]{64}){1,2}(?=\r?$)'
+            $old=(Get-Content "$qa\reference\$file" -Raw) -creplace $hashes,''
+            $now=(Get-Content "$qa\runtime\$file" -Raw) -creplace $hashes,''
+            if($old -cne $now){throw "Historical scene change $file"}
+            if((Get-FileHash "$qa\runtime\$file").Hash -cne $sums[$file]){throw "Unexpected frame change $file"}
           }
-          & .\tools\runtime\checks-studio\Compare-Studio.ps1 -Reference $ref -Runtime $bin -Output $qa
+          & .\tools\runtime\checks-studio\Compare-Studio.ps1 -Reference $ref -Runtime $bin -ManagedRuntime "$qa\managed" -Output $qa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

@@ -250,7 +250,11 @@ partial class DesktopCat
         var input=new Input{time=t,dt=1.0/60,raw=press,demo="",
             pointer=new Point((int)(760+380*Math.Sin(t*2.6)),(int)(433+228*Math.Cos(t*3.1)))};
         if(role.Kind!=0){RenderCompanions(input,true);return;}
+#if PAW_LEGACY_POINTER_INPUT
         bool reset=RefreshWorkArea(role,input.pointer);
+#else
+        bool reset=RefreshWorkArea(role,input);
+#endif
         area=pocketArea;
         if(reset)CreateSurface();
         var frame=new FrameInput{x=input.pointer.X,y=input.pointer.Y,time=t,dt=input.dt,reset=reset,

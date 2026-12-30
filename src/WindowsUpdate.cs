@@ -93,13 +93,34 @@ partial class DesktopCat
             if(arg.StartsWith("--test",StringComparison.OrdinalIgnoreCase) ||
                arg.StartsWith("--bench",StringComparison.OrdinalIgnoreCase) ||
                arg.StartsWith("--memory",StringComparison.OrdinalIgnoreCase))return;
-        updates=new UpdatePreferences(Path.GetDirectoryName(config));
+        var folder=Path.GetDirectoryName(config);
+        updates=new UpdatePreferences(folder);
+#if PAW_CARD_LAB
+#if !PAW_RELEASE_CHANNEL
+        // Honor an earlier opt-out without sharing the installed version's
+        // last-seen time, downloads or preferences file.
+        if(!File.Exists(Path.Combine(folder,"updates-v1.txt"))){
+            var stable=new UpdatePreferences(Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData),"PawCursorFusion"));
+            updates.Automatic=stable.Automatic;
+            updates.Source=stable.Source;
+        }
+#endif
+        studio.UpdateOptions=updates;
+        studio.CheckForUpdates=ShowUpdate;
+        studio.UpdateChoice=ChangeUpdates;
+#endif
         updateDelay=new System.Windows.Forms.Timer();
         updateDelay.Tick+=DailyCheck;
         ScheduleUpdateCheck();
     }
     void StopUpdates()
     {
+#if PAW_CARD_LAB
+        studio.UpdateOptions=null;
+        studio.CheckForUpdates=null;
+        studio.UpdateChoice=null;
+#endif
         if(updateDelay!=null){updateDelay.Dispose();updateDelay=null;}
         if(automaticCheck!=null)automaticCheck.Cancel();
         if(appUpdate!=null)appUpdate.Dispose();
@@ -226,9 +247,13 @@ partial class DesktopCat
         string T(string simple,string traditional,string en){return host.U(simple,traditional,en);}
         string CloseText {get{return T("关闭","關閉","Close");}}
         string AppAlso {get{return T("主程序也有更新，请从托盘单独检查。","主程式也有更新，請從系統匣單獨檢查。","An app update is also available. Check it separately from the tray.");}}
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+        string Instructions {get{return T("将打开正式版安装向导，体验版程序和卡册仍会保留。","將開啟正式版安裝精靈，體驗版程式與卡冊仍會保留。","Setup installs the stable edition separately. This preview and its album will remain.");}}
+#else
         string Instructions {get{return T("安装时请从托盘退出 PawCursor，安装完成后重新打开。",
             "安裝時請從系統匣結束 PawCursor，安裝完成後重新開啟。",
             "Quit PawCursor from the tray during setup. Start it again after installation.");}}
+#endif
         bool Stopped {get{return IsDisposed || Disposing || host.shuttingDown;}}
         internal UpdateWindow(DesktopCat owner,bool packs)
         {
@@ -400,7 +425,11 @@ partial class DesktopCat
             if(!offer.Available)
             {
                 Present(companions?T("小伙伴已是最新","小夥伴已是最新","Companions are up to date"):
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+                    T("暂无更新的正式版","暫無更新的正式版","No newer stable release"),
+#else
                     T("主程序已是最新","主程式已是最新","PawCursor is up to date"),
+#endif
                     companions && offer.AppAvailable?AppAlso:"",Step.Check,null);
                 return;
             }
@@ -464,7 +493,11 @@ partial class DesktopCat
                         int mirror=host.updates.Preferred;
                         heading.Text=T("正在检查更新…","正在檢查更新…","Checking for updates…");
                         source.Text=T("首选来源  ","優先來源  ","Preferred source  ")+Mirror(mirror);
+#if PAW_CARD_LAB && !PAW_RELEASE_CHANNEL
+                        details.Text="PawCursor  "+AppVersion+T("  ·  体验版","  ·  體驗版","  ·  Preview");
+#else
                         details.Text=ProductLabel+"   "+AppVersion;
+#endif
                         hint.Text=companions?T("正在查找已安装小伙伴的更新和可选新伙伴。",
                             "正在尋找已安裝小夥伴的更新與可選新夥伴。",
                             "Checking installed companions and looking for new ones."):"";
@@ -561,6 +594,11 @@ partial class DesktopCat
 
 sealed partial class StudioWindow
 {
+#if PAW_CARD_LAB
+    internal UpdatePreferences UpdateOptions;
+    internal Action<bool> CheckForUpdates;
+    internal Action<bool,int> UpdateChoice;
+#endif
     internal bool UpdateDark {get{return Visible?dark:DetectDarkTheme();}}
     internal static void UpdateCaption(IntPtr window,bool darkMode)
     {

@@ -6,8 +6,28 @@ internal sealed partial class Cat
 {
     SolidBrush shadowBrush;
     int shadowBrushAlpha = -1;
+#if PAW_ANIMALS
+    bool WaterShadow{
+        get{
+#if PAW_CARD_LAB
+            if(myth!=0)return CardMyths.Floats(myth);
+            if(tide!=0)return CardTide.Swims(tide)||FlightMotion.Hovers(tide)||
+                FlightMotion.Winged(tide)&&p.cradle.z>.12;
+            if(myth==0&&home==0&&animal!=null&&FlightMotion.Winged(animal)&&p.cradle.z>.12)return true;
+            if(p.shoreSwim>.12)return true;
+#endif
+            return animal!=null&&Grove.Swimmer(animal.Guest);
+        }
+    }
+#endif
     void Shadow(Graphics g)
     {
+#if PAW_CARD_LAB
+        // A printed aquatic portrait has no floor under its body. Keep
+        // the desktop's faint ambient wash outside the preview renderer.
+        if(Preview.HasValue&&WaterShadow&&(myth!=0?CardMyths.Aquatic(myth):
+            tide!=0?CardTide.Swims(tide):p.shoreSwim>.12||animal!=null&&Grove.Swimmer(animal.Guest)))return;
+#endif
         // Soft contact at each foot and a diffuse, height-dependent cast shadow.
         V a=hips, b=chest;
         double l=a.Dot(Axes.Camera.up), r=b.Dot(Axes.Camera.up);
@@ -16,6 +36,9 @@ internal sealed partial class Cat
         double alt=Math.Max(0,Math.Min(l,r)-22);
         double shrink=1/(1+alt*.012);
         int shadeA=Math.Max(2,(int)Math.Round(4*shrink));
+#if PAW_ANIMALS
+        if(WaterShadow){shadeA=2;y1+=4;y2+=4;}
+#endif
         if(shadowBrush==null || shadowBrushAlpha!=shadeA)
         {
             if(shadowBrush!=null)shadowBrush.Dispose();
@@ -26,6 +49,9 @@ internal sealed partial class Cat
         float bx0=Math.Min(x1,x2), by0=Math.Min(y1,y2), bdx=Math.Abs(x1-x2), bdy=Math.Abs(y1-y2);
         float[] fx=new float[4], fy=new float[4];
         bool[] fvis=new bool[4];
+#if PAW_ANIMALS
+        if(!WaterShadow)
+#endif
         for(int k=0;k<4;k++)
         {
             V foot=paws[k];
@@ -96,6 +122,15 @@ internal sealed partial class Cat
             {
                 float sx=gx+(float)(Math.Cos(baseAngle-1.2)*(14+spread*6));
                 float sy=gy+(float)(Math.Sin(baseAngle-1.2)*(7.5+spread*3));
+#if PAW_CARD_LAB
+                // Keep the yellow glint inside the landing paw's arc at
+                // an exposed edge without moving the actual contact point.
+                if(!CardAccentRoom.IsEmpty){
+                    if(sy<CardAccentRoom.Bottom+7)sy=Math.Min(sy,CardAccentRoom.Bottom-3.2f);
+                    if(sx<CardAccentRoom.Right+7)sx=Math.Min(sx,CardAccentRoom.Right-3.2f);
+                    if(sx>CardAccentRoom.Left-7)sx=Math.Max(sx,CardAccentRoom.Left+3.2f);
+                }
+#endif
                 g.FillEllipse(br,sx-2.1f,sy-2.1f,4.2f,4.2f);
             }
         }
@@ -122,6 +157,9 @@ internal sealed partial class Cat
     void DrawCall(Graphics g,double alpha)
     {
         if(alpha<=.02)return;
+#if PAW_CARD_LAB
+        if(home==CardHome.Serval||home==CardHome.SnowLeopard||home==CardHome.Lynx||myth!=0||look.Buddy>=101){VoiceRipple(g,alpha);return;}
+#endif
 #if PAW_ANIMALS
         if(animal!=null){VoiceRipple(g,alpha);return;}
 #endif
@@ -181,13 +219,23 @@ internal sealed partial class Cat
         if(alpha<=.02)return;
         float ox=(float)(head.x+20);
         float oy=(float)(head.y-22);
+        double drift=15,rise=36;
+#if PAW_CARD_LAB
+        // Let the letters drift upward or inward on the last few pixels.
+        // The sleeper's feet must stay put for the entire breathing cycle.
+        if(!CardAccentRoom.IsEmpty&&CardModelKey!=0){
+            ox=Math.Min(ox,CardAccentRoom.Right-9);
+            drift=Math.Min(drift,CardAccentRoom.Right-ox-14);
+            rise=Math.Min(rise,Math.Max(6,oy-CardAccentRoom.Top-5));
+        }
+#endif
         for(int k=0;k<3;k++)
         {
             double u=Ease.Fraction(beat*.32+k/3.0);
             double fade=Ease.Window(u,0,.18,.75,1)*alpha;
             if(fade<=.02)continue;
-            float x=ox+(float)(u*15+Math.Sin(u*Math.PI*2)*1.8);
-            float y=oy-(float)(u*36);
+            float x=ox+(float)(u*drift+Math.Sin(u*Math.PI*2)*1.8);
+            float y=oy-(float)(u*rise);
             float sz=5.6f+(float)(u*5.5);
             int a=(int)Math.Round(195*fade);
             using(var ink=new Pen(Color.FromArgb(a,56,51,63),sz*.19f))
@@ -323,6 +371,9 @@ internal sealed partial class Cat
     void DrawYarnThread(Graphics g)
     {
         if(yarnRadius<3)return;
+#if PAW_ANIMALS
+        if(hangingYarn)return;
+#endif
         // Only draw the loose trailing yarn thread when the ball isn't hidden behind the cat's body
         if(yarnPos.z<Math.Max(head.z,chest.z)-12)return;
         float x=(float)yarnPos.x, y=(float)yarnPos.y+(float)(yarnRadius*.68);
@@ -341,6 +392,9 @@ internal sealed partial class Cat
 
     void Accents(Graphics g)
     {
+#if PAW_CARD_LAB
+        if(myth!=0)CubAura(g);
+#endif
         DrawYarnThread(g);
         if(p.slapL>.02&&p.slapR>.02)DrawSlap(g,(paws[0]+paws[1])*.5,Math.Max(p.slapL,p.slapR),true);
         else
@@ -357,5 +411,8 @@ internal sealed partial class Cat
 #endif
         if(p.stars>.02)DrawStars(g,p.stars);
         if(p.call>.02)DrawCall(g,p.call);
+#if PAW_CARD_LAB
+        CardAccents(g);
+#endif
     }
 }

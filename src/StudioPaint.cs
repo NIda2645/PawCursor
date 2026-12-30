@@ -56,6 +56,12 @@ sealed partial class StudioWindow
     {
         if(String.IsNullOrEmpty(str))return;
         Font f=TypeFace(size,bold);
+#if PAW_CARD_LAB
+        if(CardCaption.HasIcons(str)){
+            CardCaption.Draw(g,str,r,f,color,left?-1:0,fonts);
+            return;
+        }
+#endif
         if(str.Length>3)
         {
             float width=g.MeasureString(str,f,1000,centered).Width;
@@ -264,6 +270,14 @@ sealed partial class StudioWindow
             Dot(g,355,31,3.7f,current.Paused?accent:green);
             Write(g,(current.Paused?words.Paused:words.Live)+"   "+words.Name(Book.Current),R(367,10,230,42),13,ink,true,true);
         }
+#if PAW_CARD_LAB
+        string earlier=CardCloset.PreviousName(Book.Current);
+        if((earlier!=null||Book.HasPrevious&&(current.ArtReady||Book.Previous.Kind==0))&&HasPendingEdit)
+            Write(g,words.FinishEdit,R(611,14,199,34),11.5f,muted);
+        else if(earlier!=null)
+            Btn(g,R(611,14,199,34),words.Switch+"  "+earlier,"previous",0,false,12);
+        else
+#endif
         if(Book.HasPrevious && (current.ArtReady || Book.Previous.Kind==0))
             Btn(g,R(611,14,199,34),words.Switch+"  "+words.Name(Book.Previous),"previous",0,false,12);
         Btn(g,R(823,14,91,34),current.Paused?words.Resume:words.Pause,"pause",0,current.Paused,12.5f);
@@ -292,7 +306,17 @@ sealed partial class StudioWindow
     {
         if(previewCat==null && (family==Partner.Cat || Selection.Duo))previewCat=Renderer(stageScratch,3);
 #if PAW_ANIMALS
+#if PAW_CARD_LAB
+        if(previewCat!=null){
+            previewCat.OnPlinth=IsPreferences;
+            previewCat.CardReduced=current.Reduce;
+            previewCat.CardState=previewKitten.state;
+            previewCat.CardSeconds=family==0 && !Inspecting ? previewKitten.CardSeconds : -1;
+            previewCat.Preview=family==0&&looks!=null?(PetLook?)PreviewOutfit(Selection.Id):null;
+        }
+#else
         if(previewCat!=null)previewCat.Preview=family==0&&looks!=null?(PetLook?)looks[Selection.Id]:null;
+#endif
 #endif
         if(family==0)
         {
@@ -339,7 +363,12 @@ sealed partial class StudioWindow
             {
                 if(full)AddZone(Stage,"stage",0);
                 Dot(g,45,105,3,accentInk);
+#if PAW_CARD_LAB
+                Write(g,currentActionLabel!=""?currentActionLabel:words.Preview,R(54,91,78,26),12,accentInk,true,true);
+                Btn(g,R(134,90,89,29),Lounge==null?"伙伴卡册":"返回首页","cards",0,true,12);
+#else
                 Write(g,currentActionLabel!=""?currentActionLabel:words.Preview,R(54,91,162,26),12,accentInk,true,true);
+#endif
                 var sound=R(231,91,141,28);
                 int level=VolLevels[Book.Levels[family]];
                 bool off=Book.Muted || current.Paused || level==0;
@@ -358,25 +387,21 @@ sealed partial class StudioWindow
                 Write(g,soundText,R(265,91,102,28),12,off?muted:ink,true);
                 if(full)AddZone(sound,"audio",0,words.Audio+" "+soundText);
                 if(!full) {g.Restore(before);return;}
+#if PAW_CARD_LAB
+                Write(g,PreviewTitle(),R(39,370,332,36),21,ink,true);
+#else
                 Write(g,words.Name(Selection),R(39,370,332,36),21,ink,true);
+#endif
 #if PAW_ANIMALS
                 if(family==0&&activeTab==0&&detailView)
                     ViewButtons(g);
                 else
 #endif
-                if(family==1 && Selection.Id==0)
-                {
-                    string[] text={words.Normal,words.Moves[6],words.Moves[7]};
-                    for(int i=0;i<3;i++)
-                    {
-                        int idx=i==0?10:5+i;
-                        var expr=R(77+86*i,413,84,30);
-                        bool on=activeExpression==idx;
-                        if(IsHover("move",idx)||on)FillRound(g,expr,15,soft,Color.Transparent,0);
-                        Write(g,text[i],expr,12,on?ink:muted,on);
-                        AddZone(expr,"move",idx,text[i],on);
-                    }
-                }
+#if PAW_CARD_LAB
+                if(CompareStock)CompareButton(g);
+                else
+#endif
+                if(family==1 && Selection.Id==0)ExpressionChoices(g);
                 else
                 {
                     string label=family==0?words.CatHint:family==3?words.PairTip:Selection.Group?words.GroupTip:words.Help;
@@ -388,6 +413,19 @@ sealed partial class StudioWindow
             }
         }
         g.Restore(before);
+    }
+    void ExpressionChoices(Graphics g)
+    {
+        string[] text={words.Normal,words.Moves[6],words.Moves[7]};
+        for(int i=0;i<3;i++)
+        {
+            int idx=i==0?10:5+i;
+            var expr=R(77+86*i,413,84,30);
+            bool on=activeExpression==idx;
+            if(IsHover("move",idx)||on)FillRound(g,expr,15,soft,Color.Transparent,0);
+            Write(g,text[i],expr,12,on?ink:muted,on);
+            AddZone(expr,"move",idx,text[i],on);
+        }
     }
     void LeftColumn(Graphics g)
     {
@@ -414,12 +452,18 @@ sealed partial class StudioWindow
             AddZone(box,tag,id,title);
         }
         bool pending=!Book.Current.Equals(Selection);
+#if PAW_CARD_LAB
+        pending|=ShowStock;
+#endif
 #if PAW_ANIMALS
         bool edited=ChangedLooks();
         pending|=edited;
         string applyCaption=edited?T("保存搭配并应用","Save & apply"):pending?words.Select:words.Close;
 #else
         string applyCaption=pending?words.Select:words.Close;
+#endif
+#if PAW_CARD_LAB
+        if(current.Legacy)applyCaption=pending?words.SaveForLater:words.HideToTray;
 #endif
         var apply=R(24,548,LeftW,50);
         FillRound(g,apply,14,IsHover("apply",0)?C(0xa43d0c):C(0xba470e),Color.Transparent,0);
@@ -450,7 +494,11 @@ sealed partial class StudioWindow
         recording=recordZones;
         if(recording)zones.Clear();
         if(stageReset)StepPreview(.016);
-        Colors(darkMode); SetQuality(g);
+        SetQuality(g);
+#if PAW_CARD_LAB
+        if(Lounge!=null){RenderPreferences(g);return;}
+#endif
+        Colors(darkMode);
         using(var brush=new SolidBrush(paper))g.FillRectangle(brush,0,0,LogicalW,LogicalH);
         Header(g); LeftColumn(g);
 #if PAW_ANIMALS

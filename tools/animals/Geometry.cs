@@ -8,6 +8,7 @@ internal sealed partial class Cat
     const int Cloth=48,Trim=49,Charm=50,Beak=51,Tongue=52,EarLeft=53,EarRight=54;
     const int HatCloth=55, HatTrim=56, HatLight=57, NeckDark=58, HatDark=59;
     bool Bird {get{return animal!=null && animal.Gait==GaitType.Waddle;}}
+    bool hangingYarn;
     double earScale;
     void ShapePose()
     {
@@ -58,6 +59,9 @@ internal sealed partial class Cat
     }
     void FurTail()
     {
+#if PAW_CARD_LAB
+        if(myth!=0)return;
+#endif
         if(animal.Guest!=GroveKind.None && GroveTail())return;
         if(Ham!=null){HamsterTail();return;}
         if(animal.Tail==TailType.None)return;
@@ -207,10 +211,54 @@ internal sealed partial class Cat
     {
         return q+Axes.Camera.up*Math.Max(0,p.offset.y+radius-q.Dot(Axes.Camera.up))*Ease.Limit(p.ground);
     }
+    // A bird picks up one end of the yarn. Keeping the line in the same
+    // depth pass as the bill lets it disappear behind the head on a turn.
+    void BeakToy(){
+        hangingYarn=true;
+        bool small=Percher&&TreeSparrow;
+        double t=Ease.Ramp(p.stretch,.06,.43);
+        yarnRadius=(small?7.4:8.5)*t;
+        V grip;
+        if(animal.Guest==GroveKind.Bat||animal.Guest==GroveKind.Owl){
+            bool bat=animal.Guest==GroveKind.Bat;
+            grip=head+face.Project(0,-3.8,16.4)*headSize+face.Project(0,bat?-2.1:-3.25,bat?.6:2.42);
+        }else if(animal.Kind=="duck")grip=head+face.Project(0,-4.9,24.2)*headSize;
+        else if(Percher){
+            double reach=animal.Nose*(Hookbill?1.41:small?1.45:1.88);
+            grip=head+face.Project(0,Hookbill?-8.2:-4.16,15.46+reach)*headSize;
+        }else grip=head+face.Project(0,-4.87,16.25+animal.Nose*.78)*headSize;
+        double swing=Math.Sin(beat*4.35);
+        V toward=grip+body.Project(2.82*swing,0,3.89+1.01*Math.Cos(beat*3.21));
+        double hang=yarnRadius+6.2-.83*swing*swing;
+        V at=toward-Axes.Camera.up*hang;
+        double ground=p.offset.y+yarnRadius+.15-at.Dot(Axes.Camera.up);
+        if(ground>0)at+=Axes.Camera.up*ground+body.nose*Math.Min(ground*.72,7.1);
+        yarnPos=V.Mix(grip,at,t);
+        if(t>.1){
+            V control=V.Mix(grip,yarnPos,.49)-Axes.Camera.up*(1.82*t)+body.side*(swing*.59);
+            Chain(grip,control,yarnPos,.82*t,1.07*t,Yarn,7);
+        }
+        Ball(yarnPos,(float)yarnRadius,Yarn);
+    }
     void Garment()
     {
+#if PAW_CARD_LAB
+        GarmentHead();
+        GarmentNeck();
+    }
+    void GarmentHead()
+    {
+        if(look.CardHead>0 && look.CardHead<=CardWear.HeadCount)CardHeadwear();
+        else if(look.Hat!=HatType.None)Headwear();
+    }
+    void GarmentNeck()
+    {
+        bool customNeck=look.CardNeck>0 && look.CardNeck<=CardWear.NeckCount;
+        if(!customNeck && look.Collar==CollarType.None)return;
+#else
         if(look.Hat!=HatType.None)Headwear();
         if(look.Collar==CollarType.None)return;
+#endif
         double shrink=(1-.36*p.tuck)*(1-.09*Ease.Limit(p.groom*p.groom));
         bool bell=look.Collar==CollarType.Bell;
         V axis=(head-chest).Unit(body.up),across=body.side.Reject(axis).Unit(body.side);
@@ -220,9 +268,37 @@ internal sealed partial class Cat
         double r=(Bird?19.35:Ham!=null?Math.Max(18.7,Ham.Width+.87+(look.Long?1.6:0)):coat==Cameo?21:19.1)*shrink;
         if(Mustelid)r=(animal.Kind=="ferret"?13.9:12.85)*shrink;
         if(IsWild)WildCollar(ref center,ref collar,ref r,ref shrink,ref front,ref axis,ref across);
+#if PAW_CARD_LAB
+        if(home!=0)FitHomeCollar(ref center,ref r,shrink);
+        if(animal!=null&&animal.Guest==GroveKind.Shark&&look.Buddy==0&&look.Myth==0){
+            // Clear the widest part of the gill. A brim otherwise hides
+            // most of the band and leaves just a fleck below the jaw.
+            r=marineWidth+.65;
+            center-=body.up*2.66;
+            if(!customNeck)collar=collar.Turn(.79,0,0);
+        }
+        if(customNeck){
+            CardNeckwear(center,collar,r,shrink);
+            return;
+        }
+        ClassicNeck(center,collar,r,shrink,bell,false);
+    }
+    void ClassicNeck(V center,Axes collar,double r,double shrink,bool bell,bool standalone)
+    {
+        V axis=collar.up,front=collar.nose,across=collar.side;
+#endif
         bool bow=look.Collar==CollarType.Bow;
+#if PAW_CARD_LAB
+        if(standalone)WearBand(new WearFrame(this,center,collar,shrink),r/shrink-2.56,bell||bow?2.68:4.22,2.56,Cloth);
+        else
+#endif
         Oval(center,collar,r,(bell||bow?3.35:5.55)*shrink,r,Cloth);
         V knot=AboveFloor(center+front*(r+.75)-axis*2.2,4);
+#if PAW_CARD_LAB
+        // The classic bow and bell include fixed model-space offsets. The
+        // standalone view enlarges those along with the rest of the mesh.
+        if(standalone)knot+=(front*(bow?1.45:.75)-axis*(bell?3.25:2.2))*(shrink-1);
+#endif
         if(bow){
             BowTie(knot+front*.7,collar,shrink,false);
         }else if(look.Collar==CollarType.Bandana){
@@ -237,6 +313,9 @@ internal sealed partial class Cat
             Round(ball+(axis*.82+front*2.94-across*1.2)*shrink,.89*shrink,Trim);
         }else{
             knot=center+(front*.875+across*.52)*r-axis*1.2;
+#if PAW_CARD_LAB
+            if(standalone)knot-=axis*(1.2*(shrink-1));
+#endif
             knot=AboveFloor(knot,4.47*shrink);
             Round(knot,4.47*shrink,Trim);
             for(int i=0;i<11;i++){
@@ -271,6 +350,24 @@ internal sealed partial class Cat
             return;
         }
         if(look.Hat==HatType.Ribbon){
+#if PAW_CARD_LAB
+            if(home==CardHome.Pony){
+                // Pin the bow to the forelock between the ears.
+                BowTie(head+face.Project(-.34,16.26,14.23)*headSize,face.Turn(-.11,.06,-.25+listen),.84*small,true);
+                return;
+            }
+            // The right eye stalk hides a temple-mounted ribbon. Clip the
+            // same bow between the stalks, on the top edge of the shell.
+            if(animal!=null && animal.Guest==GroveKind.Hermit){
+                BowTie(head+face.Project(.85,14.2,6.3),face.Turn(.08,.09,-.17+listen),.88*small,true);
+                return;
+            }
+            if(animal!=null && animal.Kind=="frog" && look.Buddy==0 && look.Myth==0){
+                // The outer brow is part of the eye on these three frogs.
+                BowTie(head+face.Project(.65,14.68,7.84),face.Turn(.05,.07,-.11+listen),.72*small,true);
+                return;
+            }
+#endif
             Axes f=face.Turn(.34,.16,-.36+listen);
             BowTie(head+face.Project(10.6,13.88,9.3)*headSize,f,.76*small,true);
             return;
@@ -295,6 +392,20 @@ internal sealed partial class Cat
     }
     void BuildAnimal()
     {
+#if PAW_CARD_LAB
+        // The capybara's orange, crown feathers, crab stalks and bat wings
+        // check the stock slots for clearance. Mark those slots occupied
+        // on this render copy only, keeping the saved outfit independent.
+        var stockHat=look.Hat;
+        var stockCollar=look.Collar;
+        if(look.CardHead>0 && look.CardHead<=CardWear.HeadCount)look.Hat=HatType.Beret;
+        if(look.CardNeck>0 && look.CardNeck<=CardWear.NeckCount)look.Collar=CollarType.Bell;
+        try{BuildDressedAnimal();}
+        finally{look.Hat=stockHat;look.Collar=stockCollar;}
+    }
+    void BuildDressedAnimal()
+    {
+#endif
         if(Grove.Marine(animal.Guest)){MarineBody();return;}
         if(Grove.Micro(animal.Guest)){MicroBody();return;}
         if(IsWild){WildBuild();if(animal.Guest!=GroveKind.None)GroveDetails();return;}
@@ -322,6 +433,10 @@ internal sealed partial class Cat
         if(animal.Guest!=GroveKind.None)GroveDetails();
         yarnRadius=0;
         if(p.stretch>.06){
+#if PAW_CARD_LAB
+            if(myth==CardMyths.Dragon){CubBubble();return;}
+#endif
+            if(Bird){BeakToy();return;}
             yarnRadius=10.2*Ease.Ramp(p.stretch,.06,.42);
             yarnPos=Place(new V(0,yarnRadius+.2,43.2));
             yarnPos+=Axes.Camera.up*Math.Max(0,yarnRadius-yarnPos.Dot(Axes.Camera.up)+p.offset.y);

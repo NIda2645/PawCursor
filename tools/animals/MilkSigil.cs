@@ -45,12 +45,6 @@ internal sealed partial class Cat
                         horn.AddBezier(34,-17,27,-13,21,-5,15,-5);
                         g.FillPath(Brushes.White,horn);
                     }
-                    using(var outer=new GraphicsPath()){
-                        outer.AddBezier(24,-21,52,-34,65,-6,37,9);
-                        outer.AddBezier(37,9,60,-18,32,-24,24,-16);
-                        outer.CloseFigure();
-                        g.FillPath(Brushes.White,outer);
-                    }
                     using(var sweep=new GraphicsPath()){
                         sweep.AddBezier(0,42,0,16,49,11,62,-5);
                         sweep.AddBezier(62,-5,60,4,47,11,34,15);
@@ -79,7 +73,7 @@ internal sealed partial class Cat
         internal static int Paint(int baseColor,int dye,double t,double y,double visible,int scale){
             if(visible<=0||Math.Abs(t)>.79||Math.Abs(y)>.999)return baseColor;
             // Longitude, not screen x: foreshorten naturally at the edges.
-            double x=Math.Asin(t)/.936;
+            double x=Math.Asin(t)/.748;
             int mip=scale<=1?5:scale<=2?4:3;
             int w=W>>mip,h=H>>mip;
             double a=(x*.5+.5)*(w-1),b=(.5-.5*y)*(h-1);

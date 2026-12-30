@@ -3,6 +3,36 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
+// Changing the DPI rebuilds the desktop surface. At a mixed-scale seam a
+// one-pixel tremor should not repeatedly resize the companion. Only hold in
+// a narrow shared strip, never for a deliberate move or a click.
+internal struct MonitorHandoff
+{
+    Rectangle candidate;
+    double since;
+    internal void Reset(){candidate=Rectangle.Empty;}
+    internal bool Hold(Rectangle from,Rectangle to,Point point,float current,float next,double time,bool interrupt)
+    {
+        if(!interrupt && current!=next && current>0 && next>0 && !from.IsEmpty && to.Contains(point))
+        {
+            int band=(int)Math.Ceiling(12*current);
+            bool across=point.Y>=from.Top && point.Y<from.Bottom &&
+                ((to.Right==from.Left && point.X>=from.Left-band) ||
+                 (to.Left==from.Right && point.X<from.Right+band));
+            bool along=point.X>=from.Left && point.X<from.Right &&
+                ((to.Bottom==from.Top && point.Y>=from.Top-band) ||
+                 (to.Top==from.Bottom && point.Y<from.Bottom+band));
+            if(across || along)
+            {
+                if(candidate!=to || time<since){candidate=to;since=time;}
+                if(time<since+.10-1e-7)return true;
+            }
+        }
+        Reset();
+        return false;
+    }
+}
+
 partial class DesktopCat
 {
     // User pause, automatic fullscreen suspension and the five-second desktop
@@ -17,7 +47,12 @@ partial class DesktopCat
     int pauseKey=1;
     double inspectAt,checkScreenAt;
     RectangleF caret;
-    bool PanelOpen {get{return studio.Visible && !studio.Trying;}}
+    bool PanelOpen {get{
+#if PAW_CARD_LAB
+        if(cards!=null&&cards.Visible)return true;
+#endif
+        return studio.Visible && !studio.Trying;
+    }}
     Partner DesktopRole {get{return studio.Trying?studio.Selection:roster.Current;}}
 
     [StructLayout(LayoutKind.Sequential)]
@@ -81,15 +116,24 @@ partial class DesktopCat
             value==SystemShape(IntPtr.Zero,new IntPtr(32512));
     }
 
-    bool RefreshWorkArea(Partner role,Point pointer)
+    MonitorHandoff handoff;
+    bool displayChanged;
+    bool RefreshWorkArea(Partner role,Input sample)
     {
-        Point reference=role.Fixed?role.Pin:pointer;
+        Point reference=role.Fixed?role.Pin:sample.pointer;
         IntPtr mon=MonitorFromPoint(reference,2);
-        if(ready && mon==monitor && count%80!=0)return false;
+        bool refresh=displayChanged;
+        displayChanged=false;
+        if(!ready || mon==monitor || refresh)handoff.Reset();
+        if(!refresh && ready && mon==monitor && count%80!=0)return false;
         Rectangle work=test ? SystemInformation.VirtualScreen : Screen.FromPoint(reference).WorkingArea;
         uint dx,dy;
         float next=!test && GetDpiForMonitor(mon,0,out dx,out dy)==0 ? dx/96f : 1;
         if(ready && monitor==mon && work==pocketArea && next==dpi)return false;
+        bool interrupt=refresh||!ready||test||role.Spot!=Partner.Classic||sample.reset||
+            sample.press!=0||sample.raw!=0||sample.leftHeld||sample.dragging||sample.grab||
+            sample.scroll!=0||sample.volume!=0||sample.menu||sample.noPointer;
+        if(handoff.Hold(pocketArea,work,reference,dpi,next,sample.time,interrupt))return false;
         monitor=mon; dpi=next; pocketArea=work; ready=true;
         return true;
     }
@@ -99,17 +143,51 @@ partial class DesktopCat
             cursor==Cursors.SizeNESW.Handle || cursor==Cursors.SizeNWSE.Handle || cursor==Cursors.SizeAll.Handle ||
             (drag && cursor==Cursors.IBeam.Handle);
     }
-    static bool IsFullscreen()
+    static bool CoversScreen(Edges r,Rectangle screen)
+    {
+        return r.Left<=screen.Left && r.Top<=screen.Top && r.Right>=screen.Right && r.Bottom>=screen.Bottom;
+    }
+    static bool IsFullscreen(Point? at=null)
     {
         IntPtr w=GetForegroundWindow();
         Edges r;
         if(w==IntPtr.Zero || w==GetShellWindow() || w==GetDesktopWindow() || !GetWindowRect(w,out r))return false;
-        Rectangle screen=Screen.FromHandle(w).Bounds;
-        if(r.Left>screen.Left || r.Top>screen.Top || r.Right<screen.Right || r.Bottom<screen.Bottom)return false;
+        Rectangle screen=(at.HasValue?Screen.FromPoint(at.Value):Screen.FromHandle(w)).Bounds;
+        if(!CoversScreen(r,screen))return false;
         var name=new System.Text.StringBuilder(96);
         GetClassName(w,name,name.Capacity);
         string cls=name.ToString();
         return cls!="Progman" && cls!="WorkerW" && cls!="Shell_TrayWnd" && cls!="Shell_SecondaryTrayWnd";
+    }
+    // Games commonly lock a hidden pointer to the screen centre. Check the
+    // display with the companion on it, before substituting a parked cursor.
+    // A failed query has no usable coordinates and cannot start a suspension.
+    bool gameHidden;
+    Point gameDisplay;
+    int gameButtons,gameVolume;
+    static readonly Func<Point,bool> fullscreenAt=p=>IsFullscreen(p);
+    static bool CursorShowing(CursorState cursor)
+    {
+        return cursor.flags==1 && cursor.cursor!=IntPtr.Zero;
+    }
+    bool SuspendForPointer(bool known,CursorState cursor,Partner role,Func<Point,bool> covers)
+    {
+        if(!known && !gameHidden)return false;
+        if(known)
+        {
+            if(CursorShowing(cursor)){gameHidden=false;return false;}
+            gameDisplay=role.Fixed?role.Pin:havePointer?lastPointer:cursor.pos;
+        }
+        if(!covers(gameDisplay)){gameHidden=false;return false;}
+        if(!gameHidden)Withdraw(false);
+        gameHidden=true;
+        priorButtons=rawPress=wheel=0;
+        priorVol=0;
+        dragging=false;
+        demo="";
+        last=clock.Elapsed.TotalSeconds;
+        timer.Interval=24;
+        return true;
     }
     bool SuspendForFullscreen()
     {

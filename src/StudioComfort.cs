@@ -22,6 +22,9 @@ sealed partial class StudioWindow
         Trying=true;
 #if PAW_ANIMALS
         Outfits.Fitting=looks;
+#if PAW_CARD_LAB
+        CardCloset.TryingStock=ShowStock?Selection.Id:-1;
+#endif
 #endif
         focus=-1; places=inside=false; pinAt=0;zones.Clear();
         tryUntil=watch.Elapsed.TotalSeconds+5;
@@ -37,6 +40,9 @@ sealed partial class StudioWindow
         Trying=false;focus=-1;zones.Clear();hoverTag="";
 #if PAW_ANIMALS
         Outfits.Fitting=null;
+#if PAW_CARD_LAB
+        CardCloset.TryingStock=-1;
+#endif
 #endif
         var area=Screen.FromRectangle(previousStudioBounds).WorkingArea;
         var r=previousStudioBounds;
@@ -50,7 +56,11 @@ sealed partial class StudioWindow
     }
     void PaintTry(Graphics g)
     {
-        Colors(dark);SetQuality(g);g.Clear(paper);
+#if PAW_CARD_LAB
+        if(IsPreferences)PreferencesPalette();else
+#endif
+        Colors(dark);
+        SetQuality(g);g.Clear(paper);
         recording=true;zones.Clear();
         Write(g,words.Fitting+"  ·  "+Seconds(tryUntil)+" s",R(15,6,211,46),14,ink,true,true);
         Btn(g,R(228,10,138,38),words.GoBack+"   Esc","back",0,true,13);
@@ -106,20 +116,37 @@ sealed partial class StudioWindow
     {
         readonly StudioWindow window;
         public StudioAccessibility(StudioWindow owner):base(owner){window=owner;}
-        public override int GetChildCount(){return window.ChildIndex(window.zones.Count-1)+1;}
+#if PAW_CARD_LAB
+        AccessibleObject StudioPage {get{return window.homeShowing&&window.Lounge!=null?window.Lounge.AccessibilityObject:null;}}
+#endif
+        public override int GetChildCount(){
+#if PAW_CARD_LAB
+            if(StudioPage!=null)return 1;
+#endif
+            return window.ChildIndex(window.zones.Count-1)+1;
+        }
         public override AccessibleObject GetChild(int index)
         {
+#if PAW_CARD_LAB
+            if(StudioPage!=null)return index==0?StudioPage:null;
+#endif
             for(int i=0;i<window.zones.Count;i++)
                 if(window.CanFocusZone(i) && index--==0)return new StudioItem(window,i);
             return null;
         }
         public override AccessibleObject GetFocused()
         {
+#if PAW_CARD_LAB
+            if(StudioPage!=null)return StudioPage.GetFocused()??StudioPage;
+#endif
             if(window.CanFocusZone(window.focus))return new StudioItem(window,window.focus);
             return base.GetFocused();
         }
         public override AccessibleObject HitTest(int x,int y)
         {
+#if PAW_CARD_LAB
+            if(StudioPage!=null)return StudioPage.HitTest(x,y);
+#endif
             for(int i=window.zones.Count-1;i>=0;i--)
                 if(window.CanFocusZone(i) && window.ScreenZone(i).Contains(x,y))return new StudioItem(window,i);
             return base.HitTest(x,y);
@@ -147,11 +174,11 @@ sealed partial class StudioWindow
             {
                 switch(zone.Tag)
                 {
-                    case "tab": case "family": case "preferences":return AccessibleRole.PageTab;
-                    case "overText":case "vol":case "lang":case "role":case "spot":case "size":case "pauseKey":case "cursor":return AccessibleRole.RadioButton;
+                    case "tab": case "family": case "preferences":case "prefTool":return AccessibleRole.PageTab;
+                    case "prefMode":case "distance":case "overText":case "vol":case "lang":case "role":case "spot":case "size":case "pauseKey":case "cursor":return AccessibleRole.RadioButton;
                     case "keepClear":case "dragGuard":case "markClick":case "findSpace":
                     case "fullscreen":case "reduce":case "middleKey":case "studioKey":case "captureHide":case "bodyOutline":
-                    case "yarn":case "laserTrail":case "toyReaction":return AccessibleRole.CheckButton;
+                    case "packSound":case "mute":case "yarn":case "laserTrail":case "toyReaction":case "startupToggle":return AccessibleRole.CheckButton;
                     default:return AccessibleRole.PushButton;
                 }
             }

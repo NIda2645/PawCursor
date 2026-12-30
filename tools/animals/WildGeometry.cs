@@ -44,6 +44,7 @@ internal sealed partial class Cat
         if(Pear)MilkFrog();
         else LittleBuild();
         Garment();
+        if(Grove.Swimmer(animal.Guest)){MarineBubble();return;}
         if(p.stretch>.06){
             yarnRadius=9.45*Ease.Ramp(p.stretch,.06,.42);
             yarnPos=AboveFloor(Place(new V(0,yarnRadius+.2,44)),yarnRadius);
@@ -87,7 +88,7 @@ internal sealed partial class Cat
             case WSmile:case WBlack:return pupil;
             case WLight:return RGB(0xfffdf3);
             case WDetail:c=patternPaint;break;
-            case WFoot:c=footPaint;break;
+            case WFoot:c=animal.Guest==GroveKind.Firefly&&look[4]==0?Blend(fur,RGB(0x566776),.66):footPaint;break;
             case WTip:c=tipPaint;break;
             case WSoft:c=bellyPaint;break;
             case WStripe:c=fur;break;

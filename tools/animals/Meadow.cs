@@ -120,11 +120,14 @@ internal sealed partial class Cat
         }
         if(k==GroveKind.Beaver){
             V end=AboveFloor(basePt+body.Project(23+2*wag,34*p.gesture-13,-22+9*p.gesture),4.77);
+#if PAW_CARD_LAB
+            if(p.shoreSwim>0)end=ShorePaddle(basePt,end,true);
+#endif
             V axis=(end-basePt).Unit(body.nose*-1);
             V side=body.up.Cross(axis).Unit(body.side);
             Axes paddle=new Axes(side,axis.Cross(side),axis);
             V mid=V.Mix(basePt,end,.63);
-            Oval(mid,paddle,9.38,4.24,(end-basePt).Length*.58,tip);
+            Oval(mid,paddle,9.38,4.24,(end-basePt).Length*.58,PaddleMaterial(basePt,end,tip));
             for(int i=-1;i<=1;i++){
                 V at=mid+paddle.nose*(i*6.64)+paddle.up*3.1;
                 for(int s=-1;s<=1;s+=2)Line3(at-paddle.Project(6,0,s*3.28),at+paddle.Project(6,0,s*3.28),1.25,GShade);
@@ -134,6 +137,7 @@ internal sealed partial class Cat
         bool bold=k==GroveKind.Skunk,loop=k==GroveKind.Monkey,catTail=k==GroveKind.Tiger||k==GroveKind.Lion;
         double l=animal.Length/52;
         V start=basePt,streakFront=basePt,streakBack=basePt;
+        if(look.Print==PrintType.Ring)tail[0]=basePt;
         for(int j=1;j<=Segments;j++){
             double t=j/(double)Segments;
             V offset;
@@ -153,7 +157,7 @@ internal sealed partial class Cat
             V at=AboveFloor(basePt+offset,radius);
             int id=k==GroveKind.Tiger && ((int)(t*9)%2==0)?GDetail:GCoat;
             if(t>.78 && look[5]!=0)id=GTip;
-            Line3(start,at,radius,id);start=at;
+            Line3(start,at,radius,RingNode(id,at,j));start=at;
             if(bold){
                 double r=radius*.47;
                 V a=AboveFloor(at+body.nose*radius*.69,r);

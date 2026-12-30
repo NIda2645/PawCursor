@@ -4,7 +4,7 @@
     "Name": "PawCursor pointer",
     "Description": "Send the pointer position to an active PawCursor companion on this desktop.",
     "Version": "1.0",
-    "License": "LicenseRef-MITNC-1.0",
+    "License": "LicenseRef-PawCursor-NC-1.0",
     "Authors": [
       {
         "Name": "miniongk"

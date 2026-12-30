@@ -10,6 +10,9 @@ sealed partial class StudioWindow
         return Effects.Voice(Selection.Id)=="cat"?12:3;
     }
     string PartnerAction(int key){
+#if PAW_CARD_LAB
+        string custom=ModelActionName(key);if(custom!=null)return custom;
+#endif
         return PartnerTitles.Action(Selection.Id,key,current.Lang);
     }
 }

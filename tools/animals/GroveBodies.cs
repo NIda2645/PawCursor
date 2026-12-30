@@ -9,6 +9,39 @@ internal sealed partial class Cat
         GShade=212, GShell=213, GGlow=214, GEdge=215, GMuzzle=216, GWing=217, GGold=218,
         GIvory=219, GBlush=220, GTeal=221, GCrimson=222, GTailEye=223;
     V shellCenter;
+    // Some species have a tuft, shell or broad paddle instead of a
+    // segmented tail. Keep a single soft arc at the base on short-tailed
+    // forms, and use the actual tail axis for paddles.
+    const int GRing=224;
+    V ringStart,ringAxis;
+    int TailTint(int c,double amount){
+        int line=look[8]!=0?overlayPaint:Blend(bellyPaint,RGB(0xffecd1),.41);
+        int other=Blend(fur,RGB(0x543c32),.51);
+        int gap=Math.Abs((fur&255)-(line&255))+Math.Abs(((fur>>8)&255)-((line>>8)&255))+Math.Abs(((fur>>16)&255)-((line>>16)&255));
+        // Keep pale fur legible without a black band on light coats.
+        if(gap<110&&look[8]==0)line=other;
+        if(look[5]!=0)line=look[8]==0?tipPaint:Blend(line,tipPaint,.42);
+        return Blend(c,line,amount);
+    }
+    int RumpInk(V rel,int c){
+        double x=rel.Dot(bodyAcr),h=rel.Dot(brow),t=rel.Dot(bodyFwd);
+        double edge=t+.024*x*x-.023*h*h+3.43+.62*Math.Sin(.28*x);
+        double sweep=Ease.Pulse(edge,0,5.49)*Ease.Ramp(h,-10,4);
+        return TailTint(c,.79*sweep);
+    }
+    int PaddleMaterial(V start,V end,int paint){
+        if(look.Print!=PrintType.Ring)return paint;
+        ringStart=start;
+        V axis=end-start;ringAxis=axis*(1/Math.Max(1,axis.Squared));
+        return GRing;
+    }
+    // Preserve the ordered line samples for the same continuous
+    // material projection used by the native articulated tails.
+    int RingNode(int original,V position,int i){
+        if(look.Print!=PrintType.Ring)return original;
+        tail[i]=position;return Tail+i;
+    }
+
 
     int GroveInk(V q,int id,double light)
     {
@@ -17,6 +50,11 @@ internal sealed partial class Cat
         if(id>=225)return MarineInk(q,id,light);
         int c;
         switch(id){
+            case GRing:{
+                double along=(q-ringStart).Dot(ringAxis);
+                double border=Ease.Pulse(along,.79,.17);
+                return Velvet(TailTint(Blend(fur,patternPaint,.48),border*.95),light);
+            }
             case GCoat:c=fur;break;
             case GDetail:c=patternPaint;break;
             case GSoft:c=bellyPaint;break;
@@ -47,6 +85,18 @@ internal sealed partial class Cat
             default:c=RGB(0xe4a148);break;
         }
         if(look.Variety!=0)c=CoatMark(q,id,c);
+        if(animal.Guest==GroveKind.Hedgehog&&(id==GDetail||id==GShade)){
+            V delta=q-hips;
+            if(look.Print==PrintType.Ring)c=RumpInk(delta,c);
+            if(look.Print==PrintType.Saddle){
+                double h=delta.Dot(brow);
+                c=Blend(c,Blend(fur,RGB(0x462d29),.73),.78*Ease.Ramp(h,6,15)*Ease.Ramp(delta.Dot(bodyFwd),24,4));
+            }
+        }
+        if(look.Print==PrintType.Tips&&(animal.Guest==GroveKind.Bat||animal.Guest==GroveKind.Owl)){
+            double h=(q-head).Dot(face.up)*invHead;
+            c=Blend(c,Blend(overlayPaint,RGB(0xffe6cd),.46),Ease.Ramp(h,14.3,21.4));
+        }
         return Velvet(c,light);
     }
 
@@ -243,12 +293,17 @@ internal sealed partial class Cat
         for(int i=-1;i<=1;i+=2)
             Oval(snout+face.Project(2.48*i,2.8,4.65),face.Turn(0,0,.35*i),.76,1.19,.7,GInk);
         Line3(snout+face.Project(-2,-1.7,5.24),snout+face.Project(2,-1.7,5.24),.47,GInk);
-        if(look.Hat!=HatType.None)return;
-        double balance=.9+.1*u;
+        // The orange only appears during the balancing trick.
+        if(look.Hat!=HatType.None||u<=.07)return;
+#if PAW_CARD_LAB
+        if(look.CardHead!=0)return;
+#endif
+        double pop=Ease.Ramp(u,.07,.47);
+        double balance=.78+.22*pop;
         V top=head+face.Project(-5.8*p.look.z,21.28*balance,-.28)*headSize;
-        Oval(top,face,7.6,6.51,7.31,GOrange);
+        Oval(top,face,7.6*pop,6.51*pop,7.31*pop,GOrange);
         Axes leaf=face.Turn(0,.25,-1.13);
-        Oval(top+face.up*6.46+leaf.up*3,leaf,2.31,4.6,1.59,GLeaf);
+        if(pop>.12)Oval(top+(face.up*6.46+leaf.up*3)*pop,leaf,2.31*pop,4.6*pop,1.59*pop,GLeaf);
     }
 
     void Antlers()

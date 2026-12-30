@@ -13,7 +13,7 @@ partial class DesktopCat
     readonly Companions companions = new Companions();
     readonly Overlay overlay = new Overlay();
     readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
-    readonly string[] predecessors={
+    static readonly string[] predecessors={
         @"Local\PawCursor.RuntimeLab.Exit",
 #if PAW_ANIMAL_LAB
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.RedPanda.Exit",
@@ -21,9 +21,10 @@ partial class DesktopCat
         @"Local\PawCursor.Fusion.Exit", @"Local\PawCursor.Preview.Exit", @"Local\PawCursor.Nearby.Exit",
         @"Local\PawCursor.Nearby2.Exit", @"Local\PawCursor.Nearby3.Exit",
 #else
-        @"Local\PawCursor.AnimalLab.Exit", @"Local\PawCursor.RedPanda.Exit", @"Local\PawCursor.Nearby3.Exit",
+        @"Local\PawCursor.CardLab.Exit", @"Local\PawCursor.AnimalLab.Exit", @"Local\PawCursor.RedPanda.Exit", @"Local\PawCursor.Nearby3.Exit",
 #endif
         @"Local\PawPocketLive.Exit", @"Local\PawCursor.Desktop.Exit" };
+    readonly string[] watchedSessions=predecessors;
     EventWaitHandle openRequested, desktopRequested;
     string PartnerFile { get {return Path.Combine(Path.GetDirectoryName(config),"partners.txt");} }
     bool shuttingDown, rawListening, openOnLaunch, startOnDesktop, menuOpen, legacy;
@@ -76,8 +77,12 @@ partial class DesktopCat
         }
         if(!loaded)
         {
+            Settings prior=null;
+#if !PAW_CARD_LAB
             var options=new Settings();
-            roster.Import(coat,selected,Math.Max(0,Array.IndexOf(levels,volume)),!test && options.Read()? options : null);
+            if(!test&&options.Read())prior=options;
+#endif
+            roster.Import(coat,selected,Math.Max(0,Array.IndexOf(levels,volume)),prior);
         }
         SyncCoat();
         artReady=HasArtwork();
@@ -120,8 +125,12 @@ partial class DesktopCat
     }
     bool HasPredecessor(bool handover)
     {
+        return CheckPredecessors(watchedSessions,handover);
+    }
+    static bool CheckPredecessors(string[] channels,bool handover)
+    {
         bool any=false;
-        foreach(string name in predecessors)
+        foreach(string name in channels)
         {
             EventWaitHandle handle;
             try
@@ -165,20 +174,24 @@ partial class DesktopCat
         last=clock.Elapsed.TotalSeconds;
         ignoreThrough=last+.125;
         rawPress=wheel=priorVol=0;
-        priorButtons=(Down(1)?1:0)|(Down(2)?2:0)|(Down(4)?4:0);
+        priorButtons=MouseButtonsDown();
         dragging=false;
         demo="";
         anchor=Cursor.Position;
     }
-    void Withdraw()
+    void Withdraw(bool flush=true)
     {
         probe.Stop();
         ready=false;
+#if PAW_CARD_LAB
+        HideDrop();
+        ForgetCardMonitors();
+#endif
         if(Visible)Hide();
         if(overlay.Visible)overlay.Hide();
         laserOverlay.HideOverlay();
         effects.ResetScene();
-        FlushInput();
+        if(flush)FlushInput();
     }
     void RetainActiveArt()
     {
@@ -211,6 +224,8 @@ partial class DesktopCat
     {
         if(shuttingDown || IsDisposed)return;
         if(test){RetainActiveArt();return;}
+        gameHidden=false;
+        gameButtons=gameVolume=0;
         Withdraw();
         RetainActiveArt();
         checkScreenAt=0;
@@ -232,19 +247,64 @@ partial class DesktopCat
     void TogglePause()
     {
         paused=!paused;
+#if PAW_CARD_LAB
+        if(paused)ParkPacks();
+#endif
         Rearm();
         SyncStudio();
     }
     void SelectRole(Partner target)
     {
         if(!ValidateRole(target)) { SyncStudio(); return; }
+#if PAW_CARD_LAB
+        if(CardCloset.Live!=null && !roster.Current.Equals(target))CardCloset.Live.ForgetSwap();
+#endif
         roster.Select(target);
         SyncCoat(); SaveOptions(); SyncStudio();
+#if PAW_CARD_LAB
+        // A writer can still acquire a lock during the handoff. Keep the
+        // Studio and its save warning visible if that final write fails.
+        if(!saved && cards!=null)return;
+#endif
         if(studio.Visible)studio.HidePanel();
         else Rearm();
     }
+#if PAW_CARD_LAB
+    static string PreviousBlock(CardRoom album,StudioWindow editor,Words words)
+    {
+        if(album!=null)return words.CloseAlbum;
+        return editor!=null&&editor.PendingAtLaunch?words.FinishEdit:null;
+    }
+    static ToolStripMenuItem PreviousCommand(string title,Func<string> blocked,Action select)
+    {
+        string reason=blocked();
+        var item=new ToolStripMenuItem(reason==null?title:title+"  ·  "+reason);
+        item.Enabled=reason==null;
+        // A modal window or a new edit can start after the menu was built.
+        item.Click+=delegate{if(blocked()==null)select();};
+        return item;
+    }
+#endif
     void ReturnToPrevious()
     {
+#if PAW_CARD_LAB
+        if(shuttingDown||IsDisposed||cards!=null||studio.Visible&&studio.PendingAtLaunch)return;
+#endif
+        RestorePriorCompanion();
+    }
+    void RestorePriorCompanion()
+    {
+#if PAW_CARD_LAB
+        if(CardCloset.PreviousName(roster.Current)!=null){
+            try{
+                if(CardCloset.Live.Swap(roster.Current))SelectRole(roster.Current);
+            }catch(Exception ex){
+                if(!(ex is System.IO.IOException||ex is UnauthorizedAccessException))throw;
+                MessageBox.Show("无法保存这次切换，已保留原伙伴。请检查卡册目录。","伙伴卡册");
+            }
+            return;
+        }
+#endif
         if(roster.HasPrevious) SelectRole(roster.Previous);
     }
     void ConnectPartners()
@@ -261,8 +321,21 @@ partial class DesktopCat
             FlushInput();
             while(trayMenu.Items.Count>0)trayMenu.Items[0].Dispose();
             var words=new Words(lang);
-            trayMenu.Items.Add(words.Show,null,delegate {if(!studio.Visible) ToggleStudio(); else studio.Activate();});
+            trayMenu.Items.Add(words.Show,null,delegate {
+#if PAW_CARD_LAB
+                if(cards!=null){if(!cards.IsDisposed)cards.Activate();return;}
+#endif
+                if(!studio.Visible)ToggleStudio();else studio.Activate();
+            });
+#if PAW_CARD_LAB
+            trayMenu.Items.Add("伙伴卡册",null,delegate { BeginInvoke((Action)OpenCardBook); });
+            string earlier=CardCloset.PreviousName(roster.Current);
+            if(earlier==null&&roster.HasPrevious&&(artReady||roster.Previous.Kind==0))earlier=words.Name(roster.Previous);
+            if(earlier!=null)trayMenu.Items.Add(PreviousCommand(words.Switch+"  "+earlier,
+                delegate{return PreviousBlock(cards,studio.Visible?studio:null,words);},ReturnToPrevious));
+#else
             if(roster.HasPrevious && (artReady || roster.Previous.Kind==0))trayMenu.Items.Add(words.Switch+"  "+words.Name(roster.Previous),null,delegate{ReturnToPrevious();});
+#endif
             trayMenu.Items.Add(new ToolStripSeparator());
             if(legacy)trayMenu.Items.Add(words.OldLive,null,delegate{SwitchFromLegacy();});
             trayMenu.Items.Add(paused?words.Resume:words.Pause,null,delegate{TogglePause();});
@@ -279,6 +352,10 @@ partial class DesktopCat
         studio.FiguresIdle+=RetainActiveArt;
 #endif
         studio.Chosen+=SelectRole;
+#if PAW_CARD_LAB
+        studio.RequestCards+=OpenCardBook;
+        studio.DressApplied+=UpdateTrayHint;
+#endif
         studio.ComfortChanged+=SetComfort;
         studio.TryChanged+=Rearm;
         studio.PreviousRequested+=ReturnToPrevious;
@@ -296,7 +373,9 @@ partial class DesktopCat
         studio.PreviewSound+=delegate(Kitten cat,int id)
         {
             if(studio.Visible && !test && !paused)
-#if PAW_ANIMALS
+#if PAW_CARD_LAB
+                effects.CardStep(id,studio.PreviewOutfit(id),cat.state,clock.Elapsed.TotalSeconds,cat.hit,cat.voice,cat.motionCue,cat.ShoreQuiet);
+#elif PAW_ANIMALS
                 effects.PartnerStep(id,cat.state,clock.Elapsed.TotalSeconds,cat.hit,cat.voice,cat.motionCue);
 #else
                 effects.Step(cat.state,clock.Elapsed.TotalSeconds,Cat.UsesChirp(id),cat.hit,cat.voice,cat.motionCue);
@@ -323,7 +402,7 @@ partial class DesktopCat
     void RenderCompanions(Input input, bool visible)
     {
         Partner role=DesktopRole;
-        bool reset=RefreshWorkArea(role,input.pointer);
+        bool reset=RefreshWorkArea(role,input);
         var sample=new FrameInput{
             x=input.pointer.X,y=input.pointer.Y,time=input.time,dt=input.dt,reset=reset,
             press=PanelOpen?0:input.raw,scroll=PanelOpen?0:input.scroll,

@@ -52,6 +52,32 @@ internal sealed class Words
     public string PinHint {get{return T("把鼠标移到想停的位置，也可以直接按 F2|把滑鼠移到想停的位置，也可以直接按 F2|Move the pointer to a spot or press F2 there|移動先にポインタを合わせて F2 でも固定できます|원하는 위치로 옮기거나 그 위치에서 F2를 누르세요");}}
     public string Focus {get{return T("专注与快捷键|專注與快捷鍵|Focus & shortcuts|集中とショートカット|집중 및 단축키");}}
     public string Basics {get{return T("声音与通用|聲音與一般|Sound & general|サウンドと一般|소리 및 일반");}}
+    public string StartupTitle {get{return T("开机自启|開機自動啟動|Start at sign-in|サインイン時に起動|로그인 시 시작");}}
+    public string StartupHint {get{return T("登录 Windows 后只显示桌宠。|登入 Windows 後只顯示桌寵。|Only your desktop pet appears when you sign in.|ログイン後はデスクトップペットだけを表示します。|Windows에 로그인하면 데스크톱 펫만 표시돼요.");}}
+    public string StartupUser {get{return T("仅当前用户|僅限目前使用者|Current user only|現在のユーザーのみ|현재 사용자만");}}
+    public string StartupPath {get{return T("程序位置|程式位置|App location|アプリの場所|앱 위치");}}
+    public string StartupLink {get{return T("启动快捷方式|啟動捷徑|Shortcut|ショートカット|바로 가기");}}
+    public string StartupTarget {get{return T("原启动位置|原啟動位置|Previous path|以前の場所|이전 위치");}}
+    public string StartupManage {get{return T("Windows 启动应用|Windows 啟動應用程式|Startup settings|スタートアップ設定|시작 앱 설정");}}
+    public string StartupFolder {get{return T("打开启动文件夹|開啟啟動資料夾|Open Startup folder|フォルダーを開く|시작 폴더 열기");}}
+    public string StartupRepair {get{return T("改用当前程序|改用目前程式|Use this copy|このアプリを使う|현재 앱 사용");}}
+    public string StartupRemove {get{return T("移除快捷方式|移除捷徑|Remove shortcut|ショートカットを削除|바로 가기 삭제");}}
+    public string StartupRefresh {get{return T("重新检查|重新檢查|Check again|再確認|다시 확인");}}
+    public string StartupOn {get{return T("已添加|已加入|Added|追加済み|추가됨");}}
+    public string StartupStopped {get{return T("系统已暂停|系統已暫停|Disabled in Windows|Windows で無効|Windows에서 사용 안 함");}}
+    public string StartupMoved {get{return T("位置已变更|位置已變更|Location changed|場所が変わりました|위치 변경됨");}}
+    public string StartupConflict {get{return T("同名项目|同名項目|Name in use|同名の項目あり|같은 이름 있음");}}
+    public string StartupUnknown {get{return T("暂不可用|暫時無法使用|Unavailable|利用不可|사용 불가");}}
+    public string StartupWillAdd {get{return T("开启后，PawCursor 会在你的启动文件夹中添加一个快捷方式。|開啟後，PawCursor 會在你的啟動資料夾中加入捷徑。|Turning this on adds a shortcut to your Windows Startup folder.|オンにすると、スタートアップフォルダーにショートカットを追加します。|켜면 Windows 시작 폴더에 바로 가기가 추가돼요.");}}
+    public string StartupWillRemove {get{return T("卸载或删除程序前，请先关闭此开关，移除本版本的启动快捷方式。|解除安裝或刪除程式前，請先關閉此開關，移除此版本的啟動捷徑。|Turn this off to remove the shortcut before uninstalling or deleting the app.|アプリを削除する前に、ここでオフにしてショートカットを削除してください。|앱을 제거하거나 삭제하기 전에 이 설정을 꺼서 시작 바로 가기를 삭제하세요.");}}
+    public string StartupSystemHint {get{return T("如果在任务管理器中禁用了此项，请前往「启动应用」重新开启。|若已在工作管理員停用此項，請前往「啟動應用程式」重新開啟。|If you disabled this in Task Manager, enable it in Startup settings.|タスク マネージャーで無効にした場合は、スタートアップ設定で有効にしてください。|작업 관리자에서 끈 경우 시작 앱 설정에서 다시 켜세요.");}}
+    public string StartupPausedHint {get{return T("Windows 已禁用此项。要恢复自启，请在「启动应用」中开启。|Windows 已停用此項。若要恢復，請在「啟動應用程式」中開啟。|Windows disabled this item. Enable it in Startup settings to resume.|Windows で無効です。スタートアップ設定で有効にしてください。|Windows에서 꺼져 있어요. 시작 앱 설정에서 다시 켜세요.");}}
+    public string StartupOldPaused {get{return T("Windows 已禁用原位置的启动项。你可以移除旧快捷方式。|Windows 已停用原位置的啟動項目。你可以移除舊捷徑。|Windows disabled the previous copy. You can remove its shortcut.|以前の場所での起動は無効です。古いショートカットを削除できます。|이전 위치의 시작 항목이 꺼져 있어요. 예전 바로 가기를 삭제할 수 있어요.");}}
+    public string StartupMovedHint {get{return T("快捷方式指向其他位置。可选择改用当前程序，或移除原快捷方式。|捷徑指向其他位置。可改用目前的程式，或移除原捷徑。|The shortcut points elsewhere. Use this copy or remove the old shortcut.|以前の場所を参照しています。このアプリに変更するか、ショートカットを削除できます。|바로 가기가 다른 경로를 가리켜요. 현재 앱으로 바꾸거나 바로 가기를 삭제하세요.");}}
+    public string StartupConflictHint {get{return T("启动文件夹已有同名项目，已保留原文件。请检查后再试。|啟動資料夾已有同名項目，已保留原檔案。請檢查後再試。|An item with that name already exists. Check your Startup folder.|同名の項目があるため変更しませんでした。フォルダーを確認してください。|시작 폴더에 같은 이름의 항목이 있어요. 기존 파일은 그대로 두었어요.");}}
+    public string StartupFailed {get{return T("无法更新启动项。请检查启动文件夹和程序位置后重试。|無法更新啟動項目。請檢查啟動資料夾與程式位置後再試。|Could not update startup. Check the Startup folder and app location.|スタートアップを変更できません。フォルダーとアプリの場所を確認してください。|시작 항목을 변경하지 못했어요. 시작 폴더와 앱 위치를 확인하세요.");}}
+    public string StartupChanged {get{return T("启动项有新变化，已刷新。请确认后再操作。|啟動項目有新變化，已重新整理。請確認後再操作。|The startup item changed elsewhere. Review it and try again.|別の場所で変更されました。内容を確認してもう一度お試しください。|시작 항목이 변경됐어요. 확인한 후 다시 시도하세요.");}}
+    public string StartupOpenFailed {get{return T("无法打开，请在 Windows 设置中查看启动应用。|無法開啟，請在 Windows 設定中查看啟動應用程式。|Could not open it. Check Startup apps in Windows Settings.|開けません。Windows の設定でスタートアップを確認してください。|열 수 없어요. Windows 설정에서 시작 앱을 확인하세요.");}}
     public string Reduce {get{return T("减少动作，安静陪伴|減少動作，安靜陪伴|Reduce motion and quiet desktop reactions|動きを減らして静かに過ごす|움직임과 소리 줄이기");}}
     public string Fullscreen {get{return T("全屏时自动收起|全螢幕時自動收起|Hide automatically in full screen|フルスクリーン時は自動で隠す|전체 화면에서 자동으로 숨기기");}}
     public string HotkeyOpen {get{return T("Alt + P  打开或收起控制台|Alt + P  開啟或收起控制台|Alt + P  Toggle Studio|Alt + P  パネルを開閉|Alt + P  설정 창 열기 및 닫기");}}
@@ -93,6 +119,12 @@ internal sealed class Words
     public string[] DuetNotes {get{return Split("卜卜弹跳，小猫轻拍/卜卜比心，小猫歪头/卜卜应援，小猫抬头/卜卜翻滚，小猫注视|卜卜彈跳，小貓拍爪/卜卜比心，小貓歪頭/卜卜應援，小貓抬頭/卜卜翻滾，小貓注視|Bounce and swat/Heart and head tilt/Cheer and look up/Roll and watch|ジャンプと猫パンチ/ハートと首かしげ/応援と見上げ/回転と見守り|점프와 앞발/하트와 갸웃/응원과 올려보기/구르기와 바라보기");}}
     public string Live {get{return T("桌面伙伴|桌面夥伴|On desktop|デスクトップ|데스크톱");}}
     public string Switch {get{return T("切回|切回|Back to|戻す|복귀");}}
+#if PAW_CARD_LAB
+    internal string FinishEdit {get{return T("请先完成或取消编辑|請先完成或取消編輯|Finish or cancel editing first|先に編集を完了またはキャンセル|편집을 완료하거나 취소하세요");}}
+    internal string SaveForLater {get{return T("保存，旧版退出后生效|儲存，舊版結束後生效|Save for when the old app exits|保存（旧版の終了後に反映）|저장 · 이전 앱 종료 후 적용");}}
+    internal string HideToTray {get{return lang==2?"Hide to tray":Close;}}
+    internal string CloseAlbum {get{return T("请先关闭卡册|請先關閉卡冊|Close the album first|先にアルバムを閉じてください|앨범을 먼저 닫아 주세요");}}
+#endif
     public string Preview {get{return T("互动预览|互動預覽|Live preview|プレビュー|미리보기");}}
     public string Select {get{return T("换到桌面|換到桌面|Use on desktop|デスクトップに適用|데스크톱에 적용");}}
     public string Close {get{return T("收起到托盘|收起到系統匣|Show desktop|トレイにしまう|트레이로 숨기기");}}
@@ -134,7 +166,12 @@ internal sealed class Words
     public string TailHug {get{return T("抱抱尾巴|抱抱尾巴|Tail Hug|しっぽをぎゅっ|꼬리 안기");}}
     public string Name(Partner p)
     {
+#if PAW_CARD_LAB
+        if(p.Kind==0)return CardCloset.Name(p,Locale.Get(lang).Coats[p.Id]);
+        if(p.Figure)return CardCloset.Name(p,local[lang][p.Id]);
+#else
         if(p.Kind==0)return Locale.Get(lang).Coats[p.Id];
+#endif
         return p.Duo?PairTitle:local[lang][p.Id];
     }
 }

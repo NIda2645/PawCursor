@@ -153,10 +153,10 @@ internal sealed partial class Cat
         }
         if(kind==GroveKind.Hedgehog && (id==GDetail || id==GShade)){
             V u=body.Inverse(q-hips);
-            double quills=ForestDashes(u.x-.46*u.z,u.y+.33*u.z,5.61,7.38);
+            double quills=ForestDashes(u.x-.27*u.z,u.y+.23*u.z,6.47,9.22);
             double set=ForestDashes(u.y+.41*u.x,u.z-.28*u.x,6.27,8.45);
             int spine=Blend(c,fur,set*(second?.37:.67));
-            return Blend(spine,bellyPaint,quills*(second?.38:.83));
+            return Blend(spine,bellyPaint,quills*(second?.27:.42));
         }
         if(kind==GroveKind.Owl && id>=PerchCover && id<PerchTail){
             int side=id<PerchQuill?id-PerchCover:(id-PerchQuill)/6;

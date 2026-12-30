@@ -142,7 +142,7 @@ The kitten chasing a pointer in [Bitan Paul’s Cat Cursor](https://www.catcurso
 
 ## Code license and character artwork
 
-For revisions after the v2.3.0 tag, the code is source-available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and other specified parties. See Section 2(c) for independent users and their choice of tools. Keep the full license when redistributing. Releases through 2.3.0 retain their original licenses.
+Starting with 2.6.0, PawCursor’s own code and documentation are available for [noncommercial use](LICENSE). Section 2 retains the NO CLAUDE exclusion. **No sales, paid setup, paid companions or cosmetics, ad monetization, or commercial bundling.** Personal use at work and incidental appearances on livestreams and recordings are allowed. You may modify and share for free under the same conditions. Identify changes and include the full license and notices. Earlier releases and external contributions retain their respective terms.
 
 The Bubu and Balls interactions are unofficial fan creations. The code license does not cover the Bubu, five-ball or Milk Frog character designs, artwork, logos or derivative images. See [NOTICE.txt](NOTICE.txt) for details.
 

@@ -152,6 +152,13 @@ sealed partial class StudioWindow
         OnDragDrop(arg);
         Console.WriteLine("Imported asynchronously");
     }
+#if PAW_CARD_LAB
+    internal void ReturnToDesktopPet(){
+        RuntimeChecks.Need(CatalogBusy&&Selection.Id!=Book.Current.Id,"pending selection required");
+        ChooseId(Book.Current.Id);
+        RuntimeChecks.Need(!CatalogBusy&&Selection.Equals(Book.Current),"return to active companion");
+    }
+#endif
     internal void Hold(bool value){choosingColour=value;}
 }
 partial class DesktopCat
@@ -289,6 +296,13 @@ partial class DesktopCat
         check(studio.Selection.Kind==Partner.Cat && studio.Selection.Id==0 && Outfits.Saved[0].Hat==HatType.Beret,
             "native animal slot preview");
         studio.PickPack(Path.Combine(stock,"stock.slot-256.paw"));
+#if PAW_CARD_LAB
+        // A pending partner is a draft. Verify asynchronous imports wait for
+        // the user's explicit return to the current desktop pet.
+        wait(()=>staged!=null&&previewKey!=null,"hold incoming preset during partner preview");
+        check(!PawCatalog.Current.Stock.ContainsKey(256)&&studio.Selection.Id==0,"preview replaced draft");
+        studio.ReturnToDesktopPet();
+#endif
         wait(()=>PawCatalog.Current.Stock.ContainsKey(256) && previewKey==null,"built-in figure preset");
         check(studio.Selection.Kind==Partner.Bubu && studio.Selection.Id==0 && Outfits.Saved[256].Hat==HatType.Beret,
             "native figure slot preview");

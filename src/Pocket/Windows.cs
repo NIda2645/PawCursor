@@ -135,6 +135,19 @@ namespace Pocket
                 (int)Math.Ceiling(right-left+196*u+1e-6)+2*margin+1,
                 (int)Math.Ceiling(bottom-top+(reach+32)*u+1e-6)+2*margin+1);
         }
+#if PAW_CARD_LAB
+        internal void PlaceGift(Rectangle box,PackGift gift)
+        {
+            Allocate(box.Width,box.Height);
+            graphics.Clear(Color.Transparent);
+            var state=graphics.Save();
+            try{
+                graphics.TranslateTransform(-box.Left,-box.Top);
+                gift.Draw(graphics);
+            }finally{graphics.Restore(state);}
+            Present(box.Location,255);
+        }
+#endif
         public void PlaceScene(Scene scene,byte opacity,DesktopGuide guide=null)
         {
             Rectangle box = SceneBounds(scene);

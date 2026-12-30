@@ -116,6 +116,6 @@ The packages land in `linux/bin/packages`. The Linux workflow runs engine checks
 
 ## 许可 · License
 
-自 v2.3.0 标签后的开发版本起，代码采用 [MIT + NO CLAUDE（MITNC-1.0）](../LICENSE)。分发时请保留完整许可，素材范围见 [NOTICE.txt](../NOTICE.txt)。
+当前源码采用 [PawCursor 非商业许可](../LICENSE)，保留 NO CLAUDE 条款。旧发行包沿用其随附许可。素材范围见 [NOTICE.txt](../NOTICE.txt)。
 
-For revisions after the v2.3.0 tag, the code uses MITNC-1.0. Keep the full license, including Section 2, when redistributing. See NOTICE.txt for artwork exclusions.
+Current source is available for noncommercial use under the [PawCursor license](../LICENSE), including the NO CLAUDE exclusion. Older releases retain their bundled terms. See [NOTICE.txt](../NOTICE.txt) for artwork exclusions.

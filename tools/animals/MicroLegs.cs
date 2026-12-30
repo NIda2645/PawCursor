@@ -15,6 +15,9 @@ internal sealed partial class Cat
         for(int i=0;i<2;i++){
             int s=1-2*i;
             V rear=paws[i+2];
+#if PAW_CARD_LAB
+            rear=HermitStep(rear,s);
+#endif
             for(int j=-1;j<=1;j++){
                 bool outer=j!=0;
                 V q=outer?rear:Place(new V(23.6*s,0,-6));
@@ -25,7 +28,11 @@ internal sealed partial class Cat
                 V knee=from+body.Project((11.7-2.5*hide)*s,2.41,3.3*j);
                 V end=AboveFloor(q+body.side*(s*(4.4-7*hide)),1.4);
                 Line3(from,knee,3.23,MicroLeg);
+#if PAW_CARD_LAB
+                HermitShin(knee,knee+body.Project(6.1*s,-3.57,0),end);
+#else
                 Chain(knee,knee+body.Project(6.1*s,-3.57,0),end,3.31,.86,MicroLeg,7);
+#endif
                 Round(end,1.72,WFoot);
             }
             double reach=i==0?p.slapL:p.slapR;
@@ -33,7 +40,9 @@ internal sealed partial class Cat
             V claw=AboveFloor(paws[i],8.87);
             V hinge=V.Mix(shoulder,claw,.57)+body.Project(s*5.92,-2.7,-4.5);
             Chain(shoulder,hinge,claw,3.95,4.18,MicroLeg,8);
-            Axes axis=body.Turn(s*.63,-.84-.13*hide+.63*reach,-.55*s);
+            double cradle=Ease.Limit(p.stretch);
+            Axes axis=body.Turn(s*Ease.Mix(.63,-.535,cradle),
+                Ease.Mix(-.84-.13*hide+.63*reach,-.06,cradle),s*Ease.Mix(-.55,-.17,cradle));
             double size=i==0?1:.86;
             Oval(claw,axis,7.89*size,7.1*size,7.62*size,MicroClaw);
             double aperture=1.15-.71*reach-.45*hide+.32*Math.Sin(beat*4.54+i);

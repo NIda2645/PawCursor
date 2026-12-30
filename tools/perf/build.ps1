@@ -5,6 +5,10 @@ if (!$Output){$Output=Join-Path $Source 'bin/perf'}
 [void][IO.Directory]::CreateDirectory($Output)
 Push-Location $Source
 try {
+    # The v2.3 release baseline predates Input-based display routing.
+    if(Select-String -LiteralPath 'src\DesktopComfort.cs' -SimpleMatch 'RefreshWorkArea(Partner role,Point pointer)' -Quiet){
+        $Define+=';PAW_LEGACY_POINTER_INPUT'
+    }
     $cc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $resources=Get-ChildItem -Path '.\sounds\*.wav','.\tools\animals\sounds\pal-*.wav','.\assets\Shelf.png','.\assets\Parts.bin','.\assets\cat*.png','.\assets\brand\pawcursor-horizontal*.png','.\src\cat.ico' -File | ForEach-Object {"/resource:$($_.FullName),$($_.Name)"}
     $files=@('src\*.cs','src\Pocket\*.cs','tools\animals\*.cs','tools\animals\generated\AnimalBook.g.cs',"$PSScriptRoot\RuntimeBench.cs")

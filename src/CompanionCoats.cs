@@ -24,7 +24,12 @@ internal sealed partial class Cat
         return id==1 || id==RedPanda;
     }
     static readonly int Cream=RGB(0xfff4da), Espresso=RGB(0x38202a);
+#if PAW_CARD_LAB
+    int ApricotTip {get{return RGB(look.Frost?0xcedff2:0xf69b6e);}}
+    static readonly int Pearl=RGB(0xfffdfa);
+#else
     static readonly int ApricotTip=RGB(0xf69b6e), Pearl=RGB(0xfffdfa);
+#endif
 
     bool Plume { get {return coat==RedPanda || coat==Cameo;} }
 
@@ -220,18 +225,24 @@ internal sealed partial class Cat
     int PandaFace(double x,double y,double z)
     {
         // Local face coordinates keep the mask on the front of the head.
-        int red=Blend(fur,RGB(0xe4682c),Ease.Ramp(y,1,14));
+        int crown=RGB(0xe4682c),ice=Cream,ink=RGB(0x702e27);
+#if PAW_ANIMALS
+        if(look[0]!=0)crown=Blend(fur,RGB(0xfff6ea),.13);
+        if(look[1]!=0)ice=bellyPaint;
+        if(look[2]!=0)ink=patternPaint;
+#endif
+        int red=Blend(fur,crown,Ease.Ramp(y,1,14));
         double cheek=Ease.Ramp(x-.23*y,10.7,15)*Ease.Ramp(y,11,1)*Ease.Ramp(z,-9,2);
-        int col=Blend(red,Cream,cheek);
+        int col=Blend(red,ice,cheek);
         if(z<1)return col;
         double front=Ease.Ramp(z,1,8);
         double hood=(x-10)*(x-10)/43+(y-1)*(y-1)/35;
         double tear=Ease.Ramp(Math.Abs(x-10.1+.31*y),4.6,2.5)*Ease.Ramp(y,3,-1)*Ease.Ramp(y,-13,-7);
         double mask=Math.Max(Ease.Ramp(hood,1.4,.65),tear);
-        col=Blend(col,RGB(0x702e27),mask*front);
+        col=Blend(col,ink,mask*front);
         double bib=x*x/86+(y+6.6)*(y+6.6)/58;
         double spot=(x-9.8)*(x-9.8)/20+(y-9.3+.21*(x-9.8))*(y-9.3+.21*(x-9.8))/5.7;
-        return Blend(col,Cream,Math.Max(Ease.Ramp(spot,1.23,.70),Ease.Ramp(bib,1.26,.84))*front);
+        return Blend(col,ice,Math.Max(Ease.Ramp(spot,1.23,.70),Ease.Ramp(bib,1.26,.84))*front);
     }
 
     int CameoFace(double x,double y,double z)
@@ -256,10 +267,16 @@ internal sealed partial class Cat
         {
             double backEdge=Ease.Ramp(high+.65-3.2*along,-3.2,2);
             int chestColor=Blend(RGB(0x38202a),RGB(0x6b342d),Ease.Ramp(along,.78,1.94));
+#if PAW_ANIMALS
+            if(look[4]!=0)chestColor=Blend(footPaint,Blend(fur,footPaint,.43),Ease.Ramp(along,.42,1.51));
+#endif
             return Blend(chestColor,fur,backEdge);
         }
         double saddle=Ease.Ramp(high,-6,14)*Ease.Ramp(along,1.35,.22);
         int bib=Blend(RGB(0xffe9dc),Pearl,Ease.Ramp(along,.45,1.05));
+#if PAW_CARD_LAB
+        if(look.Frost)bib=Pearl;
+#endif
         return Blend(bib,ApricotTip,saddle);
     }
 }

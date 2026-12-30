@@ -242,7 +242,7 @@ internal sealed partial class Cat
         fixed(float* z=depth)
         fixed(int* colors=pixels, sums=integral, offsets=rim)
             RasterNative.Active.Filter(ids,z,colors,sums,w,h,xMin,xMax,yMin,yMax,
-                softD,radius,BodyOutline?offsets:null,border,preserve);
+                softD,radius,RenderOutline?offsets:null,border,preserve);
     }
 }
 #endif
