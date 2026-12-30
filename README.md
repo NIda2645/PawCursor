@@ -17,6 +17,18 @@
 
 </div>
 
+## 更新预告 · 伙伴卡册
+
+小黑带来了一包「屋檐下」。撕开卡包，翻出 5 张卡。抽到「蜜橘」了？点一下，给小黑戴上。
+
+<div align="center">
+
+<img src="docs/companion-album-preview.gif" width="760" alt="在 PawCursor Studio 拆开卡包，给小黑戴上蜜橘，摸摸它的脸，再打开卡册查看收藏。"/>
+
+<sub>Windows 开发版实录。伙伴、花色和装扮都能收进卡册。此功能尚未在正式版上线。</sub>
+
+</div>
+
 ## 今天谁陪你
 
 <div align="center">

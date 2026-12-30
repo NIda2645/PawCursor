@@ -17,6 +17,18 @@ Let a calico chase your cursor, give a red fox a beret, or keep a hamster in the
 
 </div>
 
+## Coming soon · Companion Album
+
+The little black cat brought you a pack of five cards. Got a tangerine? Click it to give your cat a new hat.
+
+<div align="center">
+
+<img src="docs/companion-album-preview.gif" width="760" alt="Opening a pack in PawCursor Studio, trying a tangerine hat on the black cat, petting it, then browsing the album."/>
+
+<sub>Collect companions, coat patterns and accessories in one album. Recorded on a Windows development build. The album isn’t in the current release.</sub>
+
+</div>
+
 ## Who’s joining you today?
 
 <div align="center">
