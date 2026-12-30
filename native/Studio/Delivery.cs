@@ -15,9 +15,9 @@ internal sealed unsafe partial class NativeStudio
         bool active=!io.Has(Paused|Locked);
         if(!active||io.Has(Login))greeting=false;
         if(t<nextPulse&&!Packs.RetryClock)return;
-        DateTime? verified=testing?new DateTime(2026,12,30,9,0,0):day.Poll(t,active,Packs.RetryClock);
+        DateTime? verified=testing?new DateTime(2026,12,30,9,0,0):offline?null:day.Poll(t,active,Packs.RetryClock);
         Packs.RetryClock=false;
-        int added=Packs.Pulse(verified,t,io.Idle,active,greeting&&t<15000,day.Offline);
+        int added=Packs.Pulse(verified,t,io.Idle,active,greeting&&t<15000,offline||day.Offline);
         if(verified.HasValue)greeting=false;
         var phase=Packs.Phase;
         nextPulse=t+(phase==PackPhase.Counting?1000-Packs.Elapsed%1000:phase==PackPhase.Checking?250:1000);

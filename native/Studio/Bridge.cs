@@ -64,6 +64,7 @@ internal sealed unsafe partial class NativeStudio:IDisposable
     internal static NativeStudio Instance;
     readonly string folder;
     readonly bool testing;
+    readonly bool offline;
     readonly StudioWindow host=new();
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly Simulation scene;
@@ -78,6 +79,8 @@ internal sealed unsafe partial class NativeStudio:IDisposable
     internal bool Browsing=>Page!=null;
     internal NativeStudio(NativeCompanions catalog,Simulation renderer,bool smoke){
         scene=renderer;testing=smoke;
+        offline=!smoke&&(Environment.GetEnvironmentVariable("PAW_DISABLE_UPDATES")=="1"||
+            Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true");
         folder=Path.GetFullPath(Path.Combine(catalog.Library.Folder,"..","Studio"));
     }
     internal void Ready(int preference){
@@ -236,7 +239,12 @@ internal sealed unsafe partial class NativeStudio:IDisposable
             case 11:drop?.Pointer(io.Action,io.X,io.Y,0,0);break;
             case 12:if(drop!=null&&gift==null)Packs?.AcknowledgeOffer();break;
             case 13:HideDrop();Packs?.Stop();nextPulse=0;break;
-            case 14:Sync(ref io);break;
+            case 14:{
+                var previous=current;
+                Sync(ref io);
+                if(!current.Equals(previous))Page?.SyncDesktop(current);
+                break;
+            }
             case 15:Page?.Park();break;
             case 16:Sync(ref io);Page?.SyncDesktop(current);Open(ref io);break;
             case 17:HideDrop();tryAfter=t+5000;break;

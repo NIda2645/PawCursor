@@ -470,7 +470,7 @@ void Home::poll(){
     if(visible&&time>=tick_at)frame();
     if(a->testing)return;
     auto& d=*a->desk;
-    if(x!=a->request.x||y!=a->request.y||a->request.buttons||a->request.scroll){
+    if(!visible&&(x!=a->request.x||y!=a->request.y||a->request.buttons||a->request.scroll)){
         activity=time;x=a->request.x;y=a->request.y;
     }
     if(time<pulse_at)return;

@@ -190,10 +190,10 @@ static ImagePlane pcFrame(const StudioIO *io) {
     PCModel *model=_app.model;
     if (c&StudioApply) {
         NSInteger k=io->kind;
-        if (k<0||k>=model.slots.count)return NO;
+        if (k<0||(NSUInteger)k>=model.slots.count)return NO;
         PCPick *pick=[model.slots[k] copy];
         NSInteger index=io->id-(k==PCBalls?25:k==PCBubu&&io->id>=4?2:0);
-        if (index<0||index>=[model names:k].count)return NO;
+        if (index<0||(NSUInteger)index>=[model names:k].count)return NO;
         [model choose:index forPick:pick];
         if (pick.model!=io->id)return NO;
         [model select:pick];model.paused=NO;[model save];
@@ -288,7 +288,7 @@ static ImagePlane pcFrame(const StudioIO *io) {
     if (!_visible||_changing||[(NSTextView *)_edit.currentEditor hasMarkedText])return;
     _changing=YES;
     NSString *text=_edit.stringValue;
-    if (_max>0 && text.length>_max) {
+    if (_max>0 && text.length>(NSUInteger)_max) {
         NSUInteger n=_max;
         if (CFStringIsSurrogateHighCharacter([text characterAtIndex:n-1]))n--;
         text=[text substringToIndex:n];_edit.stringValue=text;

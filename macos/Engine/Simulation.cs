@@ -333,7 +333,15 @@ internal sealed partial class Simulation : IDisposable
                 Art.StylePreview=figures;
             }
 #if PAW_CARD_LAB
-            if(model!=null)model.Preview=role.Kind==Partner.Cat?dressed:null;
+            // A paused native preview can repaint a different look before
+            // the next motion tick. Always resolve the live render request.
+            if(model!=null){
+                if(role.Kind==Partner.Cat){
+                    var original=NativeLook.Read(q,role.Id);
+                    dressed=stage?original:CardCloset.Display(role.Id,original);
+                    model.Preview=dressed;
+                }else model.Preview=null;
+            }
 #else
             if(model!=null)model.Preview=role.Kind==Partner.Cat?NativeLook.Read(q,role.Id):null;
 #endif
