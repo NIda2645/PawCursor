@@ -298,7 +298,7 @@ void Home::frame(){
     if(cursor!=io.cursor){cursor=io.cursor;set_cursor(canvas,cursor);}
     sound();
 }
-void Home::present(bool resume){
+void Home::present(bool resume,bool offer){
     if(visible){gtk_window_present(GTK_WINDOW(window));return;}
     hide_gift();build();
     a->desk->hide();a->restart();
@@ -314,6 +314,8 @@ void Home::present(bool resume){
         std::memcpy(stock.text,pair.second.data(),sizeof(Look));
         if(!send(StudioStock,stock))return;
     }
+    if(offer)io.flags|=StudioMini;
+    mini_offer=false;
     if(!send(resume?StudioResume:StudioOpen,io)||!visible)return;
     if(io.pixels)update_surface(view,io,density);
     gtk_widget_show_all(window);
@@ -486,6 +488,7 @@ void Home::poll(){
     bool suppressed=visible||parked||a->preview||a->pack_dialog||a->menu_open||a->updates.dialog||
         d.mini()||!d.pointer_valid||!a->picture.front.pixels||a->picture.alpha<=0;
     if(suppressed)io.flags|=StudioBlocked;
+    if(d.mini())io.flags|=StudioMini;
     if(a->drag||a->down||d.text_cursor||d.precision_cursor)io.flags|=StudioBusy;
     if(time>=check_at){
         if(!suppressed)fullscreen=fullscreen_window(d);
@@ -504,6 +507,11 @@ void Home::poll(){
         io.pet_width=int(p.width*.5);io.pet_height=int(p.height*.58);
     }
     if(send(StudioPulse,io)){
+        bool pending=(io.commands&StudioNewPack)!=0;
+        if(pending!=mini_offer){
+            mini_offer=pending;
+            a->ui->mini_title();
+        }
         pulse_at=time+(io.pixels?clamp(io.next_ms,12,120)*.001-.006:.25);
         show_gift(io);
     }
@@ -520,6 +528,27 @@ void Home::clear(){
 }
 bool Home::verify(){
     if(!a||!a->testing)return false;
+    auto packet=state();
+    packet.width=1024;packet.height=680;packet.x=405;packet.y=290;
+    packet.flags=StudioReduced;packet.idle=1200;
+    packet.scale=clamp(gdk_monitor_get_scale_factor(gdk_display_get_monitor(gdk_display_get_default(),0)),1,2);
+    if(a->desk->mini()){
+        packet.flags|=StudioMini|StudioBlocked;
+        if(!send(StudioPulse,packet)||!(packet.commands&StudioNewPack)||packet.pixels)return false;
+        mini_offer=true;
+        a->ui->show_mini();
+        if(!a->ui->mini_open||!g_str_has_prefix(gtk_button_get_label(GTK_BUTTON(a->ui->mini_open)),"有新卡包"))return false;
+        a->desk->hide();
+    }else{
+        if(!send(StudioPulse,packet)||!packet.pixels||!packet.accepts_input)return false;
+        show_gift(packet);
+        if(!toast||!gift||!selectable||gtk_window_get_accept_focus(GTK_WINDOW(toast))||
+           !gtk_widget_get_visible(toast)||(a->desk->x11&&!notice)||
+           cairo_surface_write_to_png(gift,(a->qa+"/album-delivery.png").c_str())!=CAIRO_STATUS_SUCCESS)return false;
+        hide_gift();
+        if(toast||gift)return false;
+    }
+    g_print("PASS native delivery (%s), no focus change\n",a->desk->mini()?"local window":"desktop");
     present();frame();
     if(failed||!visible||!window||!view||!gtk_widget_get_visible(window))return false;
     bool ok=cairo_image_surface_get_width(view)==width*density&&

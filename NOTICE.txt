@@ -17,6 +17,10 @@ PawCursor Noncommercial + NO CLAUDE License 1.0（LicenseRef-PawCursor-NC-1.0）
 
 新伙伴的音效由 Sound 生成素材并在本地剪辑、混音，离线播放。
 
+macOS 和 Linux 版 Studio 使用 Noto Sans SC 的子集 PawCursor Studio SC。
+该字体遵循 SIL Open Font License 1.1，许可全文见 native/Studio/OFL.txt
+及安装包内的 StudioSC-OFL.txt。
+
 灵感来自 Bitan Paul 创作的 Cat Cursor。感谢原作者带来的灵感。
 欢迎购买原作支持作者 https://www.catcursor.space/
 
@@ -40,6 +44,10 @@ rights holders retain their rights.
 
 The animal voices and short effects in tools/animals/sounds were prepared
 for PawCursor using Sound and local audio editing. All playback is offline.
+
+The macOS and Linux builds include PawCursor Studio SC, a subset of
+Noto Sans SC licensed under the SIL Open Font License 1.1. See
+native/Studio/OFL.txt or StudioSC-OFL.txt in the distributed package.
 
 PawCursor was inspired by Bitan Paul's Cat Cursor. You can support the
 original creator at https://www.catcursor.space/

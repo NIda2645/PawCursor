@@ -60,7 +60,7 @@ internal sealed partial class CardRoom
 internal sealed unsafe partial class NativeStudio:IDisposable
 {
     internal const int Paused=1,Muted=2,Reduced=4,HideEdge=8,Automatic=16,Blocked=32,
-        Locked=64,Busy=128,Login=256,Hidden=512,NoFigures=1024,SaveFault=2048,FullScreen=4096;
+        Locked=64,Busy=128,Login=256,Hidden=512,NoFigures=1024,SaveFault=2048,FullScreen=4096,Mini=8192;
     internal static NativeStudio Instance;
     readonly string folder;
     readonly bool testing;
@@ -145,7 +145,9 @@ internal sealed unsafe partial class NativeStudio:IDisposable
             }catch{view.Dispose();throw;}
         }else Page.Unpark();
         Sync(ref io);
-        if(openGift){Page.ReceiveDesktopPack();openGift=false;}
+        if(openGift||io.Has(Mini)&&Packs.OfferPending){
+            Page.ReceiveDesktopPack();openGift=false;
+        }
         Page.StudioFocus(true);redrawAt=0;Page.Invalidate();
     }
     string Apply(StudioSession session){
@@ -251,7 +253,13 @@ internal sealed unsafe partial class NativeStudio:IDisposable
             case 10:
                 Ready(io.Source==0?io.Region:io.Source);
                 Pulse(ref io,t);
-                Delivery(ref io,t);
+                // A compositor can allow a local companion window but no global
+                // position. Offer the same unopened pack inside that window.
+                if(io.Has(Mini)){
+                    HideDrop();
+                    if(Page==null&&!io.Has(Locked|Paused|FullScreen|Hidden)&&Packs.OfferPending)
+                        host.Commands|=HostCommand.NewPack;
+                }else Delivery(ref io,t);
                 break;
             case 11:drop?.Pointer(io.Action,io.X,io.Y,0,0);break;
             case 12:if(drop!=null&&gift==null)Packs?.AcknowledgeOffer();break;

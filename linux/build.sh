@@ -76,11 +76,12 @@ Section: utils
 Priority: optional
 Installed-Size: $(du -sk "$pkg/opt" | cut -f1)
 Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1, libgtk-3-0 | libgtk-3-0t64, libxi6, libxext6, libxfixes3, libx11-6, libxcb1, libjson-c5, libpulse0, zlib1g
-Recommends: libgtk-layer-shell0, libayatana-appindicator3-1
+Recommends: libgtk-layer-shell0, libayatana-appindicator3-1, libxss1
 Homepage: https://github.com/miniongk/PawCursor
-Description: Offline animated desktop companions for X11 and Wayland
+Description: Animated desktop companions and card album for X11 and Wayland
  Follow the pointer on X11, try a Wayland overlay on compatible desktops,
- or play inside the companion window. Includes a five-language studio.
+ or play inside the companion window. Existing companions work offline.
+ New daily packs use an online date check. The album uses Simplified Chinese.
 EOF
 dpkg-deb -Zxz -z6 --root-owner-group --build "$pkg" "$out/pawcursor_${version}_${debarch}.deb"
 rpmarch=$(uname -m)

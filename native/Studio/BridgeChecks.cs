@@ -58,6 +58,16 @@ internal sealed unsafe partial class NativeStudio
         Run(12,ref io);
         io.Action=2;Run(11,ref io);io.Action=3;Run(11,ref io);
         Require(drop==null&&io.Commands==0&&Packs.Balance(0)==2,"save for later");
+        for(int ms=1205000;ms<=3600000;ms+=5000)Pulse(ref io,ms);
+        Require(Packs.Today==3,"third grant");
+        io.Flags=Blocked|Mini|Locked;Run(10,ref io);
+        Require(io.Pixels==0&&io.Commands==0&&Packs.OfferPending,"mini: never advertise on a locked desktop");
+        io.Flags=Blocked|Mini;Run(10,ref io);
+        Require(io.Pixels==0&&io.Commands==(int)HostCommand.NewPack&&Packs.OfferPending,"mini: offer without screen position");
+        io.Flags=Mini;Run(1,ref io);
+        Require(Page.NativeShowingPack&&Packs.Balance(0)==3,"mini: hand off unopened pack to Studio");
+        Run(8,ref io);
+        Console.WriteLine("PASS mini-window receipt and Studio hand-off");
         Console.WriteLine("PASS Studio bridge, fitted desktop, 1x & 2x, busy/fullscreen, courier, open now & keep");
     }
 }

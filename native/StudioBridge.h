@@ -26,7 +26,7 @@ enum {
     StudioPaused=1, StudioMuted=2, StudioReduced=4, StudioHideEdge=8,
     StudioAutomatic=16, StudioBlocked=32, StudioLocked=64, StudioBusy=128,
     StudioStartedAtLogin=256, StudioHidden=512, StudioNoFigures=1024,
-    StudioSaveFault=2048, StudioFullScreen=4096
+    StudioSaveFault=2048, StudioFullScreen=4096, StudioMini=8192
 };
 enum {
     StudioClose=1, StudioSettings=2, StudioMove=4, StudioAppUpdate=8,

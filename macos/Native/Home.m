@@ -414,6 +414,16 @@ static ImagePlane pcFrame(const StudioIO *io) {
 }
 - (BOOL)verify {
     if (!_app.testing)return NO;
+    // A real non-activating delivery panel, using only the temporary test ledger.
+    StudioIO packet={0};[self fill:&packet];
+    packet.width=1024;packet.height=680;packet.x=405;packet.y=290;
+    packet.flags=StudioReduced;packet.scale=2;packet.idle=1200;
+    if (![self call:StudioPulse state:&packet event:nil]||!packet.pixels||!packet.accepts_input)return NO;
+    [self gift:&packet bounds:NSScreen.mainScreen.visibleFrame];
+    BOOL delivered=_ack&&_drop.visible&&!_drop.isKeyWindow&&!_drop.ignoresMouseEvents&&
+        _dropCanvas.picture.valid&&PCSnapshot(_dropCanvas,@"album-delivery.png");
+    [self hideGift];
+    if (!delivered||_drop.visible)return NO;
     [self open];[self frame];
     if (!_visible||!_canvas.picture.valid||!_window.visible)return NO;
     BOOL ok=PCSnapshot(_canvas,@"album-home.png");

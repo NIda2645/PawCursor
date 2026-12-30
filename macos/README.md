@@ -1,8 +1,20 @@
-# PawCursor 2.4.3 for macOS
+# PawCursor 2.6.0 · macOS 测试版
 
-从猫咪、仓鼠、雪貂和鸟类中挑个伴，也可以请来卜卜和五球。Mac 版复用 [PawCursor 2.4.3](../README.md) 的动作、造型和音效，用 AppKit 显示控制台和可以点击穿透的悬浮窗口。
+Mac 版与 Windows 版共用伙伴造型、卡册和送包动画。AppKit 负责窗口、菜单栏、输入法和桌面的点击穿透。
 
-**macOS 14 及以上** · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，动画和互动可离线使用，无需另装 .NET。[查看 Mac 版本和校验文件](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3) · [Gitee 下载](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.3)。
+**macOS 14 及以上** · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，动画和互动可离线使用，无需另装 .NET。
+
+从[本分支的构建记录](https://github.com/miniongk/PawCursor/actions/workflows/runtime-lab.yml?query=branch%3Arelease%2Fnative-studio-26)选择通过验证的提交，下载 `PawCursor-macOS-Universal` 并解开外层压缩包。正式版仍为 [2.4.3](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3)，不含卡册。
+
+## 先试试 Studio
+
+1. 第一次打开，点小黑旁边的卡包。拉开封口，逐张翻看 5 张卡。想留到下次就点「先收好」。
+2. 「换伙伴」和「装扮」里选已收集的款式，满意后点右上角「用在桌面」。在「卡册」里打开「卡包图鉴」，可以看完整清单、掉落概率和试穿效果。
+3. 顶部倒计时可以点开。每天首次有效陪伴领一包，累计 20、60、120 分钟各一包，每天最多四包。暂停、锁屏或连续 10 分钟无操作后暂停累计。小黑送包时可以选「现在拆」或「先收好」，错过提示也会入册。
+
+伙伴、互动和已有收藏可离线使用。发包按 UTC+8 换日，启动和跨日时通过 GitHub 或 Gitee 的 HTTPS 响应确认日期。无法确认时暂停发包，联网后重试。无需登录，收藏保存在本机。此版卡册界面使用简体中文。
+
+要让伙伴登录后自动出现，打开齿轮 → 更多设置 → 登录时自动启动。如果 macOS 要求批准，请按提示打开系统的「登录项」。
 
 ## 经典跟随
 
@@ -22,20 +34,20 @@
 
 ## 安装和上手
 
-1. 下载 [DMG 安装包](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) 或 [ZIP 压缩包](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.zip)，任选其一。
+1. 从同一份构建中选择 `PawCursor-2.6.0-macOS-Universal.dmg` 或 `.zip`。
 2. 打开 DMG，将 PawCursor 拖到 Applications，再推出映像。也可以解开 Universal ZIP，将 `PawCursor.app` 移到“应用程序”。两者只选一种。
-3. 在“应用程序”启动 PawCursor。首次打开会进入控制台。选一位伙伴，点 **换到桌面** 或按回车键。之后按 **⌥ P** 或点菜单栏爪印可重新打开。
-4. **Esc**、**⌘ W** 和左上角关闭按钮会收起面板，放弃尚未确认的试选。在菜单栏爪印里可以暂停、切回、静音或退出。
+3. 在“应用程序”启动 PawCursor。首次打开会进入控制台。选一位伙伴，点 **用在桌面**。之后按 **⌥ P** 或点菜单栏爪印可重新打开。
+4. 关闭 Studio 后，伙伴会继续陪伴。在菜单栏爪印里可以暂停、切回、静音或退出。
 
-安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.4.3-macOS-Universal.dmg`（ZIP 请相应替换后缀），与 [SHA256SUMS-macOS.txt](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/SHA256SUMS-macOS.txt) 中对应的值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
+安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.6.0-macOS-Universal.dmg`（ZIP 请相应替换后缀），与同一构建随附的 SHA-256 校验值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
 
-在小伙伴页选择种类和预设，调整花色、配件或身体描边，先在预览区试试。也可以[看看小熊猫和凯米尔色缅因的动作](../docs/new-friends.gif)。
+在「更多设置」的原生面板里选择种类和预设，调整花色、配件或身体描边，先在预览区试试。也可以[看看小熊猫和凯米尔色缅因的动作](../docs/new-friends.gif)。
 
-![PawCursor 的 macOS 控制台和小伙伴选择页](../docs/studio-mac.png)
+![Mac 更多设置中的原生控制面板](../docs/studio-mac.png)
 
 ## 检查更新
 
-打开「设置 → 检查更新」，可以分别查看主程序和伙伴包。默认每天自动检查一次，可关闭或手动切换 Gitee 和 GitHub。确认下载后，程序会校验更新清单的签名和文件摘要。主程序更新使用通用 DMG，伙伴包可以在运行时更新。
+打开右上角齿轮 → 软件更新，可以分别查看主程序和伙伴包。默认每天自动检查一次，可关闭或手动切换 Gitee 和 GitHub。确认下载后，程序会校验更新清单的签名和文件摘要。主程序更新使用通用 DMG，伙伴包可以在运行时更新。
 
 ## 互动
 
@@ -58,7 +70,7 @@
 
 ## 从源代码构建
 
-Mac 版的[构建源码](https://github.com/miniongk/PawCursor/tree/da5e314ad3c0fd7fd622e82b47f46194f74bb96c)和[通用包验证记录](https://github.com/miniongk/PawCursor/actions/runs/52484844204/job/162370886854)可在 GitHub 查看。
+请用当前分支的源码构建。发布包会同时编入卡册、伙伴包和更新模块。
 
 需要安装 .NET 10 SDK、Rust 1.95、Xcode 命令行工具和 Python 3。首次还原 NuGet 依赖需要网络。以下命令从仓库根目录执行。
 

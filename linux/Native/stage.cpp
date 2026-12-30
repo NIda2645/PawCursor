@@ -81,6 +81,15 @@ void Studio::draw(GtkWidget* area,cairo_t* cr,bool small) {
     }
     cairo_restore(cr);
 }
+void Studio::mini_title(){
+    if(!mini_open)return;
+    auto label=a.word("show");
+#ifdef PAW_PACKS
+    if(a.home.mini_offer)label=a.local("有新卡包 · 点击查看","有新卡包 · 點擊查看",
+        "New pack · View","新しいパックを見る","새 카드 팩 보기");
+#endif
+    gtk_button_set_label(GTK_BUTTON(mini_open),label);
+}
 void Studio::show_mini() {
     if(!mini) {
         mini=gtk_application_window_new(a.application);
@@ -94,25 +103,28 @@ void Studio::show_mini() {
         gtk_widget_set_size_request(mini_canvas,230,190);
         gtk_box_pack_start(GTK_BOX(v),mini_canvas,TRUE,TRUE,0);
         events(mini_canvas);
-        auto open=gtk_button_new_with_label(a.word("show"));
-        gtk_box_pack_start(GTK_BOX(v),open,FALSE,FALSE,0);
-        g_signal_connect(open,"clicked",G_CALLBACK(+[](GtkWidget*,gpointer p){
-            static_cast<Studio*>(p)->a.open();
+        mini_open=gtk_button_new();
+        gtk_box_pack_start(GTK_BOX(v),mini_open,FALSE,FALSE,0);
+        g_signal_connect(mini_open,"clicked",G_CALLBACK(+[](GtkWidget*,gpointer p){
+            auto& app=static_cast<Studio*>(p)->a;
+#ifdef PAW_PACKS
+            if(app.home.mini_offer&&!app.home.failed&&!app.preview){
+                app.home.present(false,true);return;
+            }
+#endif
+            app.open();
         }),this);
         g_signal_connect(mini,"delete-event",G_CALLBACK(+[](GtkWidget*,GdkEvent*,gpointer data)->gboolean{
             static_cast<Studio*>(data)->a.quit();
             return TRUE;
         }),this);
     }
-    auto content=gtk_bin_get_child(GTK_BIN(mini));
-    auto children=gtk_container_get_children(GTK_CONTAINER(content));
-    gtk_button_set_label(GTK_BUTTON(g_list_last(children)->data),a.word("show"));
-    g_list_free(children);
+    mini_title();
     gtk_widget_show_all(mini);
 }
 void Studio::clear() {
     if(win)gtk_widget_destroy(win);
     if(mini)gtk_widget_destroy(mini);
-    win=mini=nullptr;
+    win=mini=mini_open=nullptr;
 }
 }

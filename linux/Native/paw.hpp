@@ -202,14 +202,14 @@ struct Home {
     int width=1080,height=720,density=1;
     bool visible=false,parked=false,changing=false,selectable=false,choosing=false;
     bool locked=false,sleeping=false,login=false,fullscreen=false;
-    bool failed=false,notice=false;
+    bool failed=false,notice=false,mini_offer=false;
     GDBusConnection *session=nullptr,*system=nullptr;
     guint watch_lock=0,watch_sleep=0;
     void init(App& app,bool autostart);
     void build();
     StudioIO state();
     bool send(int op,StudioIO& io,GdkEventButton* mouse=nullptr);
-    void present(bool resume=false);
+    void present(bool resume=false,bool offer=false);
     void park();
     void request_close();
     void close(bool restore=true);
@@ -333,7 +333,7 @@ struct Studio {
     App &a;
     GtkWidget *win=nullptr,*root=nullptr,*canvas=nullptr,*badge=nullptr,*title=nullptr,*subtitle=nullptr;
     GtkWidget *gain=nullptr,*percent=nullptr,*content=nullptr,*tabs=nullptr,*sizes=nullptr,*main_button=nullptr;
-    GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
+    GtkWidget *mini=nullptr,*mini_canvas=nullptr,*mini_open=nullptr,*mute_box=nullptr,*pause_text=nullptr,*backend=nullptr;
     int page=0,section=0;
 #ifdef PAW_PACKS
     GtkWidget *update_text=nullptr,*update_app=nullptr,*update_companions=nullptr,*update_list=nullptr;
@@ -373,6 +373,7 @@ struct Studio {
     void events(GtkWidget* canvas);
     void import_toy();
     void show_mini();
+    void mini_title();
     void clear();
     void draw(GtkWidget* area,cairo_t* cr,bool mini);
 };

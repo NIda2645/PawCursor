@@ -6,8 +6,8 @@
 Name:           pawcursor
 Version:        2.6.0
 Release:        1
-Summary:        Offline animated desktop companions for X11 and Wayland
-License:        LicenseRef-PawCursor-NC-1.0 AND LicenseRef-MITNC-1.0 AND LicenseRef-PawCursor-Artwork
+Summary:        Animated desktop companions and card album for X11 and Wayland
+License:        LicenseRef-PawCursor-NC-1.0 AND LicenseRef-MITNC-1.0 AND LicenseRef-PawCursor-Artwork AND OFL-1.1
 URL:            https://github.com/miniongk/PawCursor
 Requires:       glibc >= 2.35
 Requires:       gtk3
@@ -15,10 +15,13 @@ Requires:       libXfixes
 Requires:       libpulse-simple.so.0()(64bit)
 Requires:       libjson-c.so.5()(64bit)
 Recommends:     gtk-layer-shell
+Recommends:     libXss.so.1()(64bit)
 
 %description
 Choose cats, a red panda, Bubu or the five balls. An interactive studio,
 transparent desktop overlays where supported, and a companion window.
+Existing companions work offline. New daily packs use an online date
+check. The album uses Simplified Chinese.
 See /opt/pawcursor/NOTICE.txt for artwork attribution and permissions.
 
 %install

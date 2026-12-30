@@ -1,13 +1,23 @@
-# PawCursor 2.4.3 · Linux
+# PawCursor 2.6.0 · Linux 测试版
 
-[简体中文](#开始使用) · [English](#linux-quick-start) · [GitHub 下载 / Downloads](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3) · [Gitee 下载 / Downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.4.3)
+[简体中文](#开始使用) · [English](#linux-quick-start) · [本分支构建记录](https://github.com/miniongk/PawCursor/actions/workflows/runtime-lab.yml?query=branch%3Arelease%2Fnative-studio-26)
 
-| CPU | Linux 2.4.3 |
-| --- | --- |
-| x86_64 | [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.x86_64.rpm) |
-| aarch64 | [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.aarch64.rpm) |
+从通过验证的同一次构建下载 `linux-x64` 或 `linux-arm64`，解开外层压缩包。正式版仍为 [2.4.3](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3)，不含卡册。
 
-[SHA256SUMS-Linux.txt](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/SHA256SUMS-Linux.txt) · `sha256sum --check --ignore-missing SHA256SUMS-Linux.txt`
+| `uname -m` | Debian / Ubuntu | Fedora / openSUSE | 便携版 |
+| --- | --- | --- | --- |
+| x86_64 | `pawcursor_2.6.0_amd64.deb` | `pawcursor-2.6.0-1.x86_64.rpm` | `PawCursor-2.6.0-Linux-x64.tar.gz` |
+| aarch64 | `pawcursor_2.6.0_arm64.deb` | `pawcursor-2.6.0-1.aarch64.rpm` | `PawCursor-2.6.0-Linux-arm64.tar.gz` |
+
+## 先试试 Studio
+
+1. 第一次打开，点小黑旁边的卡包。拉开封口，逐张翻看 5 张卡。想留到下次就点「先收好」。
+2. 「换伙伴」和「装扮」里选已收集的款式，满意后点右上角「用在桌面」。在「卡册」里打开「卡包图鉴」，可以看完整清单、掉落概率和试穿效果。
+3. 顶部倒计时可以点开。每天首次有效陪伴领一包，累计 20、60、120 分钟各一包，每天最多四包。暂停、锁屏或连续 10 分钟无操作后暂停累计。小黑送包时可以选「现在拆」或「先收好」，错过提示也会入册。
+
+伙伴、互动和已有收藏可离线使用。发包按 UTC+8 换日，启动和跨日时通过 GitHub 或 Gitee 的 HTTPS 响应确认日期。无法确认时暂停发包，联网后重试。无需登录，收藏保存在本机。此版卡册界面使用简体中文。
+
+齿轮 → 更多设置里可以调整跟随、指针和登录自启。互动小窗有新卡包时，底部按钮会提示「有新卡包 · 点击查看」。无法读取全局活动的桌面只能按应用能收到的输入计时。
 
 ## 经典跟随
 
@@ -28,10 +38,10 @@
 
 先用 `uname -m` 查看架构。`x86_64` 选 x64（amd64），`aarch64` 选 arm64。桌面版使用 GTK 3，自带动画引擎和所有素材。解压后无需安装 .NET，日常动画和互动可离线使用。
 
-- **Ubuntu、Debian 系**　用软件安装器打开对应的 `.deb`。也可以进入下载目录执行 `sudo apt install ./pawcursor_2.4.3_amd64.deb`，ARM64 改成 `arm64`。
-- **Fedora、openSUSE 系**　用软件安装器打开 `.rpm`，或用 `sudo dnf install ./pawcursor-2.4.3-1.x86_64.rpm`。openSUSE 将 `dnf` 换成 `zypper`，ARM64 将 `x86_64` 换成 `aarch64`。
+- **Ubuntu、Debian 系**　用软件安装器打开对应的 `.deb`。也可以进入下载目录执行 `sudo apt install ./pawcursor_2.6.0_amd64.deb`，ARM64 改成 `arm64`。
+- **Fedora、openSUSE 系**　用软件安装器打开 `.rpm`，或用 `sudo dnf install ./pawcursor-2.6.0-1.x86_64.rpm`。openSUSE 将 `dnf` 换成 `zypper`，ARM64 将 `x86_64` 换成 `aarch64`。
 - **其他发行版**　把 `.tar.gz` 解压到可写目录，保留整个文件夹，进入后运行 `./PawCursor`。需要 glibc 2.35 或更高版本、GTK 3、X11、XCB、Xi、Xext、Xfixes、libjson-c.so.5、libpulse 和支持 PulseAudio 协议的音频服务。下文中的 `pawcursor` 换成 `./PawCursor` 即可。
-- **第一次打开**　点伙伴，在预览区移动和点击鼠标，试试「动作」和「指针」，最后点「换到桌面」。再次启动程序就能打开控制台。设置保存在 `~/.config/pawcursor` 或 `$XDG_CONFIG_HOME/pawcursor`。
+- **第一次打开**　在 Studio 选择伙伴，点「用在桌面」。再次启动程序就能打开控制台。设置保存在 `~/.config/pawcursor` 或 `$XDG_CONFIG_HOME/pawcursor`。
 
 | 桌面 | 互动方式 |
 | --- | --- |
@@ -42,7 +52,7 @@
 
 ### 更新
 
-在「设置」里分别检查主程序和伙伴包。默认每天检查一次，中国大陆地区优先使用 Gitee，其他地区优先使用 GitHub，可切换来源或关闭自动检查。确认后才会下载。校验通过后用系统安装器安装 DEB 或 RPM。使用便携版时请退出旧版，完整解压新版再启动。伙伴包可以在运行时更新。
+点右上角齿轮 → 软件更新，分别检查主程序和伙伴包。默认每天检查一次，中国大陆地区优先使用 Gitee，其他地区优先使用 GitHub，可切换来源或关闭自动检查。确认后才会下载。校验通过后用系统安装器安装 DEB 或 RPM。使用便携版时请退出旧版，完整解压新版再启动。伙伴包可以在运行时更新。
 
 ### 可选的 Wayland 跟随
 
@@ -86,7 +96,8 @@ pawcursor --quit        # 退出
 
 Use the amd64 / x64 download for `x86_64` and arm64 for `aarch64`. Install the matching DEB or RPM or extract the whole portable archive and run `./PawCursor`. The native builds include the .NET runtime, Skia and all media. They need glibc 2.35+, GTK 3, X11, XCB, Xi, Xext, Xfixes, libjson-c.so.5 and the PulseAudio client library. Sound works through a PulseAudio-compatible server. Keep the executable next to its libraries and `resources` and `Content` directories.
 
-Choose a partner, try an action and select **Use on desktop**. Launch the application again to reopen the studio. Bind `pawcursor --studio` to your preferred shortcut on desktops without a tray. `pawcursor --desktop` skips the studio. Settings are stored in `$XDG_CONFIG_HOME/pawcursor` or `~/.config/pawcursor`.
+Studio and its album currently use Simplified Chinese. Open the pack beside the cat, reveal five cards and select **用在桌面** to apply a companion. Click the gear, then **更多设置** for the native settings and optional login launch. First activity and 20, 60 and 120 minutes of active use earn up to four packs each day. New rewards require an HTTPS date check with GitHub or Gitee (UTC+8 days). Previously collected items work offline.
+ Launch the application again to reopen the studio. Bind `pawcursor --studio` to your preferred shortcut on desktops without a tray. `pawcursor --desktop` skips the studio. Settings are stored in `$XDG_CONFIG_HOME/pawcursor` or `~/.config/pawcursor`.
 
 Select **Partners → Mode → Classic** for close following and turns. Under **Settings**, customize pointer clearance, drag protection and click markers. On X11, the companion fades over named text and resize cursors by default. Without cursor shapes, protection applies to drags where the desktop sends button states.
 
@@ -100,17 +111,17 @@ All companions also support Smart, Playful and fixed placement. Select Smart and
 
 ## Build from source
 
-See the [2.4.3 build source](https://github.com/miniongk/PawCursor/tree/da5e314ad3c0fd7fd622e82b47f46194f74bb96c) and [Linux test results](https://github.com/miniongk/PawCursor/actions/runs/52484844204).
+Build the current branch to include Studio and the companion runtime.
 
 On Ubuntu 22.04 or newer with .NET SDK 10, Rust 1.95 and Python 3, install the native build dependencies and run from the repository root.
 
 ```sh
-sudo apt install clang g++ pkg-config zlib1g-dev libgtk-3-dev libxi-dev libx11-dev libxcb1-dev libxext-dev \
+sudo apt install clang g++ pkg-config zlib1g-dev libgtk-3-dev libxss-dev libxi-dev libx11-dev libxcb1-dev libxext-dev \
   libpulse-dev libjson-c-dev libxfixes-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin zip rpm
 bash linux/build.sh
 ```
 
-The packages land in `linux/bin/packages`. The Linux workflow runs engine checks and GUI tests inside isolated X11, Sway and Weston sessions. Separate jobs exercise GNOME Shell and Plasma in nested desktops and install the RPM in a Fedora container. See [.github/workflows/linux.yml](https://github.com/miniongk/PawCursor/blob/main/.github/workflows/linux.yml) for the test dependencies and commands.
+The packages land in `linux/bin/packages`. The Linux workflow runs engine checks and GUI tests inside isolated X11, Sway and Weston sessions. Separate jobs exercise GNOME Shell and Plasma in nested desktops and install the RPM in a Fedora container. See [.github/workflows/linux.yml](../.github/workflows/linux.yml) for the test dependencies and commands.
 
 [Code license](https://github.com/miniongk/PawCursor/blob/main/LICENSE) · [Artwork and attribution](https://github.com/miniongk/PawCursor/blob/main/NOTICE.txt)
 
