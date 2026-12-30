@@ -9,9 +9,10 @@ try {
     # Compile a separate test program. Only this binary trusts the two
     # disposable in-memory keys. Never replace trust files in the checkout.
     $compiler="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+    # Keep a deep checkout path out of the compiler command line for each file.
     $files=@(Get-ChildItem -Path 'src/*.cs','src/Pocket/*.cs','tools/animals/*.cs' -File |
         Where-Object { $_.Name -notin @('CompanionTrust.cs','UpdateTrust.cs') } |
-        ForEach-Object { $_.FullName })
+        ForEach-Object { Resolve-Path -LiteralPath $_.FullName -Relative })
     $files+=@("$dest\obj\AnimalBook.g.cs","$dest\obj\MediaIndex.g.cs","$dest\obj\PackRuntime.g.cs",
         "$repo\tools\animals\tests\Panel.cs","$repo\tools\runtime\checks\RuntimeChecks.cs",
         "$PSScriptRoot\PatternChecks.cs","$PSScriptRoot\SealPattern.cs")

@@ -1,92 +1,118 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/pawcursor-horizontal-dark.png"/>
-  <img src="assets/brand/pawcursor-horizontal.png" width="272" alt="PawCursor"/>
-</picture>
-
-**PawCursor · Desktop companions**
-
-Let a calico chase your cursor, give a red fox a beret, or keep a hamster in the corner of your screen for snack breaks.
+<img src="docs/studio-26-en.png" width="100%" alt="PawCursor 2.6 · Companion Album for Windows. A little black cat has a gift for you."/>
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · **English**
 
-**[Windows 2.5.0 installer](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi) · [Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip) · [macOS 2.4.3 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) · [Mac guide](macos/README.md) · [Linux 2.4.3 downloads & guide](linux/README.md#linux-quick-start)**
+**[Download for Windows](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)　·　[Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip)　·　[Gitee mirror](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)**
 
-[Releases](https://github.com/miniongk/PawCursor/releases) · [Gitee downloads](https://gitee.com/miniongk/PawCursor/releases/tag/v2.5.0) · [See Studio](docs/studio-friends-en.png) · [Feedback](https://github.com/miniongk/PawCursor/issues)
+[macOS 2.4.3](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg)　·　[Linux 2.4.3](linux/README.md#linux-quick-start)　·　[All releases](https://github.com/miniongk/PawCursor/releases)　·　[Feedback and ideas](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
-## Coming soon · Companion Album
+# A little friend for your mouse pointer
 
-The little black cat brought you a pack of five cards. Got a tangerine? Click it to give your cat a new hat.
+Pick a companion to chase the pointer, tap the spot you just clicked, and wait patiently while you select text. Once in a while, a little black cat pops in, fishes out a pack of cards and tosses it your way.
 
 <div align="center">
 
-<img src="docs/companion-album-preview.gif" width="760" alt="Opening a pack in PawCursor Studio, trying a tangerine hat on the black cat, petting it, then browsing the album."/>
+<img src="docs/companion-album-preview.gif" width="768" alt="A red panda watches a black cat deliver a pack. Tear it open, flip five cards and fit the newly collected tangerine on the cat’s head."/>
 
-<sub>Collect companions, coat patterns and accessories in one album. Recorded on a Windows development build. The album isn’t in the current release.</sub>
+<sub>Windows 2.6.0 · That tangerine you just pulled? It’s a hat.</sub>
 
 </div>
 
-## Who’s joining you today?
+## Meet your first companion
+
+1. **Windows 10 or 11, x64.** Download the installer above and double-click the `.msi` to choose where to install. Prefer the portable build? Get the ZIP from [GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip) or [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip), extract the entire folder and open `PawCursor.exe`. The **Source code** archives on the release page are for developers.
+2. **Try a look.** Choose a friend in **换伙伴**, then select **装扮**. Click a hat or drag it onto your companion. Drag the companion left and right to see the back. Select **用在桌面** to apply.
+3. **Come back any time.** Click the paw in the system tray or press <kbd>Alt</kbd> + <kbd>P</kbd> to open Studio. Closing Studio leaves your companion on the desktop. To start at sign-in, open the gear → **更多设置** → **启动与系统** and turn on **开机自启**.
+
+> On the desktop, clicks go through your companion to the window beneath. Use the Studio preview to play safely. The redesigned Studio and Companion Album are available on Windows first. The new album interface is in Simplified Chinese.
+
+## Which pack will you open today?
+
+| Under One Roof | Letters from the Woods | Tidal Travels | Pocket Party |
+| :---: | :---: | :---: | :---: |
+| 屋檐下 · 60 | 林间来信 · 87 | 潮汐漫游 · 47 | 口袋派对 · 43 |
+
+**Your first pack is a welcome gift.** Pick a theme, then drag the seal to the right. See a glimmer on one corner? Save that card for last if you like. Each card joins the album as you flip it. Press <kbd>Esc</kbd> to leave and pick up where you left off.
+
+**The first collection has 560 cards.** There are 237 theme companions. All four packs also share 84 more companions, 36 mythical creatures, 49 coats, 74 accessories, 32 trails, 24 effects and 24 actions. Each regular pack contains two theme cards and three shared cards. All five are different, with at least one Rare or better.
+
+| [Browse your companions](docs/album-friends.png) | [Find a card](docs/album-atlas.png) |
+| :---: | :---: |
+| [![The companion browser filtered to dogs](docs/album-friends.png)](docs/album-friends.png) | [![The pack guide shows which pack contains a card and its current odds](docs/album-atlas.png)](docs/album-atlas.png) |
+| **换伙伴** and **装扮** show what you own. | **卡包图鉴** shows every card, its odds and your wishes. |
+
+### How long until the next pack?
+
+| Active time today | First visit | 20 min | 1 hour | 2 hours |
+| :--- | :---: | :---: | :---: | :---: |
+| Total packs earned | 1 | 2 | 3 | 4 |
+
+Every pack is free. **Earn and open all four each day to finish the first collection in at most 60 active days.** You can skip days. The guarantee applies after 240 completed packs. Future additions will have their own progress.
+
+- **Check progress.** Click the countdown at the top left of Studio. Packs arrive even with Studio closed. Choose **先收好** to put one away, or simply ignore the prompt. Earned packs never expire.
+- **Keep things quiet.** Prompts wait while you're in full screen, dragging or editing text. Turn off **在桌面提示新卡包** under [防干扰](docs/album-guard.png) to keep earning silently.
+- **Take a break.** The timer pauses when you lock the screen, put the computer to sleep, pause PawCursor or leave the computer idle for ten minutes.
+
+<details>
+<summary><b>Odds, wishes, missing cards and offline use</b></summary>
+
+- Your first pack has one companion from the theme and four welcome gifts. For regular pack odds, see **卡包图鉴 → 概率与获取**. Select any card to see its chances based on your collection, wishes and missing-card guarantees.
+- While a theme is incomplete, each regular pack of that theme adds at least one new theme card. Wish for a theme card to get it in the next matching regular pack. Wish for a shared card to give it priority on the next eligible draw of its rarity.
+- If you still have shared cards to collect and two packs in a row have no new shared card, the third includes one. As you approach 240 packs, missing cards from the first collection take priority.
+- The day resets at midnight UTC+8. At launch and rollover the app checks the time with GitHub or Gitee. Once synced, leave the app running to keep earning offline that day. A failed check preserves progress and retries when connected. You can open saved packs offline. The time check sends no album data, preferences or keyboard and mouse records.
+
+</details>
+
+## A closer look at the cats
+
+<img src="docs/studio-coats-26.png" width="100%" alt="Twelve feline looks, including a black cat, a mackerel tabby, a calico, a silver point and a tuxedo."/>
+
+Press <kbd>/</kbd> to search and click the star to keep a favorite handy. [Try hats and scarves separately](docs/album-fit.png). Click an accessory to take it off. In **装扮 → … → 精细搭配**, you can take a portrait or save an image with a transparent background.
+
+## Choose how your companion follows you
 
 <div align="center">
 
 <img src="docs/desktop-tour-en.gif" width="1240" alt="PawCursor in Smart mode. A calico waits while you select text and follows when you release the mouse button. As the note scrolls, the pointer stays still and the cat moves into the space below the text."/>
 
-<sub>Watch the blue pointer as the note scrolls. It stays put while the calico makes room for the text. This demo uses <a href="docs/studio-smart-en.png">Prefer clear areas nearby</a>, which is off by default.</sub>
+<sub>Watch the blue pointer as the note scrolls. It stays put while the calico makes room for the text. This demo uses <a href="docs/album-mode.png">Prefer clear areas nearby</a>, which is off by default.</sub>
 
 </div>
 
-Pick a companion in [Friends](docs/studio-friends-en.png) and move your pointer into the preview on the left to play. Windows 2.5.0 groups companions into seven themes. Cats and dogs come first under Pets. All 36 new companions and their 108 looks are included for offline use.
-
-| Companion | Give this a try |
-| --- | --- |
-| **[Cats & Red Panda](docs/studio-cat-en.png)** | Left-click or right-click for a one-paw swat, or middle-click for both paws. Stroke the kitten’s head with the pointer and listen for a purr. |
-| **[Hamsters](docs/studio-hamster-en.png)** | Choose from five species, try short or long fur and watch your hamster nibble a snack. |
-| **[Ferrets and weasels](docs/studio-ferret-en.png)** | Watch a low scamper turn into an upright peek. |
-| **[Birds](docs/studio-bird-en.png)** | Watch a duck waddle, then listen to the different calls of a parrot, a sparrow and a crow. |
-| **[Red fox](docs/studio-wear-en.png)** | Try a red beret with a green scarf, then swap the scarf for a bow tie. |
-| **[Bubu](docs/studio-bubu-en.png) and [Balls](docs/studio-five-en.png)** | Left-click to see Bubu grin on landing. Choose **All five** and middle-click on either side of the preview to change the direction of [the wave](docs/front-row.gif). |
-| **[Duo](docs/studio-duo-en.png)** | Choose **Chase** to watch the Siamese kitten run after the orange Bubu. Right-click for a heart from Bubu and a head tilt from the kitten. |
-
-[13 cats and a red panda](docs/coats.png) · [Ferrets, weasels and birds](docs/friends.png) · [Red Panda and Cameo Maine Coon in motion](docs/new-friends.gif)
-
-## Choose how your companion follows you
-
-Select the [current mode](docs/studio-mode-en.png) at the bottom of **Friends** to switch modes.
+Open the gear → **更多设置** → [陪伴方式](docs/album-mode.png) to try a mode on your desktop for five seconds before applying it.
 
 - **Classic** keeps your companion close to the pointer. Your kitten changes sides as you turn, faces you when you pause, and swats toward the spot you click.
 - **Smart** gives you room to work. Your kitten waits while you select text. When you click and release, it swats where you clicked, then steps back. Flick the pointer away and stop to coax the kitten into a running pounce.
 - **Playful** lets your companion run after the pointer. Try scrolling continuously or circling the kitten to see if it gets dizzy.
 - **Rest in place** gives your companion a corner to blink and nap in. Choose **Place freely** to pick a spot anywhere on screen.
 
-**[Pointer settings for Classic](docs/studio-guard-en.png)** let you choose what happens over text and resize handles. Open **Settings → Pointer** on Windows or **Settings** on Mac and choose **Hide briefly** (the default), **Step aside** or **Stay close**. When you start a text selection, your companion waits for you to release the button. When you start dragging with the arrow, it can follow you across text. Pointer clearance, selection protection and click markers have separate switches.
+**[Pointer settings for Classic](docs/album-guard.png)** let you choose what happens over text and resize handles. Open **More settings → Pointer** on Windows or **Settings** on Mac and choose **Hide briefly** (the default), **Step aside** or **Stay close**. When you start a text selection, your companion waits for you to release the button. When you start dragging with the arrow, it can follow you across text. Pointer clearance, selection protection and click markers have separate switches.
 
-**Smart distance** can be adjusted in [Settings](docs/studio-smart-en.png). Choose Close, Medium or Extra space.
+**Smart distance** can be adjusted in [Settings](docs/album-mode.png). Choose Close, Medium or Extra space.
 
 **Prefer clear areas nearby** is experimental and off by default. In Smart mode, it helps your companion find a clear spot when the pointer stops. On Windows, macOS and Linux X11, it samples colors in a small area around the pointer as needed, at most once per second. Processing stays on your device. No images are saved or uploaded. macOS requires Screen Recording permission for this option. Wayland and XWayland use no screen sampling.
 
-## Customize colors and accessories
+<details>
+<summary><b>Three things to try in the preview</b></summary>
 
-Choose a group and a preset in **Friends**. Edit individual [markings](docs/studio-pattern-en.png), then try [scarves and hats](docs/studio-wear-en.png). Check the side and back views before saving. Prefer a softer edge? Turn off **Body outline** in Settings.
+- **Cats and red pandas.** Left and right clicks use the corresponding paw. Middle-click to see both. Stroke the kitten’s head and listen for a purr.
+- **Pointer toys.** Enable the yarn ball or bubble while dragging. A cat bats the yarn. A jellyfish lifts the bubble.
+- **Bubu and the five balls.** Change looks in **装扮**. Middle-click on opposite sides to change the direction of the [relay jump](docs/front-row.gif).
 
-**[Three Siamese looks](docs/siamese-patterns.png)**　Choose the Siamese kitten and open its coat options to try the built-in **Lynx Point**. For **Star Point**, check for companion updates from the tray or menu bar, approve **Siamese coats**, then select it in the same panel. Your original coat and saved outfits stay available.
+</details>
 
-Starting with 2.4.2, **Add a companion** also accepts [signed coat packs](tools/runtime/patterns/README.md). You can install new markings that use the existing drawing rules without reinstalling the app.
+## Downloads, updates and backups
 
-Want to make a companion of your own? See the [local authoring guide in Chinese](tools/animals/README.md).
+**Windows 2.6.0**　[GitHub release](https://github.com/miniongk/PawCursor/releases/tag/v2.6.0) · [Gitee release](https://gitee.com/miniongk/PawCursor/releases/tag/v2.6.0) · [Full Windows guide in Chinese](tools/runtime/QuickStart.zh.txt)
 
-## Download and get started
-
-**Windows 10/11 x64** · 2.5.0 · Installer or portable ZIP
-
-1. Run the [Windows installer](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi), choose an installation folder, then open PawCursor from the desktop. For the [portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip), extract the whole folder and run `PawCursor.exe` with the DLLs and `Content` next to it.
-2. Press <kbd>Alt</kbd> + <kbd>P</kbd> to open or hide Studio.
-3. Choose a preset in **Friends**. Try it in the preview on the left. Press <kbd>Enter</kbd> to apply it or <kbd>Esc</kbd> to keep your current companion.
-
-On the desktop, clicks pass through companions to the app underneath. Try moves in Studio’s preview to avoid clicking other windows.
+- **Upgrading.** On stable 2.4 or 2.5, right-click the tray paw and check for app updates. On 2.3 or earlier, quit the old app and install the current release manually. Runtime Lab and the album preview keep separate profiles. Their saves do not automatically merge into the stable app.
+- **App and companion updates.** Open the gear → **软件更新**. By default the app checks daily, preferring Gitee in mainland China and GitHub elsewhere. You can change sources or disable automatic checks. Downloads require your confirmation. Verified companion packs load in place. Starting the app installer takes a second confirmation. For portable upgrades, extract a fresh ZIP.
+- **Backups.** Quit from the tray, then copy the entire `%LOCALAPPDATA%\PawCursorFusion` folder to keep the album and pack progress together.
+- **For creators.** [Local authoring guide in Chinese](tools/animals/README.md) · [Signed coat packs](tools/runtime/patterns/README.md)
 
 **macOS 14 or later** · 2.4.3 · Universal for Apple silicon and Intel · Offline
 
@@ -100,41 +126,6 @@ The Mac build is ad hoc signed and has not been notarized by Apple. Read [Apple�
 - ARM64 (`aarch64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.aarch64.rpm)
 
 Choose a partner, select **Use on desktop** and launch PawCursor again to reopen Studio. X11 supports desktop-wide tracking and click-through. On Wayland you can use the interactive window or an overlay where supported. Tracking across apps requires desktop integration. [Installation and extensions](linux/README.md#linux-quick-start) · [Linux Studio preview](docs/linux-studio-en.png)
-
-## App and companion updates
-
-On 2.3 or earlier, quit PawCursor from the tray and install 2.5.0 manually once. On stable versions 2.4.0 through 2.4.3, right-click the tray paw and check for an app update.
-
-If the window title says **Runtime Lab**, you are using the preview channel. Run the MSI above to install the stable app or open **PawCursor** if it is already installed. The two editions store preferences separately.
-
-- **App updates** download after you confirm. Follow the system installer after verification. To stay portable on Windows, download and extract the new ZIP manually.
-- **Companion updates** can refresh supported looks and sounds while the app is running. Your outfits stay in place. Check manually to discover newly available companions.
-
-Animation and audio work offline. The app checks for updates to the app and companions once a day by default. It tries Gitee first when your system region is mainland China and GitHub first elsewhere. On Windows, right-click the tray paw to check manually, switch sources or turn off automatic checks.
-
-On macOS and Linux, check for updates in **Settings**. X11 recognizes named text and precision cursors. On Wayland, drag protection depends on the desktop integration providing button states.
-
-<details>
-<summary><b>Windows · See Studio, pin a companion, switch back or try a toy cursor</b></summary>
-
-![Studio in Duo mode, with a live preview on the left and Chase and Settle buttons on the right](docs/studio-duo-en.png)
-
-- **Pick a spot.** Every companion can stay in a corner. For a custom spot, keep Studio focused and move the pointer there without clicking. Press <kbd>F2</kbd> to mark the spot, then <kbd>Enter</kbd> to confirm.
-- **Switch back.** Right-click the tray icon and choose **Back to**. While Studio is open, your desktop companions take a break. Only the preview responds.
-- **Try a toy.** With a cat or the red panda selected, try the fish, yarn ball or laser under **Cursor**. Under **Actions**, preview grooming, kneading, a pounce or a triple swat.
-- **Pause or quit.** Press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> to pause or resume. Change the shortcut or reduce motion in **Settings → Focus & shortcuts**. Right-click the tray icon to quit PawCursor.
-
-</details>
-
-<details>
-<summary><b>Windows · Sound, screen sharing, languages and upgrades</b></summary>
-
-- **No sound?** Click the [volume indicator](docs/studio-volume-en.png) in the top-right corner of the preview. Animals have distinct sounds and share a volume control. Bubu, Balls and Duo each have their own. Check the selected group, **Mute all**, **Pause** and the Windows volume mixer. The figures nap quietly.
-- **Screen sharing.** Enable **Hide companions in screen captures** to hide the desktop overlay and pointer trail. Support varies by Windows version and capture tool. Try a short recording before sharing your screen.
-- **Preferences.** Confirm changes to your companion, size and position. Volume, cursor and language settings take effect immediately. Studio supports English, Simplified Chinese, Traditional Chinese, Japanese and Korean.
-- **Upgrading.** Quit the running copy from the tray before starting 2.5.0. The release uses your saved preferences in `%LOCALAPPDATA%\PawCursorFusion`. Earlier kernel previews use a separate settings folder.
-
-</details>
 
 ## Inspiration and credits
 

@@ -1,92 +1,118 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/pawcursor-horizontal-dark.png"/>
-  <img src="assets/brand/pawcursor-horizontal.png" width="272" alt="PawCursor"/>
-</picture>
-
-**PawCursor · 桌面小夥伴**
-
-讓三花追著游標跑，幫赤狐戴頂貝雷帽，或是在螢幕一角養隻捧著零食的倉鼠。
+<img src="docs/studio-26-hant.png" width="100%" alt="PawCursor 2.6 · Windows 夥伴卡冊。小黑替你帶了份禮物。"/>
 
 [简体中文](README.md) · **繁體中文** · [English](README.en.md)
 
-**[Windows 2.5.0 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi) · [免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip) · [macOS 2.4.3 DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) · [Mac 安裝說明](macos/README.md) · [Linux 2.4.3 下載與說明](linux/README.md)**
+**[下載 Windows 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)　·　[免安裝 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip)　·　[Gitee 備用下載](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)**
 
-[下載與版本](https://github.com/miniongk/PawCursor/releases) · [Gitee 下載](https://gitee.com/miniongk/PawCursor/releases/tag/v2.5.0) · [看看控制台](docs/studio-friends-hant.png) · [回報問題與許願](https://github.com/miniongk/PawCursor/issues)
+[macOS 2.4.3](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg)　·　[Linux 2.4.3](linux/README.md)　·　[所有版本](https://github.com/miniongk/PawCursor/releases)　·　[回報問題與許願](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
-## 更新預告 · 夥伴卡冊
+# 你的游標旁，住了一隻小夥伴
 
-小黑帶來了一包「屋簷下」。撕開卡包，翻出 5 張卡。抽到「蜜橘」了？點一下，幫小黑戴上。
+牠會追著游標跑，伸爪拍拍你剛點過的地方。你在選取文字時，牠會在一旁等你。偶爾，另一隻小黑貓會跳進來，翻出一包卡，朝你手裡一拋。
 
 <div align="center">
 
-<img src="docs/companion-album-preview.gif" width="760" alt="在 PawCursor Studio 拆開卡包，幫小黑戴上蜜橘，摸摸牠的臉，再打開卡冊查看收藏。"/>
+<img src="docs/companion-album-preview.gif" width="768" alt="小熊貓在旁邊等，小黑送來卡包。撕開封口、逐張翻出五張卡，給小黑戴上剛抽到的蜜橘。"/>
 
-<sub>Windows 開發版實錄。夥伴、花色和配件都能收進卡冊。此功能尚未在正式版推出。</sub>
+<sub>Windows 2.6.0 · 剛拆出來的「蜜橘」，已經戴在小黑頭上了。</sub>
 
 </div>
 
-## 今天誰陪你
+## 先讓牠住上桌面
+
+1. **Windows 10 / 11 x64**　按上方的下載連結，按兩下下載好的 `.msi`，可自選安裝位置。想免安裝就下載 ZIP（[GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip) · [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip)），完整解壓縮到新資料夾，按兩下 `PawCursor.exe`。發行頁的 **Source code** 是原始碼。
+2. **選一位夥伴**　點「換夥伴」，再點「裝扮」。點一下或把喜歡的帽子拖到牠身上。按住夥伴左右拖曳看看背面，滿意了就點「用在桌面」。
+3. **隨時叫牠回來**　點系統匣的爪印或按 <kbd>Alt</kbd> + <kbd>P</kbd> 開啟 Studio。關閉視窗，夥伴還會留在桌面上。想讓牠一開機就來，在齒輪 → 更多設定 → 啟動與系統裡開啟「開機自啟」。
+
+> 在桌面點一下，點擊會穿過夥伴傳給下方的視窗。想一口氣試遍拍爪、洗臉和飛撲，去 Studio 的預覽區玩。夥伴卡冊和新版 Studio 目前在 Windows 提供，卡冊介面使用簡體中文。
+
+## 今天想拆哪一包？
+
+| 屋簷下 | 林間來信 | 潮汐漫遊 | 口袋派對 |
+| :---: | :---: | :---: | :---: |
+| 60 款 | 87 款 | 47 款 | 43 款 |
+
+**第一包是見面禮。** 挑個主題，向右撕開封口。想把卡角透著光的那張留到最後？先點別的就好。翻開一張，收好一張。按 <kbd>Esc</kbd> 離開，下次接著翻。
+
+**初冊共有 560 款。** 除了 237 款主題夥伴，四包還共有 84 位夥伴、36 位神獸、49 種花色、74 件配件、32 款足跡、24 種特效和 24 個動作。一般卡包有兩張主題卡和三張共通卡，同包不重複，至少一張稀有或更高品質。
+
+| [挑夥伴](docs/album-friends.png) | [找想要的卡](docs/album-atlas.png) |
+| :---: | :---: |
+| [![依分類瀏覽夥伴，目前選擇狗狗](docs/album-friends.png)](docs/album-friends.png) | [![卡包圖鑑顯示主題、卡片來源與目前機率](docs/album-atlas.png)](docs/album-atlas.png) |
+| 「換夥伴」和「裝扮」只顯示已擁有的款式。 | 「卡包圖鑑」可查所有款式、目前機率和心願。 |
+
+### 一起待多久，能領幾包？
+
+| 今天的有效陪伴時間 | 第一次見面 | 滿 20 分鐘 | 滿 1 小時 | 滿 2 小時 |
+| :--- | :---: | :---: | :---: | :---: |
+| 當天累計領取 | 1 包 | 2 包 | 3 包 | 4 包 |
+
+卡包全免費。**每天領滿 4 包並拆完，最多 60 個領取日就能集齊初冊**，不用連續簽到。累計拆滿 240 包的保證只計初冊，日後新增的內容會另外記錄進度。
+
+- **看進度**　點 Studio 左上角的倒數計時。收起視窗也能領，選「先收好」或來不及點，卡包都會留下，隨時能拆。
+- **安靜收包**　全螢幕、拖曳、編輯文字時會避開提示。也可以在[防干擾](docs/album-guard.png)裡關閉「在桌面提示新卡包」，照常領包。
+- **暫時離開**　鎖定螢幕、睡眠、手動暫停或連續 10 分鐘沒有操作時，計時會暫停，回來繼續。
+
+<details>
+<summary><b>機率、許願、補新與離線規則</b></summary>
+
+- 第一包固定送一位主題夥伴和四份禮物。在「卡包圖鑑 → 機率與取得」看一般卡包的機率。點單張卡可看目前抽到它的機會，隨收藏、心願和補新進度調整。
+- 主題還缺卡時，每包至少一款新主題卡。向主題卡許願，下一包對應主題的一般卡包就能見到它。向共通卡許願，下次抽到符合條件的同品質獎勵時優先取得。
+- 還缺共通卡時，連續兩包沒開出新共通卡，第三包會補一款。接近 240 包時，系統會優先補齊初冊缺卡。
+- 每天在 UTC+8 午夜更新。程式啟動和跨日時向 Gitee 或 GitHub 校時。校時成功後，當天保持程式執行即可離線計時。等待校時期間保留進度，連上網路後自動重試。已領的包離線也能拆。校時不會上傳卡冊、設定或鍵盤滑鼠紀錄。
+
+</details>
+
+## 一隻貓，也能有好多模樣
+
+<img src="docs/studio-coats-26.png" width="100%" alt="十二款貓咪外觀，從星夜黑貓、沙褐魚骨紋到黑白燕尾。"/>
+
+按 <kbd>/</kbd> 搜尋，點小星星留到下次。帽子和圍巾可以[分開試戴](docs/album-fit.png)，點一下就能取下。想留一張紀念照，去「裝扮 → … → 精細搭配」拍照，還可以存透明背景。
+
+## 怎麼陪你，由你決定
 
 <div align="center">
 
 <img src="docs/desktop-tour-hant.gif" width="1240" alt="PawCursor 智慧陪伴。拖曳選取文字時三花坐著等，放開滑鼠才跟上。向下捲動筆記，游標停在原地，三花走到內文下方的空白處。"/>
 
-<sub>捲動筆記時，藍色游標停在原地，三花移到了文字下方。示範中已開啟「<a href="docs/studio-smart-hant.png">就近找空白</a>」（預設關閉）。</sub>
+<sub>捲動筆記時，藍色游標停在原地，三花移到了文字下方。示範中已開啟「<a href="docs/album-mode.png">就近找空白</a>」（預設關閉）。</sub>
 
 </div>
 
-在[小夥伴](docs/studio-friends-hant.png)裡挑個伴，把游標移到左側預覽區就能和牠玩。Windows 2.5.0 把夥伴分成 7 個主題，第一頁「家庭寵物」就有貓咪和狗狗。這次新增 36 位夥伴、108 種外觀，安裝後就能離線挑選。
-
-| 夥伴 | 玩玩看 |
-| --- | --- |
-| **[貓咪與小貓熊](docs/studio-cat-hant.png)** | 左鍵拍左爪，右鍵拍右爪，中鍵雙爪一起拍。輕輕摸摸小貓的頭，聽牠打呼嚕。 |
-| **[倉鼠](docs/studio-hamster-hant.png)** | 從五種倉鼠裡挑一隻，試試長毛和短毛，看看牠捧著零食吃。 |
-| **[雪貂與黃鼠狼](docs/studio-ferret-hant.png)** | 看牠壓低身子鑽過去，再直立起來張望。 |
-| **[鳥類](docs/studio-bird-hant.png)** | 看小鴨子搖搖擺擺地走，聽聽鸚鵡、麻雀和烏鴉各自的叫聲。 |
-| **[赤狐](docs/studio-wear-hant.png)** | 試試紅色貝雷帽配綠色圍巾，或是幫牠換個小領結。 |
-| **[卜卜](docs/studio-bubu-hant.png)與[五球](docs/studio-five-hant.png)** | 按左鍵看卜卜落地時露出小牙齒。選「五球同台」，在預覽區左右兩側分別按滑鼠中鍵，看看[接力跳](docs/front-row.gif)的方向怎麼變。 |
-| **[雙寵](docs/studio-duo-hant.png)** | 點「追逐」，暹羅貓就跟著橙卜跑。按右鍵，卜卜比心，小貓歪頭。 |
-
-[13 隻貓和 1 隻小貓熊](docs/coats.png) · [貂類和鳥類圖鑑](docs/friends.png) · [小貓熊與凱米爾色緬因動圖](docs/new-friends.gif)
-
-## 怎麼陪你，由你決定
-
-在「小夥伴」頁面底部點選[目前模式](docs/studio-mode-hant.png)，隨時切換陪伴方式。
+在齒輪 → 更多設定 → [陪伴方式](docs/album-mode.png)裡切換，先試放 5 秒，再決定要不要套用。
 
 - **經典跟隨**　小夥伴貼著游標跑，轉彎時會換邊。停一會兒，小貓會轉過身來坐下。點一下滑鼠，牠就朝游標落點拍爪。
 - **智慧陪伴**　拖曳選取文字時，小貓會在旁邊等你，按一下滑鼠再放開，牠會朝點擊的位置拍爪，再退回旁邊。把游標快速甩遠再停住，試試讓牠追上來飛撲。
 - **貼身互動**　小夥伴會跑步追上游標。試試連續捲動滾輪，或繞著小貓畫一圈，看牠會不會轉暈。
 - **靠邊休息**　讓小夥伴待在螢幕一角，偶爾眨眨眼、打個盹。也可以用「自由定位」幫牠挑個位置。
 
-**[經典跟隨的防干擾設定](docs/studio-guard-hant.png)**　在 Windows 的「設定 → 防干擾」或 Mac 的「設定」中，選擇游標經過文字、調整視窗大小時的行為。預設為「暫時隱藏」，也可選「讓開」或「繼續跟隨」。從文字上開始拖曳選取時，小夥伴會等到放開滑鼠才回來。從一般箭頭開始拖曳時，牠可以跟著你經過文字區。也能分別關閉游標避讓、拖曳選取保護或點擊標記。
+**[經典跟隨的防干擾設定](docs/album-guard.png)**　在 Windows 的「更多設定 → 防干擾」或 Mac 的「設定」中，選擇游標經過文字、調整視窗大小時的行為。預設為「暫時隱藏」，也可選「讓開」或「繼續跟隨」。從文字上開始拖曳選取時，小夥伴會等到放開滑鼠才回來。從一般箭頭開始拖曳時，牠可以跟著你經過文字區。也能分別關閉游標避讓、拖曳選取保護或點擊標記。
 
-**智慧陪伴的距離**　在[設定](docs/studio-smart-hant.png)裡選擇「近一點」「適中」或「多留空間」。
+**智慧陪伴的距離**　在[設定](docs/album-mode.png)裡選擇「近一點」「適中」或「多留空間」。
 
 **就近找空白**（實驗功能，預設關閉）　在智慧陪伴模式下開啟這個選項，游標停穩時，小夥伴會在附近找空位。Windows、macOS 和 Linux X11 會視需要讀取游標附近一小塊畫面的顏色，每秒最多一次。僅在本機分析，不存圖、不上傳。Mac 需要螢幕錄製權限。Wayland 和 XWayland 不取色。
 
-## 換花色，試配件
+<details>
+<summary><b>三個逗牠玩的小方法</b></summary>
 
-在「小夥伴」裡挑種類和預設造型，到[花色](docs/studio-pattern-hant.png)分區調色，再去[配件](docs/studio-wear-hant.png)試帽子和圍巾。轉到側面和背面看看，喜歡再儲存。想拿掉輪廓線，可在「設定」中關閉「身體描邊」。
+- **貓咪和小熊貓**　左鍵拍左爪，右鍵拍右爪，中鍵雙爪一起拍。輕輕摸摸小貓的頭，聽牠呼嚕。
+- **游標玩具**　在「游標」裡開啟拖曳時顯示毛線球或氣泡。貓咪會撥毛線球，水母會托起氣泡。
+- **卜卜和五球**　在「裝扮」裡換造型。試試從兩邊按中鍵，看[五球接力跳](docs/front-row.gif)的方向怎麼變。
 
-**[暹羅貓的三種花色](docs/siamese-patterns.png)**　選「暹羅貓 → 花色」就能試穿新版內建的「虎斑暹羅」。想試「星點暹羅」？在系統匣或選單列檢查夥伴更新，確認安裝暹羅貓花紋後，回到花色頁選取。原花色和已儲存的搭配都會保留。
+</details>
 
-從 2.4.2 起，也能透過「新增小夥伴」匯入符合[花紋包規格](tools/runtime/patterns/README.md)的簽章檔案。更換這類花紋無須重裝主程式。
+## 下載、更新與備份
 
-想自己動手？看看[如何在本機製作新夥伴](tools/animals/README.md)。
+**Windows 2.6.0**　[GitHub 發行頁](https://github.com/miniongk/PawCursor/releases/tag/v2.6.0) · [Gitee 發行頁](https://gitee.com/miniongk/PawCursor/releases/tag/v2.6.0) · [簡體中文完整指南](tools/runtime/QuickStart.zh.txt)
 
-## 下載與上手
-
-**Windows 10/11 x64** · 2.5.0 · 安裝版或可攜版
-
-1. 下載 [MSI 安裝程式](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-2.5.0-Windows-x64.msi)，選擇安裝位置，裝好後從桌面開啟 PawCursor。也可以選[可攜 ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.5.0/PawCursor-win-x64.zip)，完整解壓縮到新資料夾，保留 DLL 與 `Content`，連按兩下 `PawCursor.exe`。
-2. 按 <kbd>Alt</kbd> + <kbd>P</kbd> 開啟或收起控制台。
-3. 在「小夥伴」選一款造型，先在左側預覽。按 <kbd>Enter</kbd> 套用，按 <kbd>Esc</kbd> 保留原本的夥伴。
-
-在桌面上，點擊會穿過夥伴，傳給下方的視窗。想放心試動作，留在控制台的預覽區就好。
+- **從正式版升級**　2.4 / 2.5 使用者可右鍵點選系統匣爪印，選「檢查主程式更新」。2.3 或更早版本請先結束舊版，手動安裝一次新版。Runtime Lab 和卡冊體驗版另存資料，升級正式版不會自動合併。
+- **主程式和夥伴分別更新**　在齒輪 → 軟體更新裡檢查。預設每天一次，中國大陸優先 Gitee，其他地區優先 GitHub。可切換來源或關閉自動檢查。確認後才下載，夥伴包驗證後重新載入，主程式還會請你確認開啟安裝精靈。免安裝版可手動換新 ZIP。
+- **備份**　右鍵點選系統匣爪印結束程式，完整複製 `%LOCALAPPDATA%\PawCursorFusion`。保留整個資料夾，卡冊和領取進度才能一起帶走。
+- **自己動手**　[夥伴製作指南](tools/animals/README.md) · [簽章花紋包規格](tools/runtime/patterns/README.md)
 
 **macOS 14 以上** · 2.4.3 · Apple 晶片與 Intel 通用 · 離線使用
 
@@ -100,41 +126,6 @@ Mac 版使用臨時簽署，尚未經過 Apple 公證。首次開啟前請看[�
 - ARM64（`aarch64`）　[DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.aarch64.rpm)
 
 開啟 PawCursor，選好夥伴後按「換到桌面」。再次啟動程式即可開啟控制台。X11 支援全桌面跟隨與點擊穿透。Wayland 可用互動小視窗，相容的桌面也支援透明浮層，跨應用程式跟隨需要桌面支援。[安裝與擴充功能說明](linux/README.md) · [Linux 控制台預覽](docs/linux-studio.png)
-
-## 主程式與夥伴更新
-
-如果你還在用 2.3 或更早的版本，請先從系統匣結束舊版，再手動安裝一次 2.5.0。使用 2.4.0 至 2.4.3 正式版的使用者可在系統匣的爪印上按右鍵，選擇「檢查主程式更新」。
-
-如果視窗標題寫著 **Runtime Lab**，你開啟的是「PawCursor 內核預覽」。它只檢查預覽版本。請用上方的 MSI 安裝正式版，或開啟已安裝的「PawCursor」。兩套設定分開儲存。
-
-- **主程式**　看到新版提示，確認後才下載。通過驗證後依系統指示安裝。Windows 可攜版使用者想繼續免安裝，可以手動下載新版 ZIP。
-- **小夥伴**　更新已安裝的夥伴套件時，不用更換整套程式。支援的外觀和聲音可以直接生效，保留自己選的搭配。手動檢查也能發現新夥伴。
-
-動畫和音效仍可離線使用。程式預設每天檢查一次主程式和小夥伴更新。系統地區為中國大陸時優先使用 Gitee，其他地區優先使用 GitHub。Windows 使用者可以在系統匣的爪印上按右鍵，手動檢查、切換來源或關閉自動檢查。
-
-Mac 和 Linux 可在「設定」中檢查更新。Linux X11 支援辨識有名稱的文字和精細操作游標。Wayland 能否在拖曳選取時暫停互動，取決於桌面擴充功能是否提供按鍵狀態。
-
-<details>
-<summary><b>Windows · 看看控制台，學會固定位置、換回上一位和逗貓</b></summary>
-
-![PawCursor Studio 的雙寵預覽，左側試動作，右側可選追逐和並排休息](docs/studio-duo-hant.png)
-
-- **固定位置**　所有夥伴都能待在四個角落。想自己挑位置，開啟控制台，把游標移到目標位置，先別點。按 <kbd>F2</kbd> 取點，再按 <kbd>Enter</kbd> 確認。
-- **切回上一位**　用滑鼠右鍵點系統匣圖示，選「切回」。開啟控制台時，桌面夥伴會暫時收起，只有左側預覽區會回應操作。
-- **逗貓**　選好貓咪或小貓熊後，到「游標」換上小魚乾、毛線球或雷射紅點。想看洗臉、踩奶、飛撲和三連拍，到「動作」點一下就能預覽。
-- **暫停或結束**　預設按 <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> 暫停或繼續。可在「設定 → 專注與快捷鍵」修改快捷鍵或減少動作。在系統匣圖示按右鍵即可結束 PawCursor。
-
-</details>
-
-<details>
-<summary><b>Windows · 音效、螢幕擷取、語言和舊版設定</b></summary>
-
-- **聽不到聲音？** 點預覽區右上角的[音量數字](docs/studio-volume-hant.png)。動物夥伴各有自己的聲音，共用一份音量，卜卜、五球和雙寵各自記住音量。先看看這一組的音量，再檢查「全部靜音」、暫停狀態和 Windows 音量混音程式。公仔打盹時本來就很安靜。
-- **開會時**　可以開啟「截圖或錄影時隱藏夥伴」。它只作用於桌面夥伴和軌跡，效果取決於 Windows 版本和錄影工具。分享螢幕前建議先試錄。
-- **偏好設定**　夥伴、體型和位置要確認才會更換。音量、游標和語言立即生效。介面支援简体中文、繁體中文、English、日本語和 한국어。
-- **從舊版升級**　先從系統匣結束執行中的 PawCursor，再開啟新版。正式版沿用 `%LOCALAPPDATA%\PawCursorFusion` 中的偏好設定。先前核心預覽版使用的獨立設定不會覆蓋它。
-
-</details>
 
 ## 靈感與致謝
 
