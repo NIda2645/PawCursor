@@ -67,9 +67,12 @@ internal sealed partial class CardRoom : Form
         if(book.Pending)series=book.Current(0).Series;
         else if(book.Wish!=null&&!book.Wish.Global)series=book.Wish.Series;
         SuggestRecipe();
-        Text="PawCursor   ·   伙伴卡册";StartPosition=FormStartPosition.Manual;
+        Text="PawCursor   ·   伙伴卡册";
+#if !PAW_PORTABLE
+        StartPosition=FormStartPosition.Manual;
         AutoScaleMode=AutoScaleMode.None;DoubleBuffered=true;KeyPreview=true;
         FormBorderStyle=FormBorderStyle.FixedSingle;MinimizeBox=false;MaximizeBox=false;
+#endif
         BackColor=C(0xfffbf1);ClientSize=new Size(W,H);
         input.Visible=false;input.MaxLength=12;input.TextAlign=HorizontalAlignment.Left;
         input.KeyDown+=delegate(object sender,KeyEventArgs e){

@@ -21,7 +21,9 @@ internal sealed class PackGift:IDisposable
     internal PointF Grip {get;private set;}
     readonly PointF stand;
     float angle,packetWidth;
+#if !PAW_PORTABLE
     Overlay layer;
+#endif
     Cat courier;
     internal PackGift(long t,Rectangle work,Rectangle panel,PointF destination,float dpi){
         start=t;Work=work;Dpi=dpi;Destination=destination;
@@ -118,6 +120,7 @@ internal sealed class PackGift:IDisposable
                 (float)Ease.Pulse(Time,Land,.068));
         }finally{g.Restore(state);}
     }
+#if !PAW_PORTABLE
     internal bool Present(bool privacy){
         if(Arrived)return true;
         if(layer==null){
@@ -128,8 +131,11 @@ internal sealed class PackGift:IDisposable
         layer.PlaceGift(Bounds,this);
         return true;
     }
+#endif
     public void Dispose(){
+#if !PAW_PORTABLE
         if(layer!=null){layer.Dispose();layer=null;}
+#endif
         if(courier!=null){courier.Dispose();courier=null;}
     }
 }

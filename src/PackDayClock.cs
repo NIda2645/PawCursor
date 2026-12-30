@@ -39,6 +39,20 @@ internal sealed class PackDayClock
             // each request and does not identify the installation or album.
             string host=gitee?"gitee.com":"github.com";
             var uri=new Uri("https://"+host+Project+"?clock="+Guid.NewGuid().ToString("N"));
+#if PAW_PORTABLE
+            using var client=new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler{
+                AllowAutoRedirect=false,UseCookies=false
+            }){Timeout=TimeSpan.FromMilliseconds(TimeoutMs)};
+            using var request=new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Head,uri);
+            request.Headers.UserAgent.ParseAdd("PawCursor/Studio");
+            request.Headers.CacheControl=new System.Net.Http.Headers.CacheControlHeaderValue{NoCache=true,NoStore=true};
+            var elapsed=Stopwatch.StartNew();
+            using var reply=client.Send(request,System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+            string Header(string key)=>reply.Headers.TryGetValues(key,out var v)?string.Join(",",v):null;
+            if(reply.RequestMessage?.RequestUri==uri&&Parse((int)reply.StatusCode,Header("Date"),
+                Header("Age"),elapsed.ElapsedMilliseconds,out DateTime utc))return utc;
+        }catch(System.Net.Http.HttpRequestException){}catch(OperationCanceledException){}
+#else
             if((int)ServicePointManager.SecurityProtocol!=0&&((int)ServicePointManager.SecurityProtocol&3072)==0)
                 ServicePointManager.SecurityProtocol=(SecurityProtocolType)3072;
             var req=(HttpWebRequest)WebRequest.Create(uri);
@@ -54,6 +68,7 @@ internal sealed class PackDayClock
                     reply.Headers["Age"],elapsed.ElapsedMilliseconds,out utc))return utc;
             }
         }catch(WebException ex){if(ex.Response!=null)ex.Response.Close();}
+#endif
         catch(InvalidOperationException){}catch(NotSupportedException){}
         catch(System.IO.IOException){}catch(System.Security.SecurityException){}
         return default(DateTime);

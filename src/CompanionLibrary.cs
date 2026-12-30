@@ -24,7 +24,7 @@ internal sealed class CompanionLibrary
             throw new InvalidDataException("Invalid companion directory.");
     }
     internal void Prepare(){Ensure(Folder);Ensure(verified);}
-#if PAW_RELEASE_CHANNEL && !PAW_PORTABLE
+#if PAW_RELEASE_CHANNEL && (!PAW_PORTABLE || PAW_CARD_LAB)
     // Use the existing signed-package format. A local file wins, and a
     // verified copy without its live file indicates an intentional removal.
     internal void InstallStarters()

@@ -296,7 +296,7 @@ void Updates::complete() {
 void Updates::present(Scope request) {
     host->ui->page=3;
     if(host->preview)host->ui->view();
-    host->open();
+    host->editor();
     if(!busy())action(request);
 }
 void Updates::action(Scope request) {

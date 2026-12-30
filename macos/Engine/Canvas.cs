@@ -25,51 +25,66 @@ namespace System.Drawing.Text { internal enum TextRenderingHint { AntiAliasGridF
 
 namespace System.Drawing.Drawing2D
 {
-    internal enum SmoothingMode { AntiAlias }
-    internal enum PixelOffsetMode { HighQuality }
-    internal enum InterpolationMode { HighQualityBicubic, Bilinear }
-    internal enum CombineMode { Intersect }
+    internal enum SmoothingMode { AntiAlias, None }
+    internal enum PixelOffsetMode { HighQuality, None }
+    internal enum InterpolationMode { HighQualityBicubic, Bilinear, NearestNeighbor, HighQualityBilinear }
+    internal enum CombineMode { Intersect,Exclude,Replace }
     internal enum LineCap { Flat, Round }
     internal enum LineJoin { Round }
     internal enum FlushIntention { Sync }
-    internal readonly struct Matrix(float a,float b,float c,float d,float x,float y) : IDisposable
+    internal sealed partial class Matrix(float a,float b,float c,float d,float x,float y) : IDisposable
     {
-        internal readonly SKMatrix Value = new(a,c,x,b,d,y,0,0,1);
+        internal SKMatrix Value = new(a,c,x,b,d,y,0,0,1);
+        internal Matrix(SKMatrix m):this(m.ScaleX,m.SkewY,m.SkewX,m.ScaleY,m.TransX,m.TransY){}
         public void Dispose() { }
     }
-    internal sealed class LinearGradientBrush : IDisposable
+    internal sealed class ColorBlend
     {
-        internal readonly SKPaint Paint = new() { IsAntialias = true };
+        internal Color[] Colors {get;set;}
+        internal float[] Positions {get;set;}
+    }
+    internal sealed class LinearGradientBrush : Brush
+    {
+        readonly SKPoint from,to;
         public LinearGradientBrush(RectangleF rect, Color start, Color end, float angle)
         {
             float radians=angle*MathF.PI/180;
             float x=rect.X+rect.Width*.5f,y=rect.Y+rect.Height*.5f;
             float dx=MathF.Cos(radians),dy=MathF.Sin(radians);
             float radius=.5f*(Math.Abs(dx)*rect.Width+Math.Abs(dy)*rect.Height);
-            using var gradient=SKShader.CreateLinearGradient(
-                new SKPoint(x-radius*dx,y-radius*dy),new SKPoint(x+radius*dx,y+radius*dy),
-                new[] { Graphics.Ink(start), Graphics.Ink(end) }, null, SKShaderTileMode.Clamp);
-            Paint.Shader=gradient;
+            from=new(x-radius*dx,y-radius*dy);to=new(x+radius*dx,y+radius*dy);
+            Set([Graphics.Ink(start),Graphics.Ink(end)],null);
         }
-        public void Dispose() => Paint.Dispose();
+        internal LinearGradientBrush(PointF a,PointF b,Color start,Color end){
+            from=new(a.X,a.Y);to=new(b.X,b.Y);
+            Set([Graphics.Ink(start),Graphics.Ink(end)],null);
+        }
+        internal ColorBlend InterpolationColors{set=>Set(Array.ConvertAll(value.Colors,Graphics.Ink),value.Positions);}
+        void Set(SKColor[] colors,float[] positions) {
+            using var gradient=SKShader.CreateLinearGradient(from,to,colors,positions,SKShaderTileMode.Clamp);
+            paint.Shader=gradient;
+        }
     }
-    internal sealed class GraphicsPath : IDisposable
+    internal sealed partial class GraphicsPath : IDisposable
     {
         internal readonly SKPath Path = new() { FillType = SKPathFillType.EvenOdd };
+        bool disconnected;
+        internal void StartFigure()=>disconnected=true;
+        bool Start(){bool v=disconnected||Path.IsEmpty;disconnected=false;return v;}
         public void Dispose() => Path.Dispose();
         public void AddArc(float x, float y, float w, float h, float start, float sweep) =>
-            Path.ArcTo(SKRect.Create(x, y, w, h), start, sweep, Path.IsEmpty);
+            Path.ArcTo(SKRect.Create(x, y, w, h), start, sweep, Start());
         public void AddRectangle(RectangleF r) => Path.AddRect(Graphics.Rect(r));
         public void AddEllipse(RectangleF r) => Path.AddOval(Graphics.Rect(r));
         public void AddLine(float x0, float y0, float x1, float y1)
         {
-            if (Path.IsEmpty) Path.MoveTo(x0,y0);
+            if (Start()) Path.MoveTo(x0,y0);
             else if (Path.LastPoint != new SKPoint(x0,y0)) Path.LineTo(x0,y0);
             Path.LineTo(x1,y1);
         }
         public void AddBezier(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3)
         {
-            if (Path.IsEmpty) Path.MoveTo(x0, y0);
+            if (Start()) Path.MoveTo(x0, y0);
             else if (Path.LastPoint != new SKPoint(x0, y0)) Path.LineTo(x0, y0);
             Path.CubicTo(x1, y1, x2, y2, x3, y3);
         }
@@ -85,8 +100,8 @@ namespace System.Drawing.Drawing2D
 
 namespace System.Drawing
 {
-    internal enum GraphicsUnit { Pixel }
-    internal sealed class Bitmap : IDisposable
+    internal enum GraphicsUnit { Pixel, Display }
+    internal sealed partial class Bitmap : IDisposable
     {
         internal SKBitmap Native { get; }
         internal int Width => Native.Width;
@@ -135,13 +150,18 @@ namespace System.Drawing
         internal static readonly SolidBrush White = new(Color.White);
         internal static readonly SolidBrush FloralWhite = new(Color.FloralWhite);
     }
-    internal sealed class SolidBrush : IDisposable
+    internal abstract class Brush : IDisposable
     {
-        internal readonly SKPaint Paint;
-        public SolidBrush(Color c) => Paint = new SKPaint { IsAntialias = true, Color = Graphics.Ink(c) };
-        public void Dispose() => Paint.Dispose();
+        protected readonly SKPaint paint=new(){IsAntialias=true};
+        internal virtual SKPaint Paint=>paint;
+        public void Dispose()=>paint.Dispose();
     }
-    internal sealed class Pen : IDisposable
+    internal sealed class SolidBrush : Brush
+    {
+        public SolidBrush(Color c)=>Color=c;
+        internal Color Color{set=>paint.Color=Graphics.Ink(value);}
+    }
+    internal sealed partial class Pen : IDisposable
     {
         internal readonly SKPaint Paint;
         public float Width { set => Paint.StrokeWidth = value; }
@@ -156,7 +176,7 @@ namespace System.Drawing
         public void Dispose() => Paint.Dispose();
     }
 
-    internal sealed class Graphics : IDisposable
+    internal sealed partial class Graphics : IDisposable
     {
         internal SKCanvas Canvas { get; }
         readonly SKPaint imagePaint = new() { IsAntialias = true };
@@ -169,24 +189,34 @@ namespace System.Drawing
         public PixelOffsetMode PixelOffsetMode { set { } }
         public Text.TextRenderingHint TextRenderingHint { set { } }
         public InterpolationMode InterpolationMode { get; set; }
-        public int Save() => Canvas.Save();
-        public void Restore(int count) => Canvas.RestoreToCount(count);
+        readonly System.Collections.Generic.Stack<(int count, SKBlendMode blend, InterpolationMode sample)> saved=new();
+        public int Save(){
+            int count=Canvas.Save();
+            saved.Push((count,imagePaint.BlendMode,InterpolationMode));
+            return count;
+        }
+        public void Restore(int count){
+            Canvas.RestoreToCount(count);
+            while(saved.TryPeek(out var row)&&row.count>=count){
+                imagePaint.BlendMode=row.blend;InterpolationMode=row.sample;saved.Pop();
+            }
+        }
         public void TranslateTransform(float x, float y) => Canvas.Translate(x, y);
         public void ScaleTransform(float x, float y) => Canvas.Scale(x, y);
         public void RotateTransform(float a) => Canvas.RotateDegrees(a);
         public void MultiplyTransform(Matrix m) => Canvas.Concat(m.Value);
         public void ResetTransform() => Canvas.ResetMatrix();
-        public void SetClip(GraphicsPath p, CombineMode mode) => Canvas.ClipPath(p.Path, SKClipOperation.Intersect, true);
+        public void SetClip(GraphicsPath p, CombineMode mode=CombineMode.Intersect) => Canvas.ClipPath(p.Path, mode==CombineMode.Exclude?SKClipOperation.Difference:SKClipOperation.Intersect, true);
         public void Clear(Color c) => Canvas.Clear(Ink(c));
         public void Flush(FlushIntention mode) => Canvas.Flush();
         public void Dispose() { imagePaint.Dispose(); Canvas.Dispose(); }
-        public void FillPath(SolidBrush b, GraphicsPath p) => Canvas.DrawPath(p.Path, b.Paint);
+        public void FillPath(Brush b, GraphicsPath p) => Canvas.DrawPath(p.Path, b.Paint);
         public void DrawPath(Pen pen, GraphicsPath p) => Canvas.DrawPath(p.Path, pen.Paint);
-        public void FillEllipse(SolidBrush b, float x, float y, float w, float h) =>
+        public void FillEllipse(Brush b, float x, float y, float w, float h) =>
             Canvas.DrawOval(SKRect.Create(x, y, w, h), b.Paint);
         public void DrawEllipse(Pen pen, float x, float y, float w, float h) =>
             Canvas.DrawOval(SKRect.Create(x, y, w, h), pen.Paint);
-        public void FillEllipse(LinearGradientBrush brush, RectangleF r) => Canvas.DrawOval(Rect(r), brush.Paint);
+        public void FillEllipse(Brush brush, RectangleF r) => Canvas.DrawOval(Rect(r), brush.Paint);
         public void DrawEllipse(Pen pen, RectangleF r) => Canvas.DrawOval(Rect(r), pen.Paint);
         public void DrawArc(Pen pen, float x, float y, float w, float h, float start, float sweep) =>
             Canvas.DrawArc(SKRect.Create(x, y, w, h), start, sweep, false, pen.Paint);
@@ -213,9 +243,13 @@ namespace System.Drawing
         public void DrawLines(Pen p, PointF[] pts) => Lines(p.Paint, pts, false);
         public void DrawLines(Pen p, Point[] pts) => DrawLines(p, Array.ConvertAll(pts, a => (PointF)a));
         public void DrawPolygon(Pen p, PointF[] pts) => Lines(p.Paint, pts, true);
-        public void FillPolygon(SolidBrush b, PointF[] pts) => Lines(b.Paint, pts, true);
+        public void FillPolygon(Brush b, PointF[] pts) => Lines(b.Paint, pts, true);
 
-        public void DrawImageUnscaled(Bitmap b, int x, int y) => Canvas.DrawBitmap(b.Native,x,y);
+        public void DrawImageUnscaled(Bitmap b, int x, int y)
+        {
+            imagePaint.Color=SKColors.White;
+            Canvas.DrawBitmap(b.Native,x,y,imagePaint);
+        }
         public void DrawImage(Bitmap b, RectangleF dest) =>
             DrawImage(b, dest, new RectangleF(0, 0, b.Width, b.Height), GraphicsUnit.Pixel);
         public void DrawImage(Bitmap b, RectangleF dest, RectangleF src, GraphicsUnit unit) =>
@@ -223,7 +257,7 @@ namespace System.Drawing
         void Image(Bitmap b, RectangleF dest, RectangleF src, byte alpha)
         {
             imagePaint.Color = SKColors.White.WithAlpha(alpha);
-            var options = InterpolationMode == InterpolationMode.Bilinear
+            var options = InterpolationMode==InterpolationMode.NearestNeighbor?new SKSamplingOptions(SKFilterMode.Nearest):InterpolationMode is InterpolationMode.Bilinear or InterpolationMode.HighQualityBilinear
                 ? new SKSamplingOptions(SKFilterMode.Linear)
                 : new SKSamplingOptions(SKCubicResampler.Mitchell);
             // Draw synchronously from the existing buffer. Avoid a sprite copy per bone.

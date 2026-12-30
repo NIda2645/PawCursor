@@ -89,6 +89,13 @@ internal sealed class PackSounds : IDisposable
         if(preview==null){preview=new Effects(false);preview.SetVolume(level);}
         preview.CardReply(id,value);
     }
+#if PAW_PORTABLE
+    // Called by the GTK/AppKit main loop. Mixes are already volume scaled.
+    internal void Take(int channel,ref DisplayFrame output){
+        var player=channel==2?preview:(uint)channel<channels.Length?channels[channel]:null;
+        player?.Take(ref output);
+    }
+#endif
     public void Dispose(){
         if(preview!=null)preview.Dispose();
         foreach(var channel in channels)if(channel!=null)channel.Dispose();
@@ -96,6 +103,7 @@ internal sealed class PackSounds : IDisposable
     }
 }
 
+#if !PAW_PORTABLE
 // Use the same audio worker, shared WASAPI endpoint and device recovery as
 // desktop companions. The card bytes are already volume-scaled and immutable.
 sealed partial class Effects
@@ -107,4 +115,5 @@ sealed partial class Effects
         wake.Set();
     }
 }
+#endif
 #endif

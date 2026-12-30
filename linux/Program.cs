@@ -8,10 +8,18 @@ internal static unsafe class Program
     static Simulation scene;
 #if PAW_PORTABLE
     static NativeCompanions packages;
+    static bool seedCatalog;
     [UnmanagedCallersOnly]
     static int CompanionCall(int op,byte* path,byte* result,int capacity)
     {
-        try{return packages==null?-1:packages.Call(op,path,result,capacity);}
+        try{
+            if(packages==null)return -1;
+            if(op==0){
+                if(NativeStudio.Instance?.Browsing==true)return 0;
+                if(seedCatalog){packages.Library.InstallStarters();seedCatalog=false;}
+            }
+            return packages.Call(op,path,result,capacity);
+        }
         catch(Exception e){
             Console.Error.WriteLine("Companion operation "+op+" failed: "+e.GetType().Name);
             if(result!=null && capacity>0)*result=0;
@@ -25,6 +33,7 @@ internal static unsafe class Program
 #if PAW_PORTABLE
                              ,delegate* unmanaged<int,byte*,byte*,int,int> packs
                              ,delegate* unmanaged<int,int,int,int,byte*,int,int> update
+                             ,delegate* unmanaged<int,StudioIO*,int> studio
 #endif
                              );
 
@@ -50,6 +59,11 @@ internal static unsafe class Program
         try
         {
 #if PAW_PORTABLE
+            if(args.Length==2 && args[0]=="--check-studio")
+            {
+                StudioChecks.Verify(args[1]);
+                return 0;
+            }
             if(args.Length==2 && args[0]=="--check-packs")
             {
                 NativeCompanions.Verify(args[1]);
@@ -72,13 +86,16 @@ internal static unsafe class Program
             }
             if (args.Length==1 && args[0]=="--version")
             {
-                Console.WriteLine("PawCursor 2.4.3");
+                Console.WriteLine("PawCursor 2.6.0");
                 return 0;
             }
             if (!OperatingSystem.IsLinux()) return 2;
             scene = new Simulation();
 #if PAW_PORTABLE
-            packages=new NativeCompanions(Array.IndexOf(args,"--smoke-test")>=0,scene.CatalogChanged);
+            bool smoke=Array.IndexOf(args,"--smoke-test")>=0;
+            seedCatalog=!smoke;
+            packages=new NativeCompanions(smoke,()=>NativeStudio.Instance?.CatalogChanged());
+            NativeStudio.Instance=new NativeStudio(packages,scene,smoke);
             UpdateBridge.Initialize(packages);
 #endif
             var argv = new nint[args.Length + 2];
@@ -90,7 +107,7 @@ internal static unsafe class Program
                 fixed (nint* ptr=argv)
                     return Launch(&Next,sizeof(Tick),sizeof(DisplayFrame),args.Length+1,ptr
 #if PAW_PORTABLE
-                    ,&CompanionCall,&UpdateBridge.Invoke
+                    ,&CompanionCall,&UpdateBridge.Invoke,&NativeStudio.Invoke
 #endif
                     );
             }
@@ -99,6 +116,8 @@ internal static unsafe class Program
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
         finally {
 #if PAW_PORTABLE
+            NativeStudio.Instance?.Dispose();
+            NativeStudio.Instance=null;
             UpdateBridge.Shutdown();
             packages?.Dispose();
 #endif

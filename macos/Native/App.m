@@ -165,6 +165,7 @@ int PCClassifyPointer(NSCursor *shape) {
     _studio.host=self;
 #ifdef PAW_PACKS
     _updates=[[PCUpdates alloc] initWithModel:_model bridge:_update];
+    _home=[[PCHome alloc] initWithApp:self bridge:_studioCall];
     __weak PCApp *owner=self;
     _updates.availabilityChanged=^(BOOL available) {
         owner.studio.updateAvailable=available;
@@ -244,6 +245,7 @@ int PCClassifyPointer(NSCursor *shape) {
 }
 - (void)cleanUp {
 #ifdef PAW_PACKS
+    [_home close];
     [_updates stop];
     [_packTimer invalidate]; _packTimer=nil;
 #endif
@@ -287,7 +289,11 @@ int PCClassifyPointer(NSCursor *shape) {
         NSEventMaskOtherMouseDown|NSEventMaskScrollWheel;
     _monitor=[NSEvent addGlobalMonitorForEventsMatchingMask:mask handler:^(NSEvent *e) {
         PCApp *s=weak;
-        if (!s || s.onStage || s.model.paused || s->_asleep || s->_suspended || s->_menuOpen) return;
+        if (!s || s.onStage ||
+#ifdef PAW_PACKS
+            s.home.visible ||
+#endif
+            s.model.paused || s->_asleep || s->_suspended || s->_menuOpen) return;
         if (e.type==NSEventTypeScrollWheel) {
             if (e.momentumPhase!=NSEventPhaseNone) return;
             double delta=e.scrollingDeltaY ?: e.scrollingDeltaX;
@@ -319,7 +325,14 @@ int PCClassifyPointer(NSCursor *shape) {
 }
 - (void)timer {
     if (_manualTest) return;
-    BOOL shouldRun=!_asleep && !_suspended && (!_model.paused || self.onStage);
+    BOOL shouldRun=!_asleep && !_suspended && (!_model.paused || self.onStage
+#ifdef PAW_PACKS
+        || _home.visible
+#endif
+        );
+#ifdef PAW_PACKS
+    if (!shouldRun || _model.paused) [_home suspend];
+#endif
     if (!shouldRun) { [_timer invalidate]; _timer=nil; [self hidePet]; return; }
     if (_timer) return;
     __weak PCApp *weak=self;
@@ -331,6 +344,9 @@ int PCClassifyPointer(NSCursor *shape) {
 }
 - (void)changed {
     [_model save];
+#ifdef PAW_PACKS
+    [_home sync];
+#endif
     if (_menuLanguage!=_model.language) [self applicationMenu];
     [self registerShortcut];
     [self configureMenu];
@@ -351,6 +367,22 @@ int PCClassifyPointer(NSCursor *shape) {
     _item.button.toolTip=[NSString stringWithFormat:@"PawCursor  ·  %@",status];
 }
 - (void)open {
+#ifdef PAW_PACKS
+    if (!_testing && !_home.failed && !self.onStage && !_previewKey) {
+        [self hidePet]; [self resetInput];
+        [_home open];
+        [self timer];
+        [_updates offerOnOpen];
+        return;
+    }
+    [self openEditor];
+}
+- (void)homeClosed {
+    [self resetInput]; [self configureMenu]; [self timer];
+}
+- (void)openEditor {
+    if (_home.visible) [_home park];
+#endif
     [self hidePet];
     [self resetInput];
     [_studio show];
@@ -366,10 +398,16 @@ int PCClassifyPointer(NSCursor *shape) {
     _previewKey=nil; _showImported=NO;
 #endif
     [_studio close];
+#ifdef PAW_PACKS
+    if (_home.parked) [_home open];
+#endif
     [self resetInput];
     [self timer];
 }
 - (void)flipStudio {
+#ifdef PAW_PACKS
+    if (_home.visible && _home.window.keyWindow) { [_home requestClose]; return; }
+#endif
     if (_studio.window.attachedSheet) return;
     if (self.onStage && _studio.window.keyWindow) [self dismiss];
     else [self open];
@@ -379,6 +417,9 @@ int PCClassifyPointer(NSCursor *shape) {
     if (self.onStage && pick==_studio.draft)
         [_model select:pick outfits:_studio.draftOutfits];
     else [_model select:pick];
+#ifdef PAW_PACKS
+    if (_home.visible) { [_home sync]; [self configureMenu]; return; }
+#endif
     [self dismiss];
     [self configureMenu];
 }
@@ -414,6 +455,7 @@ int PCClassifyPointer(NSCursor *shape) {
 #ifdef PAW_PACKS
     if (_updates.panel.attachedSheet) return;
     if (_updates.panel.keyWindow) { [_updates.panel performClose:sender]; return; }
+    if (_home.visible) { [_home requestClose]; return; }
 #endif
     [self dismiss];
 }
@@ -507,6 +549,10 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
 - (void)drawAt:(CFTimeInterval)now {
 #ifdef PAW_PACKS
     if (_exchanging) return;
+    if (!_testing && !_suspended && !_asleep) {
+        [_home tick:now blocked:self.onStage || _menuOpen || _updates.panel.visible || _previewKey!=nil];
+        if (_home.visible) return;
+    }
 #endif
     BOOL stage=self.onStage;
     if (_asleep || _suspended || (!stage && _model.paused)) return;
@@ -681,7 +727,7 @@ static void showLayer(PCOverlay *window, ImagePlane plane, NSRect screen, double
 __attribute__((visibility("default")))
 int PawLaunch(PawTick next, int tickSize, int frameSize, int smoke
 #ifdef PAW_PACKS
-              , PawPacks packs, PawUpdate update
+              , PawPacks packs, PawUpdate update, StudioCallback studioCall
 #endif
               ) {
     @autoreleasepool {
@@ -694,7 +740,8 @@ int PawLaunch(PawTick next, int tickSize, int frameSize, int smoke
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         PCApp *delegate=[PCApp new];
 #ifdef PAW_PACKS
-        if (!packs) return 2;
+        if (!packs || !studioCall) return 2;
+        delegate.studioCall=studioCall;
         delegate.packs=packs;
         delegate.update=smoke ? NULL : update;
 #endif

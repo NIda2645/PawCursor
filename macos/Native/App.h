@@ -7,10 +7,26 @@
 @property (nonatomic, copy) void (^availabilityChanged)(BOOL);
 - (instancetype)initWithModel:(PCModel *)model bridge:(PawUpdate)bridge;
 - (void)schedule;
+- (void)configureAutomatic:(BOOL)enabled source:(NSInteger)source;
 - (void)show;
 - (void)checkCompanions:(BOOL)companions;
 - (void)offerOnOpen;
 - (void)stop;
+@end
+
+@class PCApp;
+@interface PCHome : NSObject <NSWindowDelegate,NSTextFieldDelegate>
+@property (nonatomic, readonly) BOOL visible, parked, failed;
+@property (nonatomic, readonly) NSWindow *window;
+- (instancetype)initWithApp:(PCApp *)app bridge:(StudioCallback)call;
+- (void)open;
+- (void)close;
+- (void)requestClose;
+- (void)park;
+- (void)sync;
+- (void)suspend;
+- (void)tick:(CFTimeInterval)now blocked:(BOOL)blocked;
+- (BOOL)verify;
 @end
 #endif
 
@@ -19,6 +35,10 @@
 #ifdef PAW_PACKS
 @property (nonatomic) PawPacks packs;
 @property (nonatomic) PawUpdate update;
+@property (nonatomic) StudioCallback studioCall;
+@property (nonatomic, readonly) PCHome *home;
+- (void)openEditor;
+- (void)homeClosed;
 @property (nonatomic, readonly) PCUpdates *updates;
 - (BOOL)pollPackages;
 - (BOOL)importPack:(NSString *)path;

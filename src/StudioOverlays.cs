@@ -181,9 +181,6 @@ internal sealed partial class CardRoom
             float tilt=(1-tear)*-4;
             int set=ChosenPack;
             Packet(g,set,540,311+lift,.962f,tilt,true,tear);
-            float edge=401+264*tear;
-            var seal=R(edge-19,157+lift-9*tear,40,40);
-            Drop(g,seal,20);Fill(g,seal,Color.White,20);Glyph(g,"next",edge+1,seal.Top+20,sienna);
             Zone(R(374,107,328,410),"tear");
             if(change){
                 HomeIcon(g,"packPrev","prev",311,310,"上一个主题",true,23);

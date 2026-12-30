@@ -1,4 +1,4 @@
-﻿#if PAW_CARD_LAB
+#if PAW_CARD_LAB
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -50,6 +50,7 @@ internal struct CardRestGlow
     }
 }
 
+#if !PAW_PORTABLE
 partial class DesktopCat
 {
     CardRestGlow restGlow;
@@ -64,6 +65,7 @@ partial class DesktopCat
     }
 }
 
+#endif
 internal static class CardFlairs
 {
     internal const int Count=24;

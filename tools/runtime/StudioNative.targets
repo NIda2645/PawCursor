@@ -1,0 +1,27 @@
+<Project>
+  <PropertyGroup Condition="'$(BundledRuntime)'=='true'">
+    <DefineConstants>$(DefineConstants);PAW_CARD_LAB</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BundledRuntime)'=='true'">
+    <Compile Include="../src/Card*.cs"
+        Exclude="../src/CardHost.cs;../src/CardMythScreens.cs;../src/CardTrailLayer.cs"/>
+    <Compile Include="../src/StudioAccess.cs;../src/StudioBrowser.cs;../src/StudioFan.cs;../src/StudioHome*.cs;../src/StudioIndex.cs;../src/StudioLight.cs;../src/StudioOverlays.cs;../src/StudioPack*.cs;../src/StudioScene.cs;../src/StudioSession.cs"/>
+    <Compile Include="../src/CompanionPacks.cs;../src/PackDayClock.cs;../src/PackJournal.cs;../src/PackGesture.cs;../src/PackGift.cs;../src/GiftInk.cs;../src/CompanionDrop.cs" />
+    <Compile Include="../native/Studio/*.cs"/>
+    <EmbeddedResource Include="../native/Studio/StudioSC.ttf">
+      <LogicalName>Studio.UI.ttf</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../assets/brand/pawcursor-horizontal*.png;../assets/brand/pawcursor-horizontal*.jpg">
+      <LogicalName>%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../assets/studio/*.jpg;../assets/studio/*.png">
+      <LogicalName>Studio.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../assets/cards/*.wav">
+      <LogicalName>Cards.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="../tools/animals/grove/packs/*.paw">
+      <LogicalName>Starter.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

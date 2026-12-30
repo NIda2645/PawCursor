@@ -27,10 +27,12 @@ internal sealed class CompanionDrop : Form
         return new PointF(target.X+BagX*zoom,target.Y+53*zoom);
     }
     internal Rectangle Target {get{return target;}}
+#if !PAW_PORTABLE
     internal void Land(long t,bool exclude){
         PrepareLanding(t);
         Present(exclude);
     }
+#endif
     internal void PrepareLanding(long t){delivered=true;start=t;}
     internal static Rectangle Place(Rectangle work,Point p,Rectangle animal,float scale){
         int width=(int)Math.Ceiling(W*scale),height=(int)Math.Ceiling(H*scale);
@@ -69,12 +71,17 @@ internal sealed class CompanionDrop : Form
     }
     CompanionDrop(Rectangle r,Point pt,float scale,string name,int today,long t,bool reduced,Action<bool> onClick){
         start=t;target=r;origin=pt;zoom=scale;pet=name;dayCount=today;accept=onClick;still=reduced;
+#if !PAW_PORTABLE
         FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
         ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;AutoScaleMode=AutoScaleMode.None;
+#endif
         Text="PawCursor · 陪伴卡包";BackColor=Color.FromArgb(255,250,242);
         Bounds=r;
+#if !PAW_PORTABLE
         using(var path=Rounded(0,0,r.Width,r.Height,18*zoom))Region=new Region(path);
+#endif
     }
+#if !PAW_PORTABLE
     protected override bool ShowWithoutActivation {get{return true;}}
     protected override CreateParams CreateParams {get{
         var p=base.CreateParams;p.ExStyle|=0x08000000|0x80;return p;
@@ -87,6 +94,7 @@ internal sealed class CompanionDrop : Form
         if(exclude&&!Pocket.Native.CaptureExclusion(Handle,true)){closed=true;return;}
         Step(start);Show();
     }
+#endif
     internal bool Finished(long t){return closed||IsDisposed||t-start>=8200;}
     internal void Step(long t){
         if(closed||IsDisposed)return;

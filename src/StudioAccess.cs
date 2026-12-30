@@ -100,6 +100,7 @@ internal sealed partial class CardRoom
     }
     void FocusOperation(string op){
         tabStopKey=op;keyboardMode=false;
+#if !PAW_PORTABLE
         if(IsHandleCreated){
             int child=0;
             for(int i=0;i<hits.Count;i++)if(Focusable(i)){
@@ -107,6 +108,7 @@ internal sealed partial class CardRoom
                 child++;
             }
         }
+#endif
         RedrawHome();
     }
     bool NavigateHome(Keys keys,bool repeat){
@@ -148,6 +150,7 @@ internal sealed partial class CardRoom
         r.Inflate(3,3);
         Frame(g,r,A(Color.White,235),4,12);Frame(g,r,C(0xa94f20),2,12);
     }
+#if !PAW_PORTABLE
     protected override AccessibleObject CreateAccessibilityInstance(){return new RoomAccess(this);}
     sealed class RoomAccess : Control.ControlAccessibleObject
     {
@@ -222,5 +225,6 @@ internal sealed partial class CardRoom
             if(!room.IsDisposed&&(flags&AccessibleSelection.TakeFocus)!=0)room.FocusOperation(op);
         }
     }
+#endif
 }
 #endif

@@ -91,6 +91,10 @@ void Desktop::pump_x11() {
         if (ev.type==KeyPress && key && int(ev.xkey.keycode)==key) {
             if(now()-prev_time>.35) {
                 prev_time=now();
+#ifdef PAW_PACKS
+                if(a.home.visible)a.home.request_close();
+                else
+#endif
                 if(a.preview)a.close();else a.open();
             }
             continue;

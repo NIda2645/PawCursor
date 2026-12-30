@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 #ifdef PAW_PACKS
+#include "../../native/StudioBridge.h"
 #include <atomic>
 #include <thread>
 #endif
@@ -188,6 +189,43 @@ struct Studio;
 struct Desktop;
 #ifdef PAW_PACKS
 struct App;
+static_assert(sizeof(StudioIO)==8376 && offsetof(StudioIO,text)==184);
+struct Home {
+    App* a=nullptr;
+    StudioCallback api=nullptr;
+    GtkWidget *window=nullptr,*canvas=nullptr,*entry=nullptr,*toast=nullptr;
+    cairo_surface_t *view=nullptr,*gift=nullptr;
+    GdkMonitor* drop_screen=nullptr;
+    double tick_at=0,pulse_at=0,check_at=0,activity=0,x=0,y=0;
+    double opacity=1;
+    int tx=-1,ty=-1,tw=0,th=0,cursor=-1;
+    int width=1080,height=720,density=1;
+    bool visible=false,parked=false,changing=false,selectable=false,choosing=false;
+    bool locked=false,sleeping=false,login=false,fullscreen=false;
+    bool failed=false,notice=false;
+    GDBusConnection *session=nullptr,*system=nullptr;
+    guint watch_lock=0,watch_sleep=0;
+    void init(App& app,bool autostart);
+    void build();
+    StudioIO state();
+    bool send(int op,StudioIO& io,GdkEventButton* mouse=nullptr);
+    void present(bool resume=false);
+    void park();
+    void request_close();
+    void close(bool restore=true);
+    void sync();
+    void frame();
+    void edit(const StudioIO& io);
+    void photo(const char* name);
+    void pointer(GtkWidget*,int action,double px,double py,int delta,guint mods,GdkEventButton* mouse=nullptr);
+    void keys(GdkEventKey* key,bool& used);
+    void sound();
+    void poll();
+    void show_gift(const StudioIO& io);
+    void hide_gift();
+    void clear();
+    bool verify();
+};
 // Checks and confirmed downloads run on a single worker. Cancellation and
 // progress are non-blocking bridge operations invoked on GTK's main thread.
 using UpdateCall=int (*)(int op,int source,int format,int ticket,uint8_t* out,int capacity);
@@ -276,6 +314,8 @@ struct App {
     void smoke();
 #ifdef PAW_PACKS
     Updates updates;
+    Home home;
+    void editor();
     PackHook pack_hook=nullptr;
     guint pack_timer=0;
     bool pack_dialog=false;
@@ -378,6 +418,9 @@ struct Desktop {
     void input_x11();
     void classify_cursor(const string& shape);
     void pump_x11();
+#ifdef PAW_PACKS
+    void place_gift(GtkWidget* w,int x,int y,bool initialize);
+#endif
     void release_x11();
     void signal(const char* data);
     void describe();

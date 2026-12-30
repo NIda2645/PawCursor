@@ -15,6 +15,9 @@ struct Layers {
     LAYER(set_monitor);
     LAYER(set_layer);
     LAYER(set_anchor);
+#ifdef PAW_PACKS
+    LAYER(set_margin);
+#endif
     LAYER(set_exclusive_zone);
     LAYER(set_keyboard_mode);
 #undef LAYER
@@ -27,6 +30,9 @@ struct Layers {
         LOAD(set_monitor);
         LOAD(set_layer);
         LOAD(set_anchor);
+#ifdef PAW_PACKS
+        LOAD(set_margin);
+#endif
         LOAD(set_exclusive_zone);
         LOAD(set_keyboard_mode);
         LOAD(is_supported);
@@ -84,6 +90,27 @@ bool Desktop::init() {
 void Desktop::describe() {
     a.mode=mini()?"window":layer?"layer":wayland?"xwayland":"x11";
 }
+#ifdef PAW_PACKS
+void Desktop::place_gift(GtkWidget* w,int x,int y,bool initialize){
+    auto panel=GTK_WINDOW(w);
+    if(!layer){
+        gtk_window_move(panel,bounds.x+x,bounds.y+y);
+        return;
+    }
+    if(initialize){
+        shell.init_for_window(panel);
+        shell.set_namespace(panel,"pawcursor-gift");
+        shell.set_monitor(panel,monitor);
+        shell.set_layer(panel,GTK_LAYER_SHELL_LAYER_TOP);
+        shell.set_keyboard_mode(panel,GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+        shell.set_anchor(panel,GTK_LAYER_SHELL_EDGE_LEFT,TRUE);
+        shell.set_anchor(panel,GTK_LAYER_SHELL_EDGE_TOP,TRUE);
+        shell.set_exclusive_zone(panel,-1);
+    }
+    shell.set_margin(panel,GTK_LAYER_SHELL_EDGE_LEFT,x);
+    shell.set_margin(panel,GTK_LAYER_SHELL_EDGE_TOP,y);
+}
+#endif
 void Desktop::hide() {
     track(false);
     for(auto w:planes)hide_if(w);

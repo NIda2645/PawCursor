@@ -58,6 +58,24 @@ internal sealed partial class CardRoom
         return "PawCursor-"+who+"-"+code+"-"+paperNames[paper]+".png";
     }
     void SaveProof(){
+#if PAW_PORTABLE
+        if(!choosingFile && proof!=null){
+            choosingFile=true;PendingPhoto=PhotoName();
+        }
+    }
+    internal string PendingPhoto {get;private set;}
+    internal void SavePhotoAs(string path){
+        PendingPhoto=null;
+        try{
+            if(string.IsNullOrEmpty(path)||proof==null)return;
+            if(!Path.IsPathFullyQualified(path)||!string.Equals(Path.GetExtension(path),".png",StringComparison.OrdinalIgnoreCase)){
+                Notify("请选择一个以 .png 结尾的图片文件名。");return;
+            }
+            WritePhoto(path,proof);CloseProof();Notify("图片已保存到电脑");Sound(CardCue.Star);
+        }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is System.Runtime.InteropServices.ExternalException){
+            Notify("图片没有保存。可以选择另一个文件夹重试。");
+        }finally{choosingFile=false;}
+#else
         choosingFile=true;
         try{
             using(var dlg=new SaveFileDialog()){
@@ -76,6 +94,7 @@ internal sealed partial class CardRoom
                 e is System.Runtime.InteropServices.ExternalException))throw;
             MessageBox.Show(this,"图片没有保存。可以选择另一个文件夹重试，或先返回。","保存图片",MessageBoxButtons.OK,MessageBoxIcon.Information);
         }finally{choosingFile=false;}
+#endif
     }
     static void WritePhoto(string path,Bitmap image){
         string dir=Path.GetDirectoryName(path);

@@ -1,4 +1,4 @@
-﻿#if PAW_CARD_LAB
+#if PAW_CARD_LAB
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -208,8 +208,8 @@ internal sealed class CardTrailRun
         Render(g,ink,box,time,cursor,dpi,null);
         g.ResetTransform();
     }
-    internal void Render(Graphics g,CardTrailInk ink,Rectangle box,double time,Point cursor,float dpi,Matrix basis){
-        bool preview=basis!=null;
+    internal void Render(Graphics g,CardTrailInk ink,Rectangle box,double time,Point cursor,float dpi,Matrix basis,bool desktop=false){
+        bool preview=basis!=null&&!desktop;
         bool ribbon=CardTracks.Linked(Value);
         float prior=0;
         for(int i=0;i<Count;i++){
@@ -231,7 +231,7 @@ internal sealed class CardTrailRun
                 float t=Math.Max(0,Math.Min(1,((cursor.X-prev.MidX)*vx+(cursor.Y-prev.MidY)*vy)/Math.Max(1,distance)));
                 float rx=prev.MidX+t*vx-cursor.X,ry=prev.MidY+t*vy-cursor.Y;
                 if(distance<140*140*Scale*Scale && (preview||rx*rx+ry*ry>800*dpi*dpi)){
-                    if(preview)g.Transform=basis;else g.ResetTransform();
+                    if(basis!=null)g.Transform=basis;else g.ResetTransform();
                     float progressToStep=(float)((time-m.Time)/Math.Max(.04,m.Time-prev.Time));
                     ink.Link(g,Value,prev.MidX-box.X,prev.MidY-box.Y,m.MidX-box.X,m.MidY-box.Y,Scale,
                         m.Number,Math.Max(prior,fade),time,prior,fade,i==1||prev.BreakBefore,
@@ -240,7 +240,7 @@ internal sealed class CardTrailRun
                         prev.Angle-9*prev.Hand-90,m.Angle-9*m.Hand-90);
                 }
             }
-            if(preview)g.Transform=basis;else g.ResetTransform();
+            if(basis!=null)g.Transform=basis;else g.ResetTransform();
             ink.Stamp(g,Value,m.X-box.Left,m.Y-box.Top,Scale,m.Angle,m.Hand,age,fade,m.Speed,m.Number,wake);
             prior=fade;
         }

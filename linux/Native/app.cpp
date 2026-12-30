@@ -26,7 +26,14 @@ constexpr const char* help=
 gboolean tick(gpointer data) {
     auto& a=*static_cast<App*>(data);
     if(a.desk->xd)a.desk->pump_x11();
+#ifdef PAW_PACKS
+    if(!a.failed){
+        if(!a.home.visible)a.advance();
+        a.home.poll();
+    }
+#else
     if(!a.failed)a.advance();
+#endif
     return G_SOURCE_CONTINUE;
 }
 void tray_show(GtkStatusIcon*,gpointer data){static_cast<App*>(data)->open();}
@@ -166,6 +173,13 @@ bool App::advance(bool force) {
     return true;
 }
 void App::open() {
+#ifdef PAW_PACKS
+    if(!testing&&!preview&&!home.failed){home.present();return;}
+    editor();
+}
+void App::editor() {
+    if(home.visible)home.park();
+#endif
     if(!preview) {
         desk->hide();
         preview=true;
@@ -188,6 +202,7 @@ void App::open() {
 }
 void App::close(bool apply) {
 #ifdef PAW_PACKS
+    if(home.visible){home.request_close();return;}
     preview_key.clear();
 #endif
     if(apply && preview) {
@@ -202,6 +217,9 @@ void App::close(bool apply) {
     restart();
     desk->hide();
     desk->describe();
+#ifdef PAW_PACKS
+    if(home.parked){home.present(true);menu();return;}
+#endif
     if(!prefs.paused) {
         if(desk->mini())ui->show_mini();
         advance(true);
@@ -211,6 +229,9 @@ void App::close(bool apply) {
 void App::pause(bool value) {
     prefs.paused=value;
     change();
+#ifdef PAW_PACKS
+    if(home.visible){home.sync();menu();return;}
+#endif
     if(!preview)close();
     else {ui->title_text();menu();}
 }
@@ -219,6 +240,9 @@ void App::mute() {
     if(prefs.muted)audio.stop();
     change();
     if(preview)ui->refresh_volume();
+#ifdef PAW_PACKS
+    if(home.visible)home.sync();
+#endif
     menu();
 }
 void App::back() {
@@ -351,6 +375,7 @@ bool App::init() {
 }
 void App::dispose() {
 #ifdef PAW_PACKS
+    home.clear();
     updates.clear();
     if(pack_timer)g_source_remove(pack_timer);
 #endif
@@ -372,11 +397,18 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
         }
         if(!init()){failed=true;quit();return 1;}
     }
+#ifdef PAW_PACKS
+    if(!home.a)home.init(*this,cmd=="desktop");
+#endif
     if(cmd=="status") {
         desk->describe();
         g_application_command_line_print(line,
             "PawCursor " PAW_VERSION " mode=%s state=%s partner=%d/%d frames=%d muted=%d bridge=%d hotkey=%d sounds=%d updates=%u samples=%d sample_state=%d\n",
-            mode.c_str(),preview?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
+            mode.c_str(),(preview
+#ifdef PAW_PACKS
+            ||home.visible
+#endif
+            )?"studio":prefs.paused?"paused":"desktop",prefs.active,prefs.current().art(),
             frames,prefs.muted,desk->bridge,has_hotkey,audio.written(),desk->bridge_updates,
             picture.samples,picture.sample_state);
     } else if(cmd=="studio")open();
@@ -396,7 +428,7 @@ int App::command(GApplicationCommandLine* line,const string& cmd) {
 extern "C" __attribute__((visibility("default")))
 int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv
 #ifdef PAW_PACKS
-            ,paw::PackHook pack_hook,paw::UpdateCall update
+            ,paw::PackHook pack_hook,paw::UpdateCall update,StudioCallback studio_call
 #endif
             ) {
     using namespace paw;
@@ -428,7 +460,8 @@ int paw_run(paw::Step next,int tick_size,int frame_size,int argc,char** argv
     App app{};
     app.step=next;
 #ifdef PAW_PACKS
-    if(!pack_hook)return 2;
+    if(!pack_hook||!studio_call)return 2;
+    app.home.api=studio_call;
     app.pack_hook=pack_hook;
     app.updates.call=update;
 #endif

@@ -1,0 +1,63 @@
+using System;
+using System.IO;
+using System.Drawing;
+using static StudioChecks;
+
+internal sealed unsafe partial class NativeStudio
+{
+    internal void VerifyBridge(string destination){
+        Require(sizeof(StudioIO)==8376,"Studio callback ABI size "+sizeof(StudioIO));
+        Ready(1);
+        var io=new StudioIO{
+            Size=sizeof(StudioIO),Scale=2,Width=1280,Height=800,X=405,Y=380,Volume=65,Idle=1200,
+            PetX=330,PetY=385,PetWidth=70,PetHeight=83,Flags=Blocked,Region=2
+        };
+        Pulse(ref io,0);
+        Require(Packs.OfferPending&&Packs.Today==1,"welcome delivery");
+        Delivery(ref io,0);
+        Require(drop==null&&Packs.OfferPending,"busy: hold the notification");
+        io.Flags=Busy;Delivery(ref io,800);
+        Require(drop==null&&Packs.OfferPending,"dragging: hold the notification");
+        io.Flags=0;Delivery(ref io,1100);
+        Require(drop!=null&&gift!=null&&io.AcceptsInput==0,"courier must pass through");
+        Require(!drop.Target.Contains(io.X,io.Y)&&!drop.Target.IntersectsWith(new Rectangle(330,385,70,83)),"safe arrival");
+        io.Flags=FullScreen;Delivery(ref io,1600);
+        Require(drop==null&&Packs.OfferPending,"no loss behind foreground game");
+        io.Flags=0;Delivery(ref io,2400);
+        Delivery(ref io,4010);
+        Write(toast,Path.Combine(destination,"08-courier.png"));
+        Require(io.Pixels!=0&&io.Stride>=io.PixelWidth*4,"courier pixels");
+        Delivery(ref io,5400);
+        Delivery(ref io,5750);
+        Require(Packs.OfferPending&&io.AcceptsInput==1&&io.PixelWidth==536,"no premature receipt");
+        Write(toast,Path.Combine(destination,"09-toast.png"));
+        int targetX=drop.Target.Left;
+        Run(12,ref io);
+        Require(!Packs.OfferPending,"receipt after map");
+        io.X=targetX<405?51:110;io.Y=71;
+        io.Action=2;Run(11,ref io);io.Action=3;Run(11,ref io);
+        Require(io.Commands==(int)HostCommand.ShowStudio&&drop==null,"open immediately");
+        io.Width=1080;io.Height=720;
+        Run(1,ref io);
+        Require(Page.NativeShowingPack&&io.Dirty==1&&io.PixelWidth==2160,"Retina wrapper");
+        Write(sheet,Path.Combine(destination,"10-wrapper@2x.png"));
+        Run(8,ref io);
+        Require(Page==null&&sheet==null&&Packs.Balance(0)==1,"closing without spending");
+        io.Scale=1;io.Width=864;io.Height=576;
+        Run(1,ref io);Run(2,ref io);
+        Require(Page!=null&&io.PixelWidth==864,"small screen");
+        Run(15,ref io);Require(!Page.Visible,"park settings");
+        Run(16,ref io);Require(Page.Visible,"return from settings");
+        Run(8,ref io);
+        for(int ms=5000;ms<=1200000;ms+=5000)Pulse(ref io,ms);
+        Require(Packs.Today==2,"second grant");
+        io.Flags=Reduced;io.X=830;io.Y=340;
+        Delivery(ref io,1200200);
+        Require(drop!=null&&gift==null&&io.AcceptsInput==1,"right corner, reduced motion");
+        io.X=drop.Target.Left<io.X?150:209;io.Y=73;
+        Run(12,ref io);
+        io.Action=2;Run(11,ref io);io.Action=3;Run(11,ref io);
+        Require(drop==null&&io.Commands==0&&Packs.Balance(0)==2,"save for later");
+        Console.WriteLine("PASS Studio bridge, fitted desktop, 1x & 2x, busy/fullscreen, courier, open now & keep");
+    }
+}

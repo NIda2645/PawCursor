@@ -113,6 +113,7 @@ internal sealed partial class Cat
     }
 }
 
+#if !PAW_PORTABLE
 partial class DesktopCat
 {
     int previousModel,previousCardSpot;
@@ -314,4 +315,5 @@ partial class DesktopCat
         dx+=(int)Math.Round(mx*limit);dy+=(int)Math.Round(my*limit);
     }
 }
+#endif
 #endif

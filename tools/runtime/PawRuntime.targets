@@ -13,4 +13,5 @@
   <Target Name="CheckPawBase" BeforeTargets="CoreCompile" Condition="'$(BundledRuntime)'=='true'">
     <Error Condition="!Exists('$(RuntimeRoot)/obj/AnimalBook.g.cs') Or !Exists('$(RuntimeRoot)/obj/MediaIndex.g.cs')" Text="Missing runtime inputs. Generate the split content and pass an absolute RuntimeRoot."/>
   </Target>
+  <Import Project="StudioNative.targets" />
 </Project>

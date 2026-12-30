@@ -39,6 +39,7 @@ python3 tools/runtime/base.py --out "$runtime_root"
 mkdir -p "$bin" "$notices" "$res/Content"
 cp -R "$runtime_root/Content/." "$res/Content/"
 cp tools/runtime/licenses/Rust-THIRD-PARTY.txt "$notices/"
+cp native/Studio/OFL.txt "$notices/StudioSC-OFL.txt"
 # The checked-in Cargo notices also describe a Windows standard library.
 # Include the library report from the toolchain that builds these binaries.
 docs="$(rustc --print sysroot)/share/doc/rust"

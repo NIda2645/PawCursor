@@ -241,6 +241,17 @@ static void note(NSView *page, NSRect rect, NSString *text) {
     [self render];
     [self schedule];
 }
+- (void)configureAutomatic:(BOOL)enabled source:(NSInteger)source {
+    if (!self.busy && source>=0 && source<=2 && _model.updateSource!=source) {
+        _model.updateSource=source;
+        _appHint=NO;
+        [self setTicket:0]; _state=PCWaiting;
+    }
+    _model.automaticUpdates=enabled;
+    [_model save];
+    if (!enabled && _operation==PCCheck && _automatic) [self cancel:nil];
+    [self schedule]; [self render];
+}
 - (void)automatic:(NSSwitch *)sender {
     _model.automaticUpdates=sender.state==NSControlStateValueOn;
     [_model save];

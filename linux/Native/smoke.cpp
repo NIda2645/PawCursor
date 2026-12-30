@@ -793,6 +793,9 @@ void App::smoke() {
 #endif
     prefs.lang=0;
     prefs.dir=qa+"/settings";
+#ifdef PAW_PACKS
+    expect(*this,home.verify(),"native Studio window");
+#endif
     open();
     g_timeout_add(360,next_capture,this);
 }

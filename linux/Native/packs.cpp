@@ -277,7 +277,7 @@ int App::poll_packs() {
 bool App::import_pack(const string& path,string& error) {
     Pick slot;
     if(pack_call(3,path,error)!=1 || (!PackKeys::valid(error) && !stock_pick(error,slot)))return false;
-    if(!preview)open();
+    if(!preview)editor();
     preview_key=error;
     error.clear();
     return true;

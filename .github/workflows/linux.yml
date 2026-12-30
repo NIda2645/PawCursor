@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends \
-            clang zlib1g-dev g++ pkg-config libgtk-3-dev libxi-dev libxfixes-dev libxext-dev libx11-dev libxcb1-dev \
+            clang zlib1g-dev g++ pkg-config libgtk-3-dev libxss-dev libxi-dev libxfixes-dev libxext-dev libx11-dev libxcb1-dev \
             libpulse-dev libjson-c-dev libgtk-layer-shell-dev libgdk-pixbuf2.0-bin \
             libayatana-appindicator3-1 desktop-file-utils zip unzip \
             xvfb xauth xdotool xcompmgr x11-utils dbus-x11 fonts-noto-cjk pulseaudio pulseaudio-utils \
@@ -127,7 +127,7 @@ jobs:
               extra=(kwin-wayland kwin-common kpackagetool6)
             fi
             sudo apt-get update -q
-            sudo apt-get install --no-install-recommends -y ./bundles/pawcursor_2.4.3_amd64.deb \
+            sudo apt-get install --no-install-recommends -y ./bundles/pawcursor_2.6.0_amd64.deb \
               xvfb xauth xdotool xwayland x11-utils dbus-x11 libgtk-layer-shell0 libgl1-mesa-dri \
               mesa-utils "${extra[@]}"
             pawcursor --version

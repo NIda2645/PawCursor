@@ -296,10 +296,11 @@ internal sealed partial class CardRoom
         if(front||i==spot){
             // The opaque face hides this inset. Keep the whole shadow when
             // the card turns edge-on and the inset becomes subpixel.
-            var shadow=front&&turn==1?g.Save():null;
-            if(shadow!=null)g.SetClip(R(12,16,216,304),CombineMode.Exclude);
+            bool trimShadow=front&&turn==1;
+            var shadow=g.Save();
+            if(trimShadow)g.SetClip(R(12,16,216,304),CombineMode.Exclude);
             Drop(g,R(1,1,238,334),18,i==spot?3:2);
-            if(shadow!=null)g.Restore(shadow);
+            g.Restore(shadow);
             if(front){
                 ReleaseBack(i);
                 Front(g,card,false);

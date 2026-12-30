@@ -4,7 +4,7 @@
 %global _build_id_links none
 %global __os_install_post %{nil}
 Name:           pawcursor
-Version:        2.4.3
+Version:        2.6.0
 Release:        1
 Summary:        Offline animated desktop companions for X11 and Wayland
 License:        LicenseRef-PawCursor-NC-1.0 AND LicenseRef-MITNC-1.0 AND LicenseRef-PawCursor-Artwork

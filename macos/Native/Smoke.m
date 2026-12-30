@@ -723,6 +723,7 @@ static void waitForPacks(PCApp *app, BOOL (^ready)(void), NSString *message) {
 #ifdef PAW_PACKS
     NSString *fixtures=NSProcessInfo.processInfo.environment[@"PAWCURSOR_PACK_TEST_DIR"];
     if (fixtures.length) [self smokePacks:[NSURL fileURLWithPath:fixtures].path step:step snap:snap];
+    check([self.home verify],@"album window, input, settings and disposal");
 #endif
     fprintf(stdout,"AppKit OK: %ld frames, %lu WAVs decoded, %lu play calls accepted, 5 languages, 4 roles, apply/back, pause and mouse passthrough.\n",
         (long)self.frames,(unsigned long)self.sound.loaded,(unsigned long)self.sound.triggered);

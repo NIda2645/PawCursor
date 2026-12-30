@@ -25,6 +25,9 @@ test_app() {
     if [[ -n "${PAWCURSOR_PACK_TEST_DIR:-}" ]]; then
         "$exe" --check-packs "$PAWCURSOR_PACK_TEST_DIR"
     fi
+    test -s "$app/Contents/Resources/Notices/StudioSC-OFL.txt"
+    "$exe" --check-studio "$qa/album"
+    test -s "$qa/album/10-wrapper@2x.png"
     "$exe" "${3:---self-test}"
     PAW_QA_DIR="$qa" python3 - "$exe" <<'PY'
 import subprocess, sys

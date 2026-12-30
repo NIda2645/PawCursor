@@ -38,6 +38,8 @@ _Static_assert(sizeof(Tick)==384 && sizeof(DisplayFrame)==160 &&
 enum { PCSmart=0, PCCustom=5, PCPlayful=6, PCClassicFollow=7 };
 typedef int (*PawTick)(const Tick *, DisplayFrame *);
 #ifdef PAW_PACKS
+#include "../../native/StudioBridge.h"
+_Static_assert(sizeof(StudioIO)==8376 && offsetof(StudioIO,text)==184,"Studio callback layout");
 // UTF-8 paths and keys. The caller owns the entire 8192-byte output buffer.
 typedef int (*PawPacks)(int op, const char *path, char *out, int capacity);
 // Checks and approved downloads run on a utility queue. Only progress and

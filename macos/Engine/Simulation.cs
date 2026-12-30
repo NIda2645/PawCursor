@@ -76,7 +76,7 @@ internal sealed class SceneBuffer : IDisposable
     }
 }
 
-internal sealed class Simulation : IDisposable
+internal sealed partial class Simulation : IDisposable
 {
     internal static readonly string[] Moves = {
         "wash", "knead", "pounce", "meow", "pawLeft", "pawRight", "pawBoth",
@@ -113,6 +113,9 @@ internal sealed class Simulation : IDisposable
     public void Dispose()
     {
         probe.Stop();
+#if PAW_CARD_LAB
+        ink?.Dispose();
+#endif
         front.Dispose(); back.Dispose(); model?.Dispose(); audio.Dispose();
     }
     void Prepare(int n)
@@ -223,6 +226,9 @@ internal sealed class Simulation : IDisposable
                 y = inside ? Math.Clamp(y, sh*.64, sh*.88) : sh*.791+11.07*u;
             }
             sample.x=x; sample.y=y; sample.animal=role.Id;
+#if PAW_CARD_LAB
+            Outfit(input,sample);
+#endif
             if(stage)
             {
                 Vec feet=StageFoot();
@@ -240,11 +246,21 @@ internal sealed class Simulation : IDisposable
                 kitten.Step(sample);
             }
             else guide.Cat(kitten,role,work,1,sample);
+#if PAW_CARD_LAB
+            AdvanceCompanion(sample);
+#endif
             if(!stage && !guide.Audible){audio.Stop();return;}
+#if PAW_CARD_LAB
+            audio.CardStep(role.Id,dressed,kitten.state,time,kitten.hit,kitten.voice,kitten.motionCue);
+#else
             audio.PartnerStep(role.Id,kitten.state,time,kitten.hit,kitten.voice,kitten.motionCue);
+#endif
         }
         else
         {
+#if PAW_CARD_LAB
+            trail.Clear();
+#endif
             if(!stage)guide.Cast(cast,role,work,1,sample);
             else if (input.Buttons!=0 || input.Scroll!=0)cast.React(press,input.Scroll,cursor);
             if (action >= 0 && action <= 10) cast.Demo(action, cursor.X < sw*.5 ? -1 : 1);
@@ -316,7 +332,11 @@ internal sealed class Simulation : IDisposable
                 }
                 Art.StylePreview=figures;
             }
+#if PAW_CARD_LAB
+            if(model!=null)model.Preview=role.Kind==Partner.Cat?dressed:null;
+#else
             if(model!=null)model.Preview=role.Kind==Partner.Cat?NativeLook.Read(q,role.Id):null;
+#endif
             if (role.Kind==0)
             {
                 float u=(float)Zoom;
@@ -328,7 +348,11 @@ internal sealed class Simulation : IDisposable
                 }
                 surface.TranslateTransform((float)x,(float)y);
                 surface.ScaleTransform(u,u);
+#if PAW_CARD_LAB
+                DrawCompanion(surface,q,x,y,u,ref result.Front);
+#else
                 model.Draw(surface, role.Id, kitten.pose, time);
+#endif
             }
             else if (split)
             {
@@ -357,7 +381,11 @@ internal sealed class Simulation : IDisposable
             Cat.BodyOutline=oldOutline;
             surface.Restore(state);
         }
+#if PAW_CARD_LAB
+        if(!split&&!DrawTrail(scale,ref result.Back))back.Dispose();
+#else
         if (!split) back.Dispose();
+#endif
         bool cat = role.Kind==0;
         if (!stage)
         {
