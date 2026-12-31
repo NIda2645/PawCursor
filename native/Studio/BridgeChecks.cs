@@ -68,6 +68,30 @@ internal sealed unsafe partial class NativeStudio
         Require(Page.NativeShowingPack&&Packs.Balance(0)==3,"mini: hand off unopened pack to Studio");
         Run(8,ref io);
         Console.WriteLine("PASS mini-window receipt and Studio hand-off");
+        var book=new CardBook(folder,new Random(522),Packs);
+        for(int i=0;i<3;i++){
+            Require(book.Tear(i),"prepare unlocked native choices");book.FileFan();
+        }
+        var policy=Packs.Rotation;
+        policy.Configure(1,false);
+        var tomorrow=Packs.Day.AddDays(1).AddHours(9);
+        Packs.Pulse(tomorrow,3610000,1200,true);
+        Require(policy.Due&&Packs.OfferPending,"verified day changed");
+        // Keep this simulated clock through the native callbacks.
+        nextPulse=long.MaxValue;
+        foreach(int flag in new[]{Blocked,Busy,Paused,Hidden,Locked,FullScreen,SaveFault}){
+            io.Flags=flag|Mini;Run(10,ref io);Require((io.Commands&~(int)HostCommand.NewPack)==0,"blocked handoff "+flag);
+        }
+        io.Flags=Mini;io.Kind=0;io.Id=0;
+        Run(10,ref io);
+        Require(io.Commands==(int)(HostCommand.RotationReady|HostCommand.NewPack)&&io.Pixels==0,"rotation without a window");
+        var stock=io;stock.Id=-1;Run(19,ref stock);
+        Run(20,ref io);
+        Require(io.Commands==(int)(HostCommand.Apply|HostCommand.NewPack)&&Page==null&&!policy.Due&&
+            Partner.New(io.Kind,io.Id).Valid&&(io.Kind!=0||io.Id!=0),"native choice applied in background");
+        Run(10,ref io);
+        Require(io.Commands==(int)HostCommand.NewPack&&Packs.Balance(3)==1,"one rotation, no pack cost");
+        Console.WriteLine("PASS native background rotation, preserved pack balance, no focus change");
         Console.WriteLine("PASS Studio bridge, fitted desktop, 1x & 2x, busy/fullscreen, courier, open now & keep");
     }
 }

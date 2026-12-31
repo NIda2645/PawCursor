@@ -4,7 +4,7 @@ using System;
 internal enum HostCommand
 {
     Close=1, Settings=2, Move=4, AppUpdate=8, CompanionUpdate=16, SaveUpdate=32,
-    Outline=64, Motion=128, Apply=256, ShowStudio=512, SavePhoto=1024, NewPack=2048
+    Outline=64, Motion=128, Apply=256, ShowStudio=512, SavePhoto=1024, NewPack=2048, RotationReady=4096
 }
 
 internal sealed class UpdatePreferences

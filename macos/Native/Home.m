@@ -173,10 +173,26 @@ static ImagePlane pcFrame(const StudioIO *io) {
         [s call:StudioPhoto state:&io event:nil];
     }];
 }
+- (BOOL)sendStock {
+    StudioIO stock={0};[self fill:&stock];stock.id=-1;
+    if (![self call:StudioStock state:&stock event:nil])return NO;
+    PCModel *m=_app.model;
+    for (NSString *key in m.outfits){
+        NSNumber *index=[key hasPrefix:@"@"] ? m.catalog.ids[[key substringFromIndex:1]] : @(key.integerValue);
+        NSArray<NSNumber *> *v=m.outfits[key];
+        if (!index || v.count!=13)continue;
+        stock.id=index.intValue;
+        int32_t look[13];
+        for (int k=0;k<13;k++)look[k]=v[k].intValue;
+        memcpy(stock.text,look,sizeof(look));
+        if (![self call:StudioStock state:&stock event:nil])return NO;
+    }
+    return YES;
+}
 - (BOOL)call:(int)op state:(StudioIO *)io event:(NSEvent *)event {
     if (!_bridge || _failed || _closing) return NO;
     if (_bridge(op,io)!=0) {
-        if (op==StudioPulse){[self hideGift];_pulse=CACurrentMediaTime()+5;return NO;}
+        if (op==StudioPulse||op==StudioRotate){[self hideGift];_pulse=CACurrentMediaTime()+5;return NO;}
         NSLog(@"PawCursor Studio request %d failed",op);
         _failed=YES;
         if (_visible){[self close];[_app openEditor];}
@@ -188,6 +204,7 @@ static ImagePlane pcFrame(const StudioIO *io) {
     if (c&StudioSavePhoto) [self photo:[NSString stringWithUTF8String:io->text]];
     if (c&StudioShow){ [self hideGift]; [_app open]; return YES; }
     PCModel *model=_app.model;
+    if (c&StudioRotationReady)return [self sendStock]&&[self call:StudioRotate state:io event:nil];
     if (c&StudioApply) {
         NSInteger k=io->kind;
         if (k<0||(NSUInteger)k>=model.slots.count)return NO;
@@ -197,6 +214,7 @@ static ImagePlane pcFrame(const StudioIO *io) {
         [model choose:index forPick:pick];
         if (pick.model!=io->id)return NO;
         [model select:pick];model.paused=NO;[model save];
+        if (op==StudioRotate){[_app homeClosed];return YES;}
     }
     if (c&StudioClose){[self close];[_app homeClosed];return YES;}
     if (c&StudioOutline)model.outline=!model.outline;
@@ -215,19 +233,7 @@ static ImagePlane pcFrame(const StudioIO *io) {
     _visible=YES;_parked=NO;
     _scale=_window.backingScaleFactor>1 ? 2:1;
     StudioIO io={0};[self fill:&io];
-    StudioIO stock={0};[self fill:&stock];stock.id=-1;
-    if (![self call:StudioStock state:&stock event:nil])return;
-    PCModel *m=_app.model;
-    for (NSString *key in m.outfits){
-        NSNumber *index=[key hasPrefix:@"@"] ? m.catalog.ids[[key substringFromIndex:1]] : @(key.integerValue);
-        NSArray<NSNumber *> *v=m.outfits[key];
-        if (!index || v.count!=13)continue;
-        stock.id=index.intValue;
-        int32_t look[13];
-        for (int k=0;k<13;k++)look[k]=v[k].intValue;
-        memcpy(stock.text,look,sizeof(look));
-        if (![self call:StudioStock state:&stock event:nil])return;
-    }
+    if (![self sendStock])return;
     if (![self call:resume?StudioResume:StudioOpen state:&io event:nil]||!_visible)return;
     if (io.pixels)[_canvas paint:pcFrame(&io)];
     [NSApp activate];

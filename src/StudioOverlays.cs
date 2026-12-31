@@ -29,8 +29,9 @@ internal sealed partial class CardRoom
         if(popup=="updates"&&updater!=null){
             UpdatePanel(g,updater);return;
         }
+        if(popup=="rotation"&&DailyMode){RotationPanel(g,book.Schedule.Rotation);return;}
         if(popup=="settings"){
-            PopupCard(g,R(770,77,277,updater==null?302:348));
+            PopupCard(g,R(770,77,277,(updater==null?302:348)+(DailyMode?44:0)));
             HomeIcon(g,"settings","gear",1005,47,"",true);
             Label(g,"预览大小",R(797,94,127,30),15,night,true,-1);
             Label(g,Zoom+"%",R(930,94,88,30),14,warm,false,1);
@@ -50,6 +51,7 @@ internal sealed partial class CardRoom
             Label(g,"指针、跟随、自启",R(875,313,115,49),12,warm,false,1);
             Glyph(g,"next",1008,338,warm);Zone(more,"moreSettings");
             if(updater!=null)CheckRow(g,385,"软件更新","主程序、小伙伴","updates");
+            if(DailyMode)CheckRow(g,updater==null?385:429,"随机换伙伴",book.Schedule.Rotation.Label,"rotation");
             return;
         }
         if(ResolvingOptions){
@@ -78,6 +80,46 @@ internal sealed partial class CardRoom
         Label(g,title,R(798,y-21,131,42),15,night,true,-1);
         Label(g,subtitle,R(871,y-21,119,42),12,warm,false,1);
         Glyph(g,"next",1008,y,warm);Zone(r,op);
+    }
+    int rotationChoices;
+    void RotationPanel(Graphics g,CompanionRotation policy){
+        PopupCard(g,R(770,77,277,390));
+        HomeIcon(g,"settings","gear",1005,47,"",true);
+        var back=R(784,92,66,35);
+        if(over=="rotationBack")Fill(g,back,C(0xf8efe3),11);
+        Label(g,"‹  设置",back,14,sienna,true);Zone(back,"rotationBack");
+        Label(g,"随机换伙伴",R(855,92,159,35),17,night,true,-1);
+        if(policy.Unread){
+            Label(g,"偏好暂时无法读取，已保留原设置",R(790,150,236,35),13,warm);
+            return;
+        }
+        int i=0;
+        foreach(int m in CompanionRotation.Options){
+            int y=152+42*i++;
+            var row=R(785,y-19,246,38);
+            string op="rotate"+m;
+            bool on=policy.Mode==m;
+            if(on||over==op)Fill(g,row,on?C(0xfae7d2):C(0xf8efe3),11);
+            Label(g,CompanionRotation.Caption(m),R(798,y-19,178,38),15,on?sienna:night,on,-1);
+            if(on)Glyph(g,"tick",1006,y,sienna);
+            Zone(row,op);
+        }
+        Fill(g,R(796,306,220,1),line);
+        OptionHome(g,334,"只选星标伙伴","rotateStars",policy.Stars);
+        if(rotationChoices>0){
+            Label(g,"另有 "+rotationChoices+" 款可选",R(798,354,124,30),13,warm,false,-1);
+            var tryOne=R(930,353,92,32);
+            Fill(g,tryOne,over=="rotateTry"?C(0xf9dbb8):C(0xfaeade),12);
+            Label(g,"随机预览",tryOne,13,sienna,true);Zone(tryOne,"rotateTry");
+        }else{
+            string why=session.Pair?"双伙伴模式下暂停更换":
+                policy.Stars?"请先在「换伙伴」里星标其他伙伴":"拆包获得其他伙伴后就能轮换了";
+            Label(g,why,R(798,355,232,26),13,sienna,true,-1);
+        }
+        string timing=policy.Mode==CompanionRotation.Daily?"次日首次陪伴时换，需联网确认日期":
+            policy.Mode==0?"只从已获得的伙伴中选择":"按陪伴时长累计，手动换后重新计时";
+        Label(g,timing,R(798,390,237,23),12,warm,false,-1);
+        Label(g,"全屏或打开 Studio 时会等一等",R(798,414,229,23),12,warm,false,-1);
     }
     void UpdatePanel(Graphics g,UpdatePreferences prefs){
         PopupCard(g,R(770,77,277,372));

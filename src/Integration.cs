@@ -265,6 +265,7 @@ partial class DesktopCat
         // A writer can still acquire a lock during the handoff. Keep the
         // Studio and its save warning visible if that final write fails.
         if(!saved && cards!=null)return;
+        if(saved&&companionPacks!=null)companionPacks.Rotation.Manual();
 #endif
         if(studio.Visible)studio.HidePanel();
         else Rearm();

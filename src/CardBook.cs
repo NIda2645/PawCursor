@@ -59,7 +59,7 @@ internal sealed class CardBook
     }
     internal readonly bool Recovered;
     internal CardBook(string folder,Random random):this(folder,random,null){}
-    internal CardBook(string folder,Random random,CompanionPacks schedule){
+    internal CardBook(string folder,Random random,CompanionPacks schedule,bool recover=true){
         Schedule=schedule;
         foreach(var set in Sets)Entries.AddRange(set.Pool);
         Entries.AddRange(Extras);
@@ -71,14 +71,14 @@ internal sealed class CardBook
             if(!File.Exists(source))throw new InvalidDataException();
             Read(source);
         }catch(InvalidDataException){
-            if(!File.Exists(source+".bak"))throw;
+            if(!recover||!File.Exists(source+".bak"))throw;
             Cards.Clear();Known.Clear();
             Read(source+".bak");
             if(File.Exists(source))File.Copy(source,source+".broken-"+DateTime.UtcNow.Ticks);
             Recovered=true;
         }
         // v1 remains readable by the previous lab. Only v2 is ever written here.
-        if(source!=path || Recovered)Save(false);
+        if(recover&&(source!=path||Recovered))Save(false);
     }
     static int Opaque(int v){return v|unchecked((int)0xff000000);}
     internal static PetLook Snow(int seed){

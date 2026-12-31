@@ -75,6 +75,13 @@ partial class DesktopCat
         ToggleStudio();
         if(studio.Lounge!=null)studio.Lounge.ReceiveDesktopPack();
     }
+    bool CanRotate(){
+        if(paused||legacy||shuttingDown||packLocked||packSleep||PanelOpen||studio.Visible||cards!=null||
+           packDrop!=null||giving!=null||offerWaiting||fullscreen||gameHidden||menuOpen||systemMenu||dragging||
+           roster.Current.Duo||MouseButtonsDown()!=0||priorButtons!=0||clock.Elapsed.TotalSeconds<menuUntil)return false;
+        var cursor=new CursorState{size=Marshal.SizeOf(typeof(CursorState))};
+        return GetCursorInfo(ref cursor)&&CursorShowing(cursor)&&!IsFullscreen(cursor.pos)&&!IsFullscreen();
+    }
     bool DropBlocked(){
         return paused||legacy||shuttingDown||packLocked||packSleep||PanelOpen||studio.Visible||
             companionPacks.Error||!companionPacks.Prompts||fullscreen||gameHidden||menuOpen||systemMenu||dragging;
@@ -104,6 +111,8 @@ partial class DesktopCat
             }
             if(added>0&&!companionPacks.Prompts)companionPacks.AcknowledgeOffer();
             offerWaiting=companionPacks.OfferPending;
+            if(!startup&&companionPacks.Rotation.Due&&CanRotate())
+                companionPacks.Rotation.TrySwitch(companionPacks,CardCloset.Live,roster.Current,artReady,RotateStudioFit);
         }
         if(packDrop==null&&(!offerWaiting||t<offerCheck))return;
         if(DropBlocked()){

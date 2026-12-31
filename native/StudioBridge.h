@@ -20,7 +20,7 @@ enum {
     StudioOpen=1, StudioFrame, StudioPointer, StudioKey, StudioText,
     StudioFocus, StudioClosing, StudioDispose, StudioPhoto, StudioPulse,
     StudioDropInput, StudioLanded, StudioSuspend, StudioSync, StudioPark,
-    StudioResume, StudioFailed, StudioSound, StudioStock
+    StudioResume, StudioFailed, StudioSound, StudioStock, StudioRotate
 };
 enum {
     StudioPaused=1, StudioMuted=2, StudioReduced=4, StudioHideEdge=8,
@@ -32,6 +32,6 @@ enum {
     StudioClose=1, StudioSettings=2, StudioMove=4, StudioAppUpdate=8,
     StudioPetUpdate=16, StudioSaveUpdate=32, StudioOutline=64,
     StudioMotion=128, StudioApply=256, StudioShow=512, StudioSavePhoto=1024,
-    StudioNewPack=2048
+    StudioNewPack=2048, StudioRotationReady=4096
 };
 enum { StudioShift=65536, StudioControl=131072, StudioAlt=262144 };

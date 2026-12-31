@@ -70,7 +70,9 @@ internal sealed class CompanionPacks
             }
         }
     }
+    internal readonly CompanionRotation Rotation;
     internal CompanionPacks(string dir){
+        Rotation=new CompanionRotation(dir);
         folder=dir;journal=new PackJournal(dir);Read();
     }
     int LegacyPacks(){
@@ -149,19 +151,25 @@ internal sealed class CompanionPacks
         if(earned>0&&!Write(day,duration,earned,issued,on,oldCurve))return false;
         prompts=on;if(!on)AcknowledgeOffer();return true;
     }
-    internal void Flush(){
+    internal void Flush(){Rotation.Flush();FlushLedger();}
+    void FlushLedger(){
         if(dirty&&earned>0&&loaded)Write(day,duration,earned,issued,prompts,oldCurve);
     }
-    internal void Stop(){running=false;last=-1;Flush();}
+    internal void Stop(){running=false;last=-1;Rotation.Stop();FlushLedger();}
     // A verified reward date gates the ledger. Only consecutive active
     // monotonic samples advance a threshold. Never subtract calendar dates
     // to infer play time, even on reconnect, at midnight or after a restart.
     internal int Pulse(DateTime? verified,long tick,long idle,bool enabled,bool greeting=false,bool noNetwork=false){
+        int added=Credit(verified,tick,idle,enabled,greeting,noNetwork);
+        Rotation.Observe(Ready&&HasToday&&verified.HasValue&&verified.Value.Date==day?(DateTime?)day:null,tick,idle,enabled);
+        return added;
+    }
+    int Credit(DateTime? verified,long tick,long idle,bool enabled,bool greeting,bool noNetwork){
         long delta=last<0?0:tick-last;last=tick;
         if(fault&&tick<attempt){running=false;return 0;}
         if(!loaded){Read();if(!loaded){running=false;attempt=tick+5000;return 0;}}
         checking=!verified.HasValue;offline=noNetwork;
-        if(checking){waiting=!enabled;running=false;Flush();return 0;}
+        if(checking){waiting=!enabled;running=false;FlushLedger();return 0;}
         DateTime now=verified.Value;
         behind=now.Date<day;waiting=now.Date>day;
         bool today=!behind&&!waiting;

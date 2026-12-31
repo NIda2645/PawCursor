@@ -208,6 +208,7 @@ struct Home {
     void init(App& app,bool autostart);
     void build();
     StudioIO state();
+    bool send_stock();
     bool send(int op,StudioIO& io,GdkEventButton* mouse=nullptr);
     void present(bool resume=false,bool offer=false);
     void park();

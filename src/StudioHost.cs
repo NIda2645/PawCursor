@@ -38,18 +38,25 @@ partial class DesktopCat
         if(!ValidateRole(next))return "未找到这个伙伴的本地资源，卡片仍在";
         string problem=PersistStudio(session,c,next);
         if(problem!=null)return problem;
+        if(companionPacks!=null)companionPacks.Rotation.Manual();
         if(paused)TogglePause();
         SyncStudio();
         if(studio.Visible)studio.HidePanel();
         else Rearm();
         return null;
     }
-    string PersistStudio(StudioSession session,PetCard c,Partner next){
+    bool RotateStudioFit(StudioSession session){
+        if(HasPredecessor(false)||!session.CanUse(session.Active))return false;
+        var c=session.Active.Dressed();var next=roster.Slots[c.Family];next.Id=c.Id;
+        if(!ValidateRole(next)||PersistStudio(session,c,next,true)!=null)return false;
+        SyncStudio();Rearm();return true;
+    }
+    string PersistStudio(StudioSession session,PetCard c,Partner next,bool automatic=false){
         var f=session.Active;
         var dir=session.Album.Folder;
         bool numbered=f.Who.Number>0;
-        bool rename=numbered&&f.Alias!=f.Who.Nick;
-        bool figureName=c.IsFigure&&session.Prefs.Alias(c.Style)!=f.Alias;
+        bool rename=!automatic&&numbered&&f.Alias!=f.Who.Nick;
+        bool figureName=!automatic&&c.IsFigure&&session.Prefs.Alias(c.Style)!=f.Alias;
         if(!AvailableForChoice(config)||!AvailableForChoice(PartnerFile)||
            !c.IsFigure&&!AvailableForChoice(Path.Combine(dir,"closet.v2"))||
            rename&&!AvailableForChoice(Path.Combine(dir,"album.v2"))||

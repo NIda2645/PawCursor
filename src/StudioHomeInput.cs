@@ -189,7 +189,7 @@ internal sealed partial class CardRoom
     void EscapeHome(){
         if(pressed!=""){CancelHomeDrag(true);return;}
         if(editing!=""){FinishEdit(false);return;}
-        if(popup=="updates"){popup="settings";return;}
+        if(popup=="updates"||popup=="rotation"){popup="settings";return;}
         if(popup!=""){popup="";return;}
         if(modal==2){DismissFan();return;}
         if(modal==1||modal==3){modal=0;hits.Clear();over="";return;}
@@ -240,6 +240,22 @@ internal sealed partial class CardRoom
         if(op=="confirm"){AcceptOffer();return;}
         if(op=="abandon"){if(parentStudio!=null)parentStudio.HidePanel();return;}
         if(op=="settings"){popup=popup=="settings"?"":"settings";return;}
+        if(DailyMode&&(op=="rotation"||popup=="rotation")){
+            if(op=="rotationBack"){popup="settings";return;}
+            var policy=book.Schedule.Rotation;
+            if(op=="rotation")popup="rotation";
+            else if(op=="rotateTry"){
+                var picks=CompanionRotation.Choices(session,figuresReady,policy.Stars);
+                if(picks.Count>1)picks.RemoveAll(c=>c.Plate==session.Active.Who.Plate);
+                if(picks.Count>0){popup="";PickCard(picks[new Random().Next(picks.Count)],false);}
+                return;
+            }
+            else if(op=="rotateStars")policy.Configure(policy.Mode,!policy.Stars);
+            else foreach(int m in CompanionRotation.Options)
+                if(op=="rotate"+m){policy.Configure(m,policy.Stars);return;}
+            rotationChoices=CompanionRotation.Choices(session,figuresReady,policy.Stars).Count;
+            return;
+        }
         if(op=="updates"&&parentStudio!=null&&parentStudio.UpdateOptions!=null){popup="updates";return;}
         if(popup=="updates"&&parentStudio!=null&&parentStudio.UpdateOptions!=null){
             var prefs=parentStudio.UpdateOptions;

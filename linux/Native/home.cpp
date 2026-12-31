@@ -238,7 +238,7 @@ void Home::sync(){
 bool Home::send(int op,StudioIO& io,GdkEventButton* mouse){
     if(!api||!a||failed)return false;
     if(api(op,&io)!=0){
-        if(op==StudioPulse){
+        if(op==StudioPulse||op==StudioRotate){
             hide_gift();pulse_at=now()+5;return false;
         }
         g_warning("PawCursor Studio request %d failed; retaining the native settings window",op);
@@ -255,6 +255,7 @@ bool Home::send(int op,StudioIO& io,GdkEventButton* mouse){
         gtk_window_begin_move_drag(GTK_WINDOW(window),1,int(mouse->x_root),int(mouse->y_root),mouse->time);
     if(c&StudioSavePhoto)photo(io.text);
     if(c&StudioShow){hide_gift();present();return true;}
+    if(c&StudioRotationReady)return send_stock()&&send(StudioRotate,io);
     if(c&StudioApply){
         if(io.kind<0||io.kind>Duo)return false;
         Pick pick=a->prefs.slots[io.kind];
@@ -263,6 +264,11 @@ bool Home::send(int op,StudioIO& io,GdkEventButton* mouse){
         a->prefs.choose(pick);
         a->prefs.paused=false;
         a->save();
+        if(op==StudioRotate){
+            a->restart();
+            a->menu();
+            return true;
+        }
     }
     if(c&StudioClose){close();return true;}
     if(c&StudioSaveUpdate)a->updates.configure(io.flags&StudioAutomatic,io.source);
@@ -298,6 +304,17 @@ void Home::frame(){
     if(cursor!=io.cursor){cursor=io.cursor;set_cursor(canvas,cursor);}
     sound();
 }
+bool Home::send_stock(){
+    auto stock=state();
+    stock.id=-1;
+    if(!send(StudioStock,stock))return false;
+    for(const auto& pair:a->prefs.looks){
+        stock.id=pair.first;
+        std::memcpy(stock.text,pair.second.data(),sizeof(Look));
+        if(!send(StudioStock,stock))return false;
+    }
+    return true;
+}
 void Home::present(bool resume,bool offer){
     if(visible){gtk_window_present(GTK_WINDOW(window));return;}
     hide_gift();build();
@@ -306,14 +323,7 @@ void Home::present(bool resume,bool offer){
     activity=now();
     density=clamp(gtk_widget_get_scale_factor(window),1,2);
     auto io=state();
-    auto stock=state();
-    stock.id=-1;
-    if(!send(StudioStock,stock))return;
-    for(const auto& pair:a->prefs.looks){
-        stock.id=pair.first;
-        std::memcpy(stock.text,pair.second.data(),sizeof(Look));
-        if(!send(StudioStock,stock))return;
-    }
+    if(!send_stock())return;
     if(offer)io.flags|=StudioMini;
     mini_offer=false;
     if(!send(resume?StudioResume:StudioOpen,io)||!visible)return;
@@ -486,12 +496,12 @@ void Home::poll(){
     if(time<pulse_at)return;
     auto io=state();
     bool suppressed=visible||parked||a->preview||a->pack_dialog||a->menu_open||a->updates.dialog||
-        d.mini()||!d.pointer_valid||!a->picture.front.pixels||a->picture.alpha<=0;
+        (!d.mini()&&(!d.pointer_valid||!a->picture.front.pixels||a->picture.alpha<=0));
     if(suppressed)io.flags|=StudioBlocked;
     if(d.mini())io.flags|=StudioMini;
     if(a->drag||a->down||d.text_cursor||d.precision_cursor)io.flags|=StudioBusy;
     if(time>=check_at){
-        if(!suppressed)fullscreen=fullscreen_window(d);
+        if(!suppressed)fullscreen=!d.mini()&&fullscreen_window(d);
         check_at=time+.75;
     }
     if(fullscreen)io.flags|=StudioFullScreen;

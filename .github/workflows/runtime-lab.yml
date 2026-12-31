@@ -60,7 +60,7 @@ jobs:
           if($LASTEXITCODE){ throw 'Desktop integration' }
           & "$bin\AnimalAudit.exe" "$qa" --bundled-grove --check --motion
           if($LASTEXITCODE){ throw 'Anatomy or sound failure' }
-          foreach($case in 'CardStartupChecks','CardStudioChecks','CardFileLockChecks','CardBalanceChecks','CardDailyChecks','CardJourneyChecks'){
+          foreach($case in 'CardStartupChecks','CardStudioChecks','CardFileLockChecks','CardBalanceChecks','CardDailyChecks','CardRotationChecks','CardJourneyChecks'){
             $folder=Join-Path $qa $case
             [void][IO.Directory]::CreateDirectory($folder)
             & "$bin\$case.exe" $folder

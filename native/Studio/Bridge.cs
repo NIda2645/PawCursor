@@ -150,19 +150,23 @@ internal sealed unsafe partial class NativeStudio:IDisposable
         }
         Page.StudioFocus(true);redrawAt=0;Page.Invalidate();
     }
-    string Apply(StudioSession session){
+    string Apply(StudioSession session)=>ApplyChoice(session,false);
+    bool CanRotate(StudioIO io)=>Packs!=null&&Packs.Rotation.Due&&Page==null&&!openGift&&drop==null&&gift==null&&
+        (io.Has(Mini)||!Packs.OfferPending)&&!io.Has(Blocked|Busy|Paused|Hidden|Locked|FullScreen|SaveFault)&&
+        io.Idle>=500&&io.Idle<CompanionPacks.IdleLimit&&io.Kind!=Partner.Pair&&Partner.New(io.Kind,io.Id).Valid;
+    string ApplyChoice(StudioSession session,bool automatic){
         var f=session.Active;
         if(!session.CanUse(f))return "还有未收集的卡片，先换下试穿的单品吧";
         var card=f.Dressed();
         var pick=Partner.New(card.Family,card.Id);
         if(!pick.Valid)return "未找到这个伙伴的本地资源，卡片仍在";
-        bool rename=f.Who.Number>0&&f.Alias!=f.Who.Nick;
+        bool rename=!automatic&&f.Who.Number>0&&f.Alias!=f.Who.Nick;
         string old=f.Who.Nick;
         bool edited=false;
         try{
             if(rename){session.Album.Edit(f.Who,f.Who.Pinned,f.Alias);edited=true;}
             if(card.IsFigure){
-                if(session.Prefs.Alias(card.Style)!=f.Alias)session.Prefs.Rename(card.Style,f.Alias);
+                if(!automatic&&session.Prefs.Alias(card.Style)!=f.Alias)session.Prefs.Rename(card.Style,f.Alias);
                 if(!current.Equals(pick))session.Closet.ForgetSwap();
             }else session.Closet.Wear(card,current.Kind==Partner.Cat&&current.Id==card.Id);
         }catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException){
@@ -170,7 +174,11 @@ internal sealed unsafe partial class NativeStudio:IDisposable
             return "保存未完成，已保留预览，请稍后再试";
         }
         next=pick;session.Applied=f.Copy();session.Pair=false;
-        host.Commands|=HostCommand.Apply|HostCommand.Close;
+        host.Commands|=HostCommand.Apply;
+        if(!automatic){
+            Packs.Rotation.Manual();
+            host.Commands|=HostCommand.Close;
+        }
         return null;
     }
     static bool Buffer(ref Bitmap bitmap,int w,int h){
@@ -260,6 +268,9 @@ internal sealed unsafe partial class NativeStudio:IDisposable
                     if(Page==null&&!io.Has(Locked|Paused|FullScreen|Hidden)&&Packs.OfferPending)
                         host.Commands|=HostCommand.NewPack;
                 }else Delivery(ref io,t);
+                // Ask the host for a fresh outfit snapshot only when a
+                // rotation is pending. This avoids work on the frame loop.
+                if(CanRotate(io))host.Commands|=HostCommand.RotationReady;
                 break;
             case 11:drop?.Pointer(io.Action,io.X,io.Y,0,0);break;
             case 12:if(drop!=null&&gift==null)Packs?.AcknowledgeOffer();break;
@@ -277,6 +288,15 @@ internal sealed unsafe partial class NativeStudio:IDisposable
                 DisplayFrame sound=default;Page?.TakeAudio(io.Action,ref sound);
                 io.Audio=sound.Wav;io.AudioLength=sound.WavLength;io.AudioFlags=sound.Sounds;break;
             case 19:Stock(ref io);break;
+            case 20:
+                if(CanRotate(io)){
+                    Sync(ref io);
+                    Packs.Rotation.TrySwitch(Packs,CardCloset.Live,current,!io.Has(NoFigures),
+                        s=>ApplyChoice(s,true)==null);
+                    // A passive mini-window badge may stay up for days.
+                    if(io.Has(Mini)&&Packs.OfferPending)host.Commands|=HostCommand.NewPack;
+                }
+                break;
             default:return -3;
         }
         if(Page!=null){

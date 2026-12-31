@@ -37,7 +37,13 @@ internal sealed partial class CardRoom
             case "zoom":return "预览大小 "+Zoom+"%，左右键调节";
             case "moreSettings":return "更多设置";
             case "updates":return "软件更新";
-            case "updateBack":return "返回设置";
+            case "rotation":return "随机换伙伴，"+book.Schedule.Rotation.Label;
+            case "rotateTry":return "随机预览一位伙伴，桌面暂时不变";
+            case "rotateStars":return "只选星标伙伴"+(book.Schedule.Rotation.Stars?"，已开启":"，已关闭");
+            case "rotate0":case "rotate1":case "rotate2":case "rotate4":
+                int m=op[6]-'0';
+                return CompanionRotation.Caption(m)+(book.Schedule.Rotation.Mode==m?"，已选中":"");
+            case "rotationBack":case "updateBack":return "返回设置";
             case "updateApp":return "检查主程序更新";
             case "updatePets":return "检查小伙伴更新";
             case "updateDaily":return "每天自动检查一次"+(parentStudio!=null&&parentStudio.UpdateOptions!=null&&parentStudio.UpdateOptions.Automatic?"，已开启":"，已关闭");
