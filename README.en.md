@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/studio-26-en.png" width="100%" alt="PawCursor 2.6 · Companion Album for Windows. A little black cat has a gift for you."/>
+<img src="docs/studio-26-en.png" width="100%" alt="PawCursor 2.6 · Companion Album. A little black cat has a gift for you."/>
 
 [简体中文](README.md) · [繁體中文](README.zh-Hant.md) · **English**
 
-**[Download for Windows](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)　·　[Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip)　·　[Gitee mirror](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-2.6.0-Windows-x64.msi)**
+**[Download for Windows](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Windows-x64.msi)　·　[Portable ZIP](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-win-x64.zip)　·　[Gitee mirror](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Windows-x64.msi)**
 
-[macOS 2.4.3](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg)　·　[Linux 2.4.3](linux/README.md#linux-quick-start)　·　[All releases](https://github.com/miniongk/PawCursor/releases)　·　[Feedback and ideas](https://github.com/miniongk/PawCursor/issues)
+[macOS 2.6.1](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.dmg)　·　[Linux 2.6.1](linux/README.md)　·　[All releases](https://github.com/miniongk/PawCursor/releases)　·　[Feedback and ideas](https://github.com/miniongk/PawCursor/issues)
 
 </div>
 
@@ -18,17 +18,28 @@ Pick a companion to chase the pointer, tap the spot you just clicked, and wait p
 
 <img src="docs/companion-album-preview.gif" width="768" alt="A red panda watches a black cat deliver a pack. Tear it open, flip five cards and fit the newly collected tangerine on the cat’s head."/>
 
-<sub>Windows 2.6.0 · That tangerine you just pulled? It’s a hat.</sub>
+<sub>PawCursor 2.6 · That tangerine you just pulled? It’s a hat.</sub>
 
 </div>
 
 ## Meet your first companion
 
-1. **Windows 10 or 11, x64.** Download the installer above and double-click the `.msi` to choose where to install. Prefer the portable build? Get the ZIP from [GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip) or [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.0/PawCursor-win-x64.zip), extract the entire folder and open `PawCursor.exe`. The **Source code** archives on the release page are for developers.
+1. **Windows 10 or 11, x64.** Download the installer above and double-click the `.msi` to choose where to install. Prefer the portable build? Get the ZIP from [GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-win-x64.zip) or [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-win-x64.zip), extract the entire folder and open `PawCursor.exe`. The **Source code** archives on the release page are for developers.
+   On [macOS](macos/README.md) or [Linux](linux/README.md)? Pick the package for your system and launch PawCursor to open Studio.
 2. **Try a look.** Choose a friend in **换伙伴**, then select **装扮**. Click a hat or drag it onto your companion. Drag the companion left and right to see the back. Select **用在桌面** to apply.
-3. **Come back any time.** Click the paw in the system tray or press <kbd>Alt</kbd> + <kbd>P</kbd> to open Studio. Closing Studio leaves your companion on the desktop. To start at sign-in, open the gear → **更多设置** → **启动与系统** and turn on **开机自启**.
+3. **Come back any time.** On Windows, click the paw in the system tray or press <kbd>Alt</kbd> + <kbd>P</kbd> to open Studio. Closing Studio leaves your companion on the desktop. To start at sign-in, open the gear → **更多设置** → **启动与系统** and turn on **开机自启**.
 
-> On the desktop, clicks go through your companion to the window beneath. Use the Studio preview to play safely. The redesigned Studio and Companion Album are available on Windows first. The new album interface is in Simplified Chinese.
+> On the desktop, clicks go through your companion to the window beneath. Use the Studio preview to play safely. The redesigned Studio and Companion Album are available on Windows, macOS and Linux. The new album interface is in Simplified Chinese.
+
+## Who’s keeping you company tomorrow?
+
+Open the **gear → 随机换伙伴** in Studio. Choose a new companion every day or after **2 or 4 active hours**. Rotation is off by default.
+
+- **Try it first.** Select **随机预览** to preview another unlocked look. Choose **用在桌面** to keep it. Duplicate cards count once per look.
+- **Pick your favorites.** Star a few companions in **换伙伴**, then turn on **只选星标伙伴**. If there’s no other eligible companion, your current one stays.
+- **Keep interruptions low.** Daily rotation starts on the next active day after an online date check. A manual switch resets the hourly timer. Rotation waits while you’re dragging, using a full-screen app or working in Studio.
+
+[See the rotation settings](docs/studio-rotation.png)
 
 ## Which pack will you open today?
 
@@ -107,25 +118,25 @@ Open the gear → **更多设置** → [陪伴方式](docs/album-mode.png) to tr
 
 ## Downloads, updates and backups
 
-**Windows 2.6.0**　[GitHub release](https://github.com/miniongk/PawCursor/releases/tag/v2.6.0) · [Gitee release](https://gitee.com/miniongk/PawCursor/releases/tag/v2.6.0) · [Full Windows guide in Chinese](tools/runtime/QuickStart.zh.txt)
+**Windows 2.6.1**　[GitHub release](https://github.com/miniongk/PawCursor/releases/tag/v2.6.1) · [Gitee release](https://gitee.com/miniongk/PawCursor/releases/tag/v2.6.1) · [Full Windows guide in Chinese](tools/runtime/QuickStart.zh.txt)
 
-- **Upgrading.** On stable 2.4 or 2.5, right-click the tray paw and check for app updates. On 2.3 or earlier, quit the old app and install the current release manually. Runtime Lab and the album preview keep separate profiles. Their saves do not automatically merge into the stable app.
+- **Upgrading.** On stable 2.4, 2.5 or 2.6.0, right-click the tray paw and check for app updates. On 2.3 or earlier, quit the old app and install the current release manually. Runtime Lab and the album preview keep separate profiles. Their saves do not automatically merge into the stable app.
 - **App and companion updates.** Open the gear → **软件更新**. By default the app checks daily, preferring Gitee in mainland China and GitHub elsewhere. You can change sources or disable automatic checks. Downloads require your confirmation. Verified companion packs load in place. Starting the app installer takes a second confirmation. For portable upgrades, extract a fresh ZIP.
 - **Backups.** Quit from the tray, then copy the entire `%LOCALAPPDATA%\PawCursorFusion` folder to keep the album and pack progress together.
 - **For creators.** [Local authoring guide in Chinese](tools/animals/README.md) · [Signed coat packs](tools/runtime/patterns/README.md)
 
-**macOS 14 or later** · 2.4.3 · Universal for Apple silicon and Intel · Offline
+**macOS 14 or later** · 2.6.1 · Universal for Apple silicon and Intel
 
-Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click.
+Open the [DMG](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.dmg) and drag PawCursor to Applications. Press <kbd>⌥</kbd> + <kbd>P</kbd> or use the menu bar paw to open Studio. Option-click acts as a middle click. [Gitee DMG mirror](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.dmg)
 
 The Mac build is ad hoc signed and has not been notarized by Apple. Read [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. See the [Mac Studio preview](docs/studio-mac.png).
 
-**Linux** · 2.4.3 · x64 and ARM64 · Offline
+**Linux** · 2.6.1 · x64 and ARM64
 
-- x64 (`x86_64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.x86_64.rpm)
-- ARM64 (`aarch64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor_2.4.3_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/PawCursor-2.4.3-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.4.3/pawcursor-2.4.3-1.aarch64.rpm)
+- x64 (`x86_64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor_2.6.1_amd64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Linux-x64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor-2.6.1-1.x86_64.rpm)
+- ARM64 (`aarch64`) · [DEB](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor_2.6.1_arm64.deb) · [tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Linux-arm64.tar.gz) · [RPM](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor-2.6.1-1.aarch64.rpm)
 
-Choose a partner, select **Use on desktop** and launch PawCursor again to reopen Studio. X11 supports desktop-wide tracking and click-through. On Wayland you can use the interactive window or an overlay where supported. Tracking across apps requires desktop integration. [Installation and extensions](linux/README.md#linux-quick-start) · [Linux Studio preview](docs/linux-studio-en.png)
+Choose a partner, select **用在桌面** (Use on desktop) and launch PawCursor again to reopen Studio. X11 supports desktop-wide tracking and click-through. On Wayland you can use the interactive window or an overlay where supported. Tracking across apps requires desktop integration. [Installation and extensions](linux/README.md#linux-quick-start) · [Linux Studio preview](docs/linux-studio-en.png)
 
 ## Inspiration and credits
 
