@@ -11,7 +11,7 @@
 
 NSString *PCAppVersion(void) {
     NSString *version=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
-    return version.length ? version : @"2.6.0";
+    return version.length ? version : @"2.6.1";
 }
 #endif
 

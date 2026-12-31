@@ -1,19 +1,20 @@
-# PawCursor 2.6.0 · Linux 测试版
+# PawCursor 2.6.1 · Linux
 
-[简体中文](#开始使用) · [English](#linux-quick-start) · [本分支构建记录](https://github.com/miniongk/PawCursor/actions/workflows/runtime-lab.yml?query=branch%3Arelease%2Fnative-studio-26)
+[简体中文](#开始使用) · [English](#linux-quick-start) · [国内下载](https://gitee.com/miniongk/PawCursor/releases/tag/v2.6.1) · [GitHub 下载](https://github.com/miniongk/PawCursor/releases/tag/v2.6.1)
 
-从通过验证的同一次构建下载 `linux-x64` 或 `linux-arm64`，解开外层压缩包。正式版仍为 [2.4.3](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3)，不含卡册。
+在终端运行 `uname -m`，按结果选一行。下载适合系统的一个包即可。
 
 | `uname -m` | Debian / Ubuntu | Fedora / openSUSE | 便携版 |
 | --- | --- | --- | --- |
-| x86_64 | `pawcursor_2.6.0_amd64.deb` | `pawcursor-2.6.0-1.x86_64.rpm` | `PawCursor-2.6.0-Linux-x64.tar.gz` |
-| aarch64 | `pawcursor_2.6.0_arm64.deb` | `pawcursor-2.6.0-1.aarch64.rpm` | `PawCursor-2.6.0-Linux-arm64.tar.gz` |
+| x86_64 | [pawcursor_2.6.1_amd64.deb](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor_2.6.1_amd64.deb) | [pawcursor-2.6.1-1.x86_64.rpm](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor-2.6.1-1.x86_64.rpm) | [PawCursor-2.6.1-Linux-x64.tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Linux-x64.tar.gz) |
+| aarch64 | [pawcursor_2.6.1_arm64.deb](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor_2.6.1_arm64.deb) | [pawcursor-2.6.1-1.aarch64.rpm](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/pawcursor-2.6.1-1.aarch64.rpm) | [PawCursor-2.6.1-Linux-arm64.tar.gz](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-Linux-arm64.tar.gz) |
 
 ## 先试试 Studio
 
 1. 第一次打开，点小黑旁边的卡包。拉开封口，逐张翻看 5 张卡。想留到下次就点「先收好」。
 2. 「换伙伴」和「装扮」里选已收集的款式，满意后点右上角「用在桌面」。在「卡册」里打开「卡包图鉴」，可以看完整清单、掉落概率和试穿效果。
 3. 顶部倒计时可以点开。每天首次有效陪伴领一包，累计 20、60、120 分钟各一包，每天最多四包。暂停、锁屏或连续 10 分钟无操作后暂停累计。小黑送包时可以选「现在拆」或「先收好」，错过提示也会入册。
+4. 在「齿轮 → 随机换伙伴」里选每天一次、每 2 小时或每 4 小时。只从已获得的款式中挑选，也可以只选星标。选择「随机预览」会先试穿，点「用在桌面」才会替换当前伙伴。
 
 伙伴、互动和已有收藏可离线使用。发包按 UTC+8 换日，启动和跨日时通过 GitHub 或 Gitee 的 HTTPS 响应确认日期。无法确认时暂停发包，联网后重试。无需登录，收藏保存在本机。此版卡册界面使用简体中文。
 
@@ -38,8 +39,8 @@
 
 先用 `uname -m` 查看架构。`x86_64` 选 x64（amd64），`aarch64` 选 arm64。桌面版使用 GTK 3，自带动画引擎和所有素材。解压后无需安装 .NET，日常动画和互动可离线使用。
 
-- **Ubuntu、Debian 系**　用软件安装器打开对应的 `.deb`。也可以进入下载目录执行 `sudo apt install ./pawcursor_2.6.0_amd64.deb`，ARM64 改成 `arm64`。
-- **Fedora、openSUSE 系**　用软件安装器打开 `.rpm`，或用 `sudo dnf install ./pawcursor-2.6.0-1.x86_64.rpm`。openSUSE 将 `dnf` 换成 `zypper`，ARM64 将 `x86_64` 换成 `aarch64`。
+- **Ubuntu、Debian 系**　用软件安装器打开对应的 `.deb`。也可以进入下载目录执行 `sudo apt install ./pawcursor_2.6.1_amd64.deb`，ARM64 改成 `arm64`。
+- **Fedora、openSUSE 系**　用软件安装器打开 `.rpm`，或用 `sudo dnf install ./pawcursor-2.6.1-1.x86_64.rpm`。openSUSE 将 `dnf` 换成 `zypper`，ARM64 将 `x86_64` 换成 `aarch64`。
 - **其他发行版**　把 `.tar.gz` 解压到可写目录，保留整个文件夹，进入后运行 `./PawCursor`。需要 glibc 2.35 或更高版本、GTK 3、X11、XCB、Xi、Xext、Xfixes、libjson-c.so.5、libpulse 和支持 PulseAudio 协议的音频服务。下文中的 `pawcursor` 换成 `./PawCursor` 即可。
 - **第一次打开**　在 Studio 选择伙伴，点「用在桌面」。再次启动程序就能打开控制台。设置保存在 `~/.config/pawcursor` 或 `$XDG_CONFIG_HOME/pawcursor`。
 
@@ -93,6 +94,8 @@ pawcursor --quit        # 退出
 ```
 
 ## Linux quick start
+
+Open the gear menu and choose 随机换伙伴 to switch daily or every 2 or 4 active hours. Only unlocked companions are eligible. You can limit the selection to favorites or preview a random choice.
 
 Use the amd64 / x64 download for `x86_64` and arm64 for `aarch64`. Install the matching DEB or RPM or extract the whole portable archive and run `./PawCursor`. The native builds include the .NET runtime, Skia and all media. They need glibc 2.35+, GTK 3, X11, XCB, Xi, Xext, Xfixes, libjson-c.so.5 and the PulseAudio client library. Sound works through a PulseAudio-compatible server. Keep the executable next to its libraries and `resources` and `Content` directories.
 

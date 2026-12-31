@@ -1,16 +1,17 @@
-# PawCursor 2.6.0 · macOS 测试版
+# PawCursor 2.6.1 · macOS
 
 Mac 版与 Windows 版共用伙伴造型、卡册和送包动画。AppKit 负责窗口、菜单栏、输入法和桌面的点击穿透。
 
 **macOS 14 及以上** · Apple 芯片和 Intel 共用 Universal 安装包。音效、造型和动画均包含在本地，动画和互动可离线使用，无需另装 .NET。
 
-从[本分支的构建记录](https://github.com/miniongk/PawCursor/actions/workflows/runtime-lab.yml?query=branch%3Arelease%2Fnative-studio-26)选择通过验证的提交，下载 `PawCursor-macOS-Universal` 并解开外层压缩包。正式版仍为 [2.4.3](https://github.com/miniongk/PawCursor/releases/tag/v2.4.3)，不含卡册。
+**DMG**　[GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.dmg) · [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.dmg)　　**ZIP**　[GitHub](https://github.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.zip) · [Gitee](https://gitee.com/miniongk/PawCursor/releases/download/v2.6.1/PawCursor-2.6.1-macOS-Universal.zip)
 
 ## 先试试 Studio
 
 1. 第一次打开，点小黑旁边的卡包。拉开封口，逐张翻看 5 张卡。想留到下次就点「先收好」。
 2. 「换伙伴」和「装扮」里选已收集的款式，满意后点右上角「用在桌面」。在「卡册」里打开「卡包图鉴」，可以看完整清单、掉落概率和试穿效果。
 3. 顶部倒计时可以点开。每天首次有效陪伴领一包，累计 20、60、120 分钟各一包，每天最多四包。暂停、锁屏或连续 10 分钟无操作后暂停累计。小黑送包时可以选「现在拆」或「先收好」，错过提示也会入册。
+4. 在「齿轮 → 随机换伙伴」里选每天一次、每 2 小时或每 4 小时。只从已获得的款式中挑选，也可以只选星标。选择「随机预览」会先试穿，点「用在桌面」才会替换当前伙伴。
 
 伙伴、互动和已有收藏可离线使用。发包按 UTC+8 换日，启动和跨日时通过 GitHub 或 Gitee 的 HTTPS 响应确认日期。无法确认时暂停发包，联网后重试。无需登录，收藏保存在本机。此版卡册界面使用简体中文。
 
@@ -34,12 +35,12 @@ Mac 版与 Windows 版共用伙伴造型、卡册和送包动画。AppKit 负责
 
 ## 安装和上手
 
-1. 从同一份构建中选择 `PawCursor-2.6.0-macOS-Universal.dmg` 或 `.zip`。
+1. 选择 `PawCursor-2.6.1-macOS-Universal.dmg` 或 `.zip`。
 2. 打开 DMG，将 PawCursor 拖到 Applications，再推出映像。也可以解开 Universal ZIP，将 `PawCursor.app` 移到“应用程序”。两者只选一种。
 3. 在“应用程序”启动 PawCursor。首次打开会进入控制台。选一位伙伴，点 **用在桌面**。之后按 **⌥ P** 或点菜单栏爪印可重新打开。
 4. 关闭 Studio 后，伙伴会继续陪伴。在菜单栏爪印里可以暂停、切回、静音或退出。
 
-安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.6.0-macOS-Universal.dmg`（ZIP 请相应替换后缀），与同一构建随附的 SHA-256 校验值比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
+安装包使用本地临时签名，未做 Developer ID 签名和 Apple 公证。在下载目录运行 `shasum -a 256 PawCursor-2.6.1-macOS-Universal.dmg`（ZIP 请相应替换后缀），与发行页的 `SHA256SUMS-macOS.txt` 比对。仅在确认来源且信任这份副本的情况下，按照 [Apple 的首次打开说明](https://support.apple.com/zh-cn/102445) 操作。
 
 在「更多设置」的原生面板里选择种类和预设，调整花色、配件或身体描边，先在预览区试试。也可以[看看小熊猫和凯米尔色缅因的动作](../docs/new-friends.gif)。
 

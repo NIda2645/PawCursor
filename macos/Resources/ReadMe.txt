@@ -1,4 +1,4 @@
-PawCursor 2.6.0  ·  macOS
+PawCursor 2.6.1  ·  macOS
 Apple 芯片和 Intel Mac 共用一个安装包，系统要求 macOS 14 或更高版本。
 
 安装
@@ -19,6 +19,7 @@ https://support.apple.com/zh-cn/102445
   小黑送包时可以选“现在拆”或“先收好”。没点提示也可以在卡册里找到。
   暂停、锁屏或连续 10 分钟无操作会暂停计时。每天按 UTC+8 换日。
   新卡包需要通过 GitHub 或 Gitee 的 HTTPS 响应确认日期。离线仍可使用伙伴和已有收藏。
+  在「齿轮 → 随机换伙伴」里选每天一次、每 2 小时或每 4 小时。只从已获得的款式中挑选，也可以只选星标。选择「随机预览」会先试穿，点「用在桌面」才会替换当前伙伴。
   右上角齿轮里可以检查软件和伙伴更新。打开“更多设置”可以调跟随、指针和登录自启。
   在系统设置的“登录项”中可查看或批准登录自启。卡册界面目前为简体中文。
 
@@ -43,7 +44,7 @@ https://support.apple.com/zh-cn/102445
   在智能陪伴模式下，指针停稳后按需读取附近一小块画面，每秒最多一次。
   仅在本机分析颜色和边缘，不保存或上传采样图像。在“设置”中随时可以关闭。
 
-PawCursor 2.6.0  ·  macOS
+PawCursor 2.6.1  ·  macOS
 One Universal app for Apple silicon and Intel Macs running macOS 14 or later.
 Drag PawCursor to Applications. Eject the disk image and launch the installed copy.
 If you chose the ZIP, unzip it and move PawCursor.app to Applications instead.
@@ -56,6 +57,7 @@ keeps unopened packs. Check the countdown at the top for daily progress.
 Each day the first active session and 20, 60 and 120 minutes of active use
 can earn four packs in total. Rewards need an HTTPS date check with GitHub
 or Gitee. The day changes at midnight UTC+8. Existing items work offline.
+Open the gear menu and choose 随机换伙伴 to switch daily or every 2 or 4 active hours. Only unlocked companions are eligible. You can limit the selection to favorites or preview a random choice.
 Open the gear and select 更多设置 for the native controls, including login
 launch. If macOS requests approval, open Login Items in System Settings.
 
